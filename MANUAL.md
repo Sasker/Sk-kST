@@ -23,6 +23,7 @@ E:\Users\Karoo\Sk-kST\
 ├─ tools\            Herramienta del PC en Python: editor visual, segmentos, PR, paquete
 ├─ karoo\            Extensión del Karoo (Android/Kotlin)
 │  ├─ core\          Motor de segmentos en Kotlin puro (se prueba en el PC)
+│  ├─ core-sim\      Ejecuta ese motor en el PC (lo usa `sk-kst sim`)
 │  └─ app\           La extensión: servicio, campos de datos y pantalla
 ├─ shared\format\    Contrato de datos PC ↔ Karoo: esquemas, ejemplos y escenarios de prueba
 └─ MANUAL.md         Este documento
@@ -31,7 +32,7 @@ E:\Users\Karoo\Sk-kST\
 | Fase | Estado |
 |---|---|
 | 1. Contrato de datos y herramienta del PC (con editor visual) | Hecha |
-| 2. Motor en Kotlin, probado igual que el de Python | Hecha, salvo el simulador `sk-kst sim` |
+| 2. Motor en Kotlin, probado igual que el de Python, con simulador | Hecha |
 | 3. Campos reales en el Karoo, ajustes y POI en el mapa | Pendiente |
 | 4. Sincronización por WiFi | Pendiente |
 | 5. Publicación en GitHub con actualizaciones automáticas | Pendiente |
@@ -111,7 +112,50 @@ Opciones de `segment add`:
 > `sk-kst build` deja el paquete donde le indiques con `--out`. El botón **Generar paquete** del
 > editor lo deja en `C:\Users\Sasker\.sk-kst\library\package\`.
 
-### 3.3 Escenarios de prueba (solo si se toca el algoritmo)
+### 3.3 Simulador: qué haría el Karoo con una ruta
+
+Pasa una ruta por **el mismo motor que lleva el Karoo**, con tus segmentos y PR, y muestra lo que
+verías en los campos: cuándo empieza cada segmento, el tiempo, lo que queda, el delta y la
+proyección frente al PR, y si se completa o se anula.
+
+```powershell
+sk-kst sim D:\Actividades\salida.fit
+```
+
+- Una **actividad grabada** se simula con sus tiempos reales.
+- Una **ruta planificada** (sin tiempos) se cronometra sola a 25 km/h, más despacio en subida y más
+  rápido en bajada.
+
+| Opción | Para qué |
+|---|---|
+| `--speed 30` | Cronometrar a 30 km/h (también en actividades grabadas, ignorando sus tiempos) |
+| `--flat` | Velocidad constante, sin frenar en subidas |
+| `--noise 5` | Añadir 5 m de ruido GPS |
+| `--every 10` | Una línea de estado cada 10 s durante un segmento (por defecto 30) |
+| `--fit salida.fit` | Guardar además la ruta simulada como FIT |
+| `--json` | Salida cruda del motor (para depurar) |
+
+**Escenarios de prueba** (con su propio segmento, sin tocar tu biblioteca):
+`sk-kst sim escenario:two_laps`. Disponibles: `perfect`, `noisy`, `sparse`, `shortcut`, `detour`,
+`wrong_direction`, `two_laps`, `ride_stops` y `zigzag_noisy`.
+
+Al final se muestra el **coste del motor** (posiciones, lecturas de disco, comprobaciones), que sirve
+para vigilar el consumo de batería. La simulación **no modifica** tus PR.
+
+> La primera vez compila el motor (~30 s). Necesita Java (`JAVA_HOME`). Si cambias el código de
+> `karoo\core`, recompílalo con `.\gradlew.bat :core-sim:installDist` en `karoo\`.
+
+### 3.4 Convertir una ruta en actividad FIT (para probar en el Karoo)
+
+```powershell
+sk-kst fit D:\Rutas\subida.gpx --speed 22 -o subida.fit
+```
+
+Admite las mismas opciones de tiempo que `sim` (`--speed`, `--flat`, `--noise`) y también
+`escenario:<nombre>`. El FIT resultante se puede reproducir en el Karoo con **karoo-ride-replay**
+(simula el GPS como si estuvieras pedaleando). La copia al Karoo se explica en la sección 4.
+
+### 3.5 Escenarios de paridad (solo si se toca el algoritmo)
 
 ```powershell
 python -m sk_kst.fixtures
@@ -169,6 +213,16 @@ adb exec-out screencap -p > karoo.png
 > En PowerShell, la redirección `>` puede estropear las imágenes. Si `karoo.png` no se abre, usa:
 > `cmd /c "adb exec-out screencap -p > karoo.png"`
 
+### Copiar una actividad FIT al Karoo (para karoo-ride-replay)
+
+```powershell
+adb push subida.fit /sdcard/FitFiles/
+```
+
+karoo-ride-replay (github.com/lgangitano/karoo-ride-replay) la reproduce como GPS simulado. Para
+que funcione hay que elegirla en *Opciones de desarrollador → Seleccionar app de ubicación
+simulada*. La instalaremos y configuraremos en la fase 3.
+
 ### Desinstalar
 
 ```powershell
@@ -188,6 +242,8 @@ Ojo: se borran también sus datos (PR guardados en el Karoo).
 
 Los tests de Kotlin incluyen la **paridad con Python**: los 9 escenarios (recorrido perfecto, ruido,
 atajo, desvío, dos vueltas…) deben dar exactamente los mismos tiempos en los dos lenguajes.
+Los tests de Python incluyen dos que ejecutan el simulador real; se saltan si `core-sim` no está
+compilado.
 
 ---
 
@@ -241,6 +297,8 @@ git push
 | `java` o `adb` no se reconocen | Cierra y abre la terminal. Si sigue igual, revisa `JAVA_HOME`, `ANDROID_HOME` y el `PATH` (sección 8) |
 | `Activate.ps1 no se puede cargar` | Usa `.\.venv\Scripts\sk-kst.exe` directamente, o ejecuta antes `Set-ExecutionPolicy -Scope Process Bypass` |
 | Un test de Python dice que las *fixtures* están desactualizadas | Ejecuta `python -m sk_kst.fixtures` en `tools\` |
+| `sk-kst sim` dice que no encuentra Java | Revisa `JAVA_HOME` (sección 8) y abre una terminal nueva |
+| `sk-kst sim` da resultados de una versión antigua del motor | Recompila: `.\gradlew.bat :core-sim:installDist` en `karoo\` |
 | Los campos de Sk-kST no aparecen en el Karoo | Abre la app una vez desde el menú y reinicia el Karoo |
 
 ---

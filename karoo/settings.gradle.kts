@@ -41,4 +41,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "sk-kst"
-include(":core", ":app")
+include(":core", ":core-sim", ":app")

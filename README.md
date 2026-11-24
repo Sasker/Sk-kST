@@ -17,7 +17,7 @@ muestran en tiempo real:
 |---|---|---|
 | [`shared/format`](shared/format) | Contrato de datos PC ↔ Karoo (JSON Schema, ejemplos y escenarios de paridad) | v1 |
 | [`tools`](tools) | Herramienta del PC en Python: editor visual, segmentos, PR del histórico, paquete | Hecha |
-| [`karoo`](karoo) | Extensión karoo-ext (Kotlin): motor de segmentos y campos de datos | Motor hecho; faltan los campos reales (fase 3) |
+| [`karoo`](karoo) | Extensión karoo-ext (Kotlin): motor de segmentos, simulador y campos de datos | Motor y simulador hechos; faltan los campos reales (fase 3) |
 
 ## Prioridades de diseño
 

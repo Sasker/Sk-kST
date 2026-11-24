@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -148,6 +149,71 @@ def cmd_validate(args, lib: Library) -> int:
     return 0
 
 
+def _load_for_sim(args, lib: Library):
+    """Devuelve (biblioteca, traza con tiempos, descripción). Admite `escenario:<nombre>`."""
+    import tempfile
+
+    from .timing import retime
+
+    src = args.input
+    if src.startswith("escenario:"):
+        from .fixtures import scenarios
+
+        name = src.split(":", 1)[1]
+        found = {n: (d, s, t) for n, d, s, t in scenarios()}
+        if name not in found:
+            raise SystemExit(f"Escenario desconocido «{name}». Disponibles: {', '.join(found)}")
+        desc, seg, track = found[name]
+        tmp_lib = Library(Path(tempfile.mkdtemp(prefix="skkst-esc-")))
+        tmp_lib.save_segment(seg, {"source": "escenario"})
+        return tmp_lib, track, f"escenario «{name}»: {desc}"
+
+    t = read_track(src)
+    if args.speed is not None or not t.has_time:
+        speed = args.speed or 25.0
+        t = retime(t, speed_kmh=speed, noise_m=args.noise, climb_factor=0.0 if args.flat else 8.0)
+        how = f"cronometrada a {speed:g} km/h" + ("" if args.flat else " (más lenta en subida)")
+    else:
+        how = "con sus tiempos reales"
+    return lib, t, f"{Path(src).name} {how}"
+
+
+def cmd_sim(args, lib: Library) -> int:
+    from .sim import SimError, render, run
+
+    sim_lib, track, desc = _load_for_sim(args, lib)
+    print(f"Simulación de {desc}")
+    print(f"  {track.length_m / 1000:.2f} km · {len(track.points)} posiciones · "
+          f"{len(sim_lib.segments())} segmentos en la biblioteca\n")
+    try:
+        result = run(sim_lib, track, every_s=args.every, log=lambda m: print(m, file=sys.stderr))
+    except SimError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        for e in result.events:
+            print(json.dumps(e, ensure_ascii=False))
+    else:
+        render(result)
+    if args.fit:
+        from .io.fitwrite import write_fit
+
+        print(f"\nFIT guardado en {write_fit(track, args.fit)}")
+    return 0
+
+
+def cmd_fit(args, lib: Library) -> int:
+    from .io.fitwrite import track_summary, write_fit
+
+    _, track, desc = _load_for_sim(args, lib)
+    out = Path(args.out or Path(args.input.split(":", 1)[-1]).with_suffix(".sim.fit").name)
+    write_fit(track, out)
+    print(f"FIT de {desc}: {track_summary(track)}")
+    print(f"Guardado en {out.resolve()}")
+    print("Para reproducirlo en el Karoo (karoo-ride-replay): adb push <fichero> /sdcard/FitFiles/")
+    return 0
+
+
 def cmd_ui(args, lib: Library) -> int:
     from .web.app import run
 
@@ -205,10 +271,34 @@ def build_parser() -> argparse.ArgumentParser:
     v = sub.add_parser("validate", help="validar un paquete contra los esquemas")
     v.add_argument("package")
     v.set_defaults(func=cmd_validate)
+
+    def timing_args(sp):
+        sp.add_argument("input", help="GPX/FIT/TCX o escenario:<nombre> (perfect, shortcut, two_laps…)")
+        sp.add_argument("--speed", type=float, metavar="KMH",
+                        help="cronometrar a esta velocidad (obligatorio en rutas sin tiempos; por defecto 25)")
+        sp.add_argument("--flat", action="store_true", help="velocidad constante también en subidas y bajadas")
+        sp.add_argument("--noise", type=float, default=0.0, metavar="M", help="ruido GPS simulado en metros")
+
+    s = sub.add_parser("sim", help="simular una ruta con el motor del Karoo y tus segmentos")
+    timing_args(s)
+    s.add_argument("--every", type=float, default=30.0, metavar="S",
+                   help="segundos entre líneas de estado durante un segmento (por defecto 30)")
+    s.add_argument("--fit", metavar="FICHERO", help="guardar además la ruta simulada como FIT")
+    s.add_argument("--json", action="store_true", help="salida JSON cruda del motor")
+    s.set_defaults(func=cmd_sim)
+
+    f = sub.add_parser("fit", help="convertir una ruta en actividad FIT (para karoo-ride-replay)")
+    timing_args(f)
+    f.add_argument("-o", "--out", metavar="FICHERO", help="fichero de salida (por defecto <ruta>.sim.fit)")
+    f.set_defaults(func=cmd_fit)
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Evita que un símbolo no representable en la consola (▶, ✔, Δ…) aborte el programa.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.cmd == "segment" and args.segcmd == "add":
