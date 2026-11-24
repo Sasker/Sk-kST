@@ -1,0 +1,50 @@
+# Sk-kST: extensión para Karoo
+
+Proyecto Android/Kotlin basado en [karoo-ext](https://github.com/hammerheadnav/karoo-ext) 1.1.9.
+Necesita Karoo OS 1.634.2440 o posterior.
+
+| Módulo | Contenido |
+|---|---|
+| `core` | Kotlin puro, sin Android: geometría, celdas, máquina de estados, delta. Se prueba en el PC. |
+| `app` | La extensión: servicio, campos de datos (RemoteViews) y pantalla de la app. |
+
+## Configuración validada
+
+Las versiones están alineadas con Barberfish y Headwind, que funcionan en el Karoo de desarrollo.
+
+- Gradle 9.8.0 (wrapper con SHA-256 verificado) y AGP 9.4.1 con Kotlin integrado (2.4.20).
+- `compileSdk` 37, `targetSdk` 34, `minSdk` 26, Java 17.
+- La versión publicada (release) usa R8 con reglas explícitas para karoo-ext y kotlinx.serialization.
+- No usa servicio en primer plano ni pide permisos.
+
+## Requisitos del PC (una sola vez)
+
+- `JAVA_HOME` apuntando a `C:\Program Files\Android\Android Studio\jbr` y `ANDROID_HOME` al SDK.
+- Token de GitHub con permiso `read:packages` en `~/.gradle/gradle.properties`:
+  ```
+  gpr.user=<usuario>
+  gpr.key=<token>
+  ```
+- Clave de firma en `~/.sk-kst/signing/` (`skkst-release.jks` + `signing.properties`).
+  **Haz copia de seguridad de esa carpeta.** Si se pierde la clave, las actualizaciones obligarán a
+  desinstalar la extensión en el Karoo y se perderán sus datos. Los APK de pruebas y los publicados
+  usan la misma clave.
+
+## Compilar e instalar
+
+```powershell
+.\gradlew.bat :core:test :app:assembleRelease
+adb install -r app\build\outputs\apk\release\app-release.apk
+```
+
+Tras la primera instalación:
+
+1. Abre **Sk-kST** una vez desde el menú de apps del Karoo.
+2. Reinicia el Karoo (apagar y encender).
+3. Añade los campos a una página de datos del perfil de ruta.
+
+Para ver los registros de la extensión:
+
+```powershell
+adb logcat -s SkKst
+```

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Colores de delta/proyección (mismos que la maqueta). -->
+    <color name="kst_better">#FF1F6B2E</color>
+    <color name="kst_neutral">#FF3A3A3A</color>
+    <color name="kst_worse">#FF8A1F1F</color>
+    <color name="kst_text">#FFFFFFFF</color>
+    <color name="kst_label">#FFDDDDDD</color>
+    <color name="kst_accent">#FFE8542F</color>
+</resources>

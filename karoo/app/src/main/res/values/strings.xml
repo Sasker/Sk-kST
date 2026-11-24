@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="extension_name">Sk-kST</string>
+    <string name="test_elapsed_name">kST prueba tiempo</string>
+    <string name="test_elapsed_description">Prueba: segundos grabando (campo numérico nativo)</string>
+    <string name="test_delta_name">kST prueba delta</string>
+    <string name="test_delta_description">Prueba: delta simulado con color (campo gráfico)</string>
+    <string name="main_title">Sk-kST · Karoo Segment Tracker</string>
+</resources>

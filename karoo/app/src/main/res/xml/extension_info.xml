@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- id debe coincidir con KarooExtension("skkst", ...) y los typeId con cada DataTypeImpl. -->
+<ExtensionInfo
+    id="skkst"
+    displayName="@string/extension_name"
+    icon="@drawable/ic_skkst"
+    scansDevices="false">
+
+    <!-- Campos de prueba del esqueleto: se sustituirán por los campos reales en la fase 3. -->
+    <DataType
+        typeId="test-elapsed"
+        displayName="@string/test_elapsed_name"
+        description="@string/test_elapsed_description"
+        icon="@drawable/ic_skkst"
+        graphical="false" />
+
+    <DataType
+        typeId="test-delta"
+        displayName="@string/test_delta_name"
+        description="@string/test_delta_description"
+        icon="@drawable/ic_skkst"
+        graphical="true" />
+</ExtensionInfo>
