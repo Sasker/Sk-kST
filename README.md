@@ -12,6 +12,7 @@ muestran en tiempo real:
 - un perfil de desnivel con tu posición y la del fantasma del PR.
 
 📘 **[Manual de uso](MANUAL.md)**: qué herramientas hay y cómo ejecutarlas.
+📐 **[Campos de datos](docs/CAMPOS.md)**: especificación de los 9 campos del Karoo, avisos y ajustes.
 
 | Carpeta | Contenido | Estado |
 |---|---|---|
