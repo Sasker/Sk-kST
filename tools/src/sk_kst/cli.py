@@ -9,8 +9,8 @@ from pathlib import Path
 
 from . import __version__
 from .io import iter_activity_files, read_track
-from .history import scan_files
-from .library import Library, now_iso
+from .history import scan_files, seed_reference
+from .library import Library, media6, now_iso
 from .package import build_package
 from .segments import SegmentError, SegmentOptions, build_segment, snap_to_track
 
@@ -79,6 +79,13 @@ def cmd_segment_add(args, lib: Library) -> int:
         print("Aviso: la traza no tiene elevación; el perfil será plano", file=sys.stderr)
     print(f"Segmento creado: {seg['id']}  «{seg['name']}»  {seg['length_m'] / 1000:.2f} km  "
           f"+{seg['elev_gain_m']:.0f} m  {len(seg['checkpoints'])} checkpoints  celda {seg['cell']}")
+    seeded = seed_reference(lib, seg, t)
+    if seeded.added:
+        pr = lib.records()[seg["id"]]["time_s"]
+        print(f"Pasada de referencia de esta actividad: {fmt_time(pr)} (PR inicial y primera de Media 6)")
+    elif t.has_time:
+        print("Aviso: no se detectó una pasada completa en esta actividad (¿empieza justo en el inicio?)",
+              file=sys.stderr)
     return 0
 
 
@@ -88,12 +95,15 @@ def cmd_segment_list(args, lib: Library) -> int:
     if not segs:
         print(f"No hay segmentos en {lib.root}")
         return 0
-    print(f"{'id':12}  {'nombre':30}  {'km':>6}  {'desn.':>6}  {'celda':5}  PR")
+    print(f"{'id':12}  {'nombre':30}  {'km':>6}  {'desn.':>6}  {'celda':5}  {'PR':>7}  Media 6")
     for s in segs:
         r = recs.get(s["id"])
-        pr = fmt_time(r["time_s"]) if r and r["segment_version"] == s["version"] else "-"
+        valid = r if r and r["segment_version"] == s["version"] else None
+        pr = fmt_time(valid["time_s"]) if valid else "-"
+        m = media6(valid)
+        avg = f"{fmt_time(m['time_s'])} ({m['count']})" if m else "-"
         print(f"{s['id']:12}  {s['name'][:30]:30}  {s['length_m'] / 1000:6.2f}  "
-              f"{s['elev_gain_m']:5.0f}m  {s['cell']:5}  {pr}")
+              f"{s['elev_gain_m']:5.0f}m  {s['cell']:5}  {pr:>7}  {avg}")
     return 0
 
 
@@ -124,7 +134,8 @@ def cmd_history_scan(args, lib: Library) -> int:
             print(f"  {Path(e.source).name}: «{by_id[e.segment_id]['name']}» {what}")
         for name in res.skipped_no_time:
             print(f"  - {name}: sin tiempos (ruta planificada), se ignora")
-    print(f"{res.files} ficheros · {res.completed} esfuerzos completados · {res.aborted} abortados")
+    print(f"{res.files} ficheros · {res.completed} esfuerzos completados · {res.aborted} abortados · "
+          f"{res.added} pasadas nuevas para Media 6")
     for e in res.new_records:
         print(f"  Nuevo PR «{by_id[e.segment_id]['name']}»: {fmt_time(e.elapsed_s)} "
               f"({e.started_at:%Y-%m-%d}, {Path(e.source).name})")
@@ -186,7 +197,8 @@ def cmd_sim(args, lib: Library) -> int:
     print(f"  {track.length_m / 1000:.2f} km · {len(track.points)} posiciones · "
           f"{len(sim_lib.segments())} segmentos en la biblioteca\n")
     try:
-        result = run(sim_lib, track, every_s=args.every, log=lambda m: print(m, file=sys.stderr))
+        result = run(sim_lib, track, every_s=args.every, reference=args.reference,
+                     log=lambda m: print(m, file=sys.stderr))
     except SimError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
@@ -283,6 +295,8 @@ def build_parser() -> argparse.ArgumentParser:
     timing_args(s)
     s.add_argument("--every", type=float, default=30.0, metavar="S",
                    help="segundos entre líneas de estado durante un segmento (por defecto 30)")
+    s.add_argument("--reference", choices=("pr", "average"), default="pr",
+                   help="referencia de la proyección y el fantasma: pr (por defecto) o average (Media 6)")
     s.add_argument("--fit", metavar="FICHERO", help="guardar además la ruta simulada como FIT")
     s.add_argument("--json", action="store_true", help="salida JSON cruda del motor")
     s.set_defaults(func=cmd_sim)

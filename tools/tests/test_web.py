@@ -1,5 +1,6 @@
 import io
 import zipfile
+from datetime import timedelta
 
 import gpxpy.gpx
 import pytest
@@ -7,9 +8,13 @@ from conftest import ROUTE, grade_6pct
 from fastapi.testclient import TestClient
 
 from sk_kst.library import Library
-from sk_kst.synth import make_track
+from sk_kst.synth import DEFAULT_START, make_track
 from sk_kst.validate import validate_package
 from sk_kst.web.app import create_app
+
+
+def day(n: int):
+    return DEFAULT_START + timedelta(days=n)
 
 
 def gpx_bytes(track, with_time=True) -> bytes:
@@ -116,6 +121,30 @@ def test_checkpoint_modes(client):
     assert c.get(f"/api/segments/{s['id']}/source").json()["checkpoint_every_m"] == 100
 
 
+def test_reference_pass_from_recorded_activity(client):
+    c, lib = client
+    # Ruta con tiempos (actividad grabada a 8 m/s): al guardar, su pasada es PR y primera de Media 6.
+    t = upload(c, "salida.gpx", gpx_bytes(make_track(ROUTE, 8.0, ele=grade_6pct, start_time=day(0))))
+    r = c.post("/api/segments", json={"track_id": t["track_id"], "start_m": 500, "end_m": 2500,
+                                      "name": "Con referencia"}).json()
+    assert r["seeded"] == 1
+    assert abs(r["segment"]["record"]["time_s"] - 250) < 1
+    assert r["segment"]["average"] == {"time_s": r["segment"]["record"]["time_s"], "count": 1}
+
+    # Renombrar no duplica la pasada de referencia.
+    r2 = c.post("/api/segments", json={"track_id": t["track_id"], "start_m": 500, "end_m": 2500,
+                                       "name": "Renombrado", "segment_id": r["segment"]["id"]}).json()
+    assert r2["seeded"] == 0 and r2["segment"]["average"]["count"] == 1
+
+
+def test_planned_route_has_no_reference_pass(client):
+    c, _ = client
+    t = upload(c)  # ruta planificada sin tiempos
+    r = c.post("/api/segments", json={"track_id": t["track_id"], "start_m": 500, "end_m": 2500,
+                                      "name": "Sin tiempos"}).json()
+    assert r["seeded"] == 0 and r["segment"]["record"] is None and r["segment"]["average"] is None
+
+
 def test_short_segment_needs_force(client):
     c, _ = client
     t = upload(c)
@@ -130,8 +159,8 @@ def test_scan_files_and_package(client):
     c.post("/api/segments", json={"track_id": t["track_id"], "start_m": 500, "end_m": 2500, "name": "Esquina"})
 
     acts = [
-        ("lenta.gpx", gpx_bytes(make_track(ROUTE, 7.0, ele=grade_6pct))),
-        ("rapida.gpx", gpx_bytes(make_track(ROUTE, 10.0, ele=grade_6pct))),
+        ("lenta.gpx", gpx_bytes(make_track(ROUTE, 7.0, ele=grade_6pct, start_time=day(1)))),
+        ("rapida.gpx", gpx_bytes(make_track(ROUTE, 10.0, ele=grade_6pct, start_time=day(2)))),
         ("plan.gpx", gpx_bytes(make_track(ROUTE, 8.0), with_time=False)),
         ("roto.fit", b"basura"),
     ]
@@ -143,8 +172,10 @@ def test_scan_files_and_package(client):
     prs = [e for e in res["efforts"] if e["new_record"]]
     assert len(prs) == 1 and prs[0]["file"] == "rapida.gpx" and abs(prs[0]["elapsed_s"] - 200) < 1
 
+    assert res["added"] == 2
     seg = c.get("/api/segments").json()[0]
     assert abs(seg["record"]["time_s"] - 200) < 1 and seg["record"]["source"] == "rapida.gpx"
+    assert seg["average"]["count"] == 2 and abs(seg["average"]["time_s"] - (2000 / 7 + 200) / 2) < 1.5
 
     p = c.post("/api/package").json()
     assert p["segment_count"] == 1

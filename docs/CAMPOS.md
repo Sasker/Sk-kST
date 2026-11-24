@@ -28,9 +28,24 @@ Referencia para implementar la fase 3. Acordada con el usuario el 2026-11-24.
 | **Lejos** | No hay ningún segmento activo y ningún inicio a menos de 1 km |
 | **Aproximación** | El inicio de un segmento está a menos de 1 km. Los campos muestran ya sus datos (objetivo) |
 | **Dentro** | Has cruzado la línea de salida y el segmento está activo |
-| **Resultado** | Durante 30 s tras terminar o anular, se mantiene el resultado final |
+| **Resultado** | Tras terminar o anular, se mantiene el resultado final durante el tiempo configurado (30 s por defecto) |
 
 Si hay varios segmentos activos a la vez (solapados), los campos muestran el que antes termina.
+
+### Duración del resultado y vuelta a buscar
+
+**La detección de segmentos no se detiene nunca.** Al terminar un intento, el motor vuelve a vigilar
+los inicios cercanos desde la posición GPS siguiente. Mostrar el resultado solo afecta a lo que se
+ve, no a la detección.
+
+| Situación mientras se muestra el resultado | Qué hacen los campos |
+|---|---|
+| Nada nuevo | Mantienen el resultado hasta que se cumple la duración y vuelven a **Lejos** |
+| Te acercas a otro segmento (menos del radio de aproximación) | Mantienen el resultado hasta que se cumple la duración y pasan a **Aproximación** |
+| **Empieza otro segmento** | **Cambian al nuevo al instante**, cortando el resultado anterior |
+
+Aunque se corte, el resultado no se pierde: aparece en el aviso emergente al terminar y queda
+guardado en el historial (PR y Media 6).
 
 ## Referencias: PR y Media 6
 
@@ -150,6 +165,7 @@ Todos se pueden desactivar en los ajustes.
 | Refresco de los campos | 1, 2, 3, 5 s | 1 s |
 | Umbral de color | 2–15 s | 5 s |
 | Referencia de proyección y fantasma | PR, Media 6 | PR |
+| Duración del resultado tras terminar | 15, 30, 60, 120 s | 30 s |
 | Pitidos | sí/no (empezar, PR, anulado) | sí |
 | Avisos en pantalla | sí/no | sí |
 | POI de inicios en el mapa | sí/no | sí |

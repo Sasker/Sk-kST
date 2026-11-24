@@ -67,7 +67,8 @@ class SimResult:
         return s[-1] if s else {}
 
 
-def run(library: Library, track: Track, every_s: float = 10.0, log=print) -> SimResult:
+def run(library: Library, track: Track, every_s: float = 10.0, reference: str = "pr", log=print) -> SimResult:
+    """`reference`: "pr" o "average" (Media 6) para la proyección y el fantasma."""
     if not track.has_time:
         raise SimError("La traza necesita tiempos (las rutas planificadas se cronometran con --speed)")
     lib_dir = ensure_runner(log=log)
@@ -77,7 +78,8 @@ def run(library: Library, track: Track, every_s: float = 10.0, log=print) -> Sim
         (tmp_p / "fixes.json").write_text(json.dumps(relative_fixes(track)), encoding="utf-8")
         cmd = [java_exe(), "-cp", str(lib_dir / "*"), MAIN_CLASS,
                "--package", str(tmp_p / "package"), "--fixes", str(tmp_p / "fixes.json"),
-               "--every", str(every_s)]
+               "--every", str(every_s), "--t0", str(track.points[0].time.timestamp()),
+               "--reference", "average" if reference == "average" else "pr"]
         res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
     if res.returncode != 0:
         raise SimError("El motor falló:\n" + res.stderr[-2000:])
@@ -128,7 +130,9 @@ def render(result: SimResult, idle_every_s: float = 300.0, out=sys.stdout) -> No
             parts = [f"{fmt_t(e['elapsed'])}", f"{fmt_km(e['progress'])} / {fmt_km(e['length'])}",
                      f"quedan {fmt_km(e['remaining'])}"]
             if "delta" in e:
-                parts.append(f"Δ {fmt_delta(e['delta'])}")
+                parts.append(f"Δ PR {fmt_delta(e['delta'])}")
+                if "delta_average" in e:
+                    parts.append(f"Δ Media6 {fmt_delta(e['delta_average'])}")
                 parts.append(f"proyección {fmt_t(e['projected'])}")
             else:
                 parts.append("sin PR")
@@ -141,6 +145,9 @@ def render(result: SimResult, idle_every_s: float = 300.0, out=sys.stdout) -> No
                 pr = f" · ¡NUEVO PR! (antes {fmt_t(e['previous_pr'])})" if "previous_pr" in e else " · primer tiempo (PR)"
             elif "previous_pr" in e:
                 pr = f" · PR {fmt_t(e['previous_pr'])} ({fmt_delta(e['elapsed'] - e['previous_pr'])})"
+            if "previous_average" in e:
+                pr += f" · Media6 era {fmt_t(e['previous_average'])} ({fmt_delta(e['elapsed'] - e['previous_average'])})"
+            pr += f" → ahora {fmt_t(e['average'])} ({e['average_count']})"
             print(f"{fmt_t(t):>8}  ✔ Completado «{e['segment']}» en {fmt_t(e['elapsed'])}{pr}", file=out)
         elif kind == "aborted":
             why = REASONS.get(e["reason"], e["reason"])

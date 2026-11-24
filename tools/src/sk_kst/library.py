@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -75,28 +76,77 @@ class Library:
     def _save_records(self, records: dict[str, dict]) -> None:
         _write_json(self.records_path, {"format": 1, "records": records})
 
-    def apply_efforts(self, efforts: list[Effort], segments_by_id: dict[str, dict]) -> list[Effort]:
-        """Aplica la regla "el mejor tiempo gana". Devuelve los esfuerzos que son nuevo PR."""
+    def apply_efforts(self, efforts: list[Effort], segments_by_id: dict[str, dict]) -> ApplyResult:
+        """Incorpora pasadas completadas: el PR se queda con el mejor tiempo y `recent` con las
+        RECENT_MAX más recientes por fecha (no las mejores). Ignora duplicados y otras versiones."""
         records = self.records()
-        improved: dict[str, Effort] = {}  # solo el mejor por segmento
-        for e in efforts:
+        res = ApplyResult()
+        best_new: dict[str, Effort] = {}
+        changed = False
+        for e in sorted(efforts, key=lambda x: x.started_at):
             seg = segments_by_id.get(e.segment_id)
             if e.status != "completed" or seg is None or e.segment_version != seg["version"]:
                 continue
+            pas = _pass(e)
             cur = records.get(e.segment_id)
-            if cur and cur["segment_version"] == seg["version"] and cur["time_s"] <= e.elapsed_s:
+            if cur is None or cur["segment_version"] != seg["version"]:
+                # Primera pasada de esta versión: es a la vez PR y comienzo del historial.
+                records[e.segment_id] = {"segment_version": seg["version"], **pas, "recent": [pas]}
+                best_new[e.segment_id] = e
+                res.added += 1
+                changed = True
                 continue
-            records[e.segment_id] = {
-                "segment_version": e.segment_version,
-                "time_s": round(e.elapsed_s, 2),
-                "achieved_at": iso(e.started_at),
-                "source": Path(e.source).name if e.source else "karoo",
-                "time_profile": {"step_m": e.profile_step_m, "t": [round(t, 2) for t in e.time_profile or []]},
-            }
-            improved[e.segment_id] = e
-        if improved:
+            recent = cur.get("recent")
+            if recent is None:
+                # Entrada anterior a Media 6: su PR fue una pasada real y es la primera del historial.
+                recent = cur["recent"] = [{k: cur[k] for k in ("time_s", "achieved_at", "source", "time_profile")}]
+                changed = True
+            if any(p["achieved_at"] == pas["achieved_at"] for p in recent):
+                continue  # la misma pasada ya estaba (p. ej. al volver a escanear la misma carpeta)
+            recent.append(pas)
+            recent.sort(key=lambda p: p["achieved_at"])
+            del recent[:-RECENT_MAX]
+            res.added += 1
+            changed = True
+            if pas["time_s"] < cur["time_s"]:
+                cur.update(pas)
+                best_new[e.segment_id] = e
+        res.new_records = list(best_new.values())
+        if changed:
             self._save_records(records)
-        return list(improved.values())
+        return res
+
+
+RECENT_MAX = 6
+
+
+@dataclass
+class ApplyResult:
+    new_records: list[Effort] = field(default_factory=list)  # pasadas que son nuevo PR (la mejor por segmento)
+    added: int = 0  # pasadas nuevas incorporadas al historial
+
+
+def _pass(e: Effort) -> dict:
+    return {
+        "time_s": round(e.elapsed_s, 2),
+        "achieved_at": iso(e.started_at),
+        "source": Path(e.source).name if e.source else "karoo",
+        "time_profile": {"step_m": e.profile_step_m, "t": [round(t, 2) for t in e.time_profile or []]},
+    }
+
+
+def media6(entry: dict | None) -> dict | None:
+    """Media 6 de una entrada de records.json: tiempo medio, nº de pasadas y perfil medio punto a punto."""
+    recent = (entry or {}).get("recent") or []
+    if not recent:
+        return None
+    n = min(len(p["time_profile"]["t"]) for p in recent)
+    profile = [round(sum(p["time_profile"]["t"][i] for p in recent) / len(recent), 2) for i in range(n)]
+    return {
+        "time_s": round(sum(p["time_s"] for p in recent) / len(recent), 2),
+        "count": len(recent),
+        "time_profile": {"step_m": recent[-1]["time_profile"]["step_m"], "t": profile},
+    }
 
 
 def now_iso() -> str:

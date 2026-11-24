@@ -78,14 +78,18 @@ Se abre el navegador en `http://127.0.0.1:8765`. Para cerrarlo, pulsa **Ctrl+C**
 |---|---|
 | **1 · Ruta** | Abrir o arrastrar un GPX, TCX o FIT. Se dibuja en el mapa con su perfil debajo |
 | **2 · Segmento** | Clic en la ruta para marcar el inicio y luego el final, o arrastrar sobre el perfil. Los marcadores se pueden mover. Ponle nombre y pulsa **Guardar** |
-| **3 · Mis segmentos** | Lista con el PR de cada uno. Clic para editar, **Ver** para centrar el mapa, **Borrar** para eliminar |
-| **4 · Buscar mis tiempos** | Elegir una carpeta o varios ficheros de actividades grabadas. Calcula los tiempos y guarda el mejor como PR |
+| **3 · Mis segmentos** | Lista con el PR y la **Media 6** de cada uno. Clic para editar, **Ver** para centrar el mapa, **Borrar** para eliminar |
+| **4 · Buscar mis tiempos** | Elegir una carpeta o varios ficheros de actividades grabadas. Calcula los tiempos, guarda el mejor como PR y añade las pasadas a la Media 6 |
 | **5 · Exportar** | **Generar paquete** para el Karoo, o **Descargar .zip** |
 
 Detalles que conviene recordar:
 
 - **Checkpoints automáticos**: cada 100 m si el segmento mide menos de 1,4 km, cada 200 m entre 1,4 y 3 km, y cada 300 m por encima de 3 km (que es también el mínimo a esa distancia).
-- Si cambias el inicio, el final o los checkpoints de un segmento ya guardado, se crea una **versión nueva** y el PR anterior deja de contar.
+- Si cambias el inicio, el final o los checkpoints de un segmento ya guardado, se crea una **versión nueva**: el PR y la Media 6 anteriores dejan de contar.
+- **Media 6**: la media de tus **últimas 6 pasadas completadas, por fecha** (no las 6 mejores).
+  - Si creas el segmento desde una **actividad grabada**, esa pasada es el PR inicial y la primera de la Media 6.
+  - Volver a escanear la misma carpeta no duplica pasadas.
+  - Las pasadas anuladas no cuentan.
 - Las **rutas planificadas** (sin hora en cada punto) sirven para crear segmentos, pero no para sacar tiempos.
 - Opciones: `sk-kst ui --port 8800` usa otro puerto y `sk-kst ui --no-browser` no abre el navegador.
 
@@ -98,9 +102,9 @@ Hace lo mismo que el editor visual, sin interfaz:
 | `sk-kst inspect ruta.gpx --markers 1` | Resumen de la ruta y coordenadas cada 1 km |
 | `sk-kst segment add ruta.gpx --name "Alto" --start-km 12.3 --end-km 15.5` | Crear un segmento por kilómetros |
 | `sk-kst segment add ruta.gpx --name "Alto" --start 40.41,-3.70 --end 40.43,-3.69` | Crear un segmento por coordenadas (se ajustan a la traza) |
-| `sk-kst segment list` | Listar segmentos con su PR |
+| `sk-kst segment list` | Listar segmentos con su PR y su Media 6 (con el nº de pasadas) |
 | `sk-kst segment remove <id>` | Borrar un segmento (vale con el principio del id) |
-| `sk-kst history scan D:\Actividades -v` | Buscar tus tiempos en una carpeta (incluye subcarpetas) |
+| `sk-kst history scan D:\Actividades -v` | Buscar tus tiempos en una carpeta (incluye subcarpetas): PR y Media 6 |
 | `sk-kst build --out out\package` | Generar el paquete para el Karoo |
 | `sk-kst validate out\package` | Comprobar que el paquete cumple el formato |
 
@@ -114,9 +118,13 @@ Opciones de `segment add`:
 
 ### 3.3 Simulador: qué haría el Karoo con una ruta
 
-Pasa una ruta por **el mismo motor que lleva el Karoo**, con tus segmentos y PR, y muestra lo que
-verías en los campos: cuándo empieza cada segmento, el tiempo, lo que queda, el delta y la
-proyección frente al PR, y si se completa o se anula.
+Pasa una ruta por **el mismo motor que lleva el Karoo**, con tus segmentos, PR y Media 6, y
+muestra lo que verías en los campos:
+
+- cuándo empieza cada segmento;
+- el tiempo y lo que queda;
+- el **Δ PR**, el **Δ Media 6** y la proyección;
+- si el intento se completa o se anula, y cómo quedan el PR y la Media 6.
 
 ```powershell
 sk-kst sim D:\Actividades\salida.fit
@@ -132,6 +140,7 @@ sk-kst sim D:\Actividades\salida.fit
 | `--flat` | Velocidad constante, sin frenar en subidas |
 | `--noise 5` | Añadir 5 m de ruido GPS |
 | `--every 10` | Una línea de estado cada 10 s durante un segmento (por defecto 30) |
+| `--reference average` | Proyección calculada con la Media 6 en lugar del PR (como el ajuste del Karoo) |
 | `--fit salida.fit` | Guardar además la ruta simulada como FIT |
 | `--json` | Salida cruda del motor (para depurar) |
 

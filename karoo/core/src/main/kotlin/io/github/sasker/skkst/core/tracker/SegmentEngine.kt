@@ -2,8 +2,13 @@ package io.github.sasker.skkst.core.tracker
 
 import io.github.sasker.skkst.core.geo.Geo
 import io.github.sasker.skkst.core.geo.Geohash
+import io.github.sasker.skkst.core.model.Pass
 import io.github.sasker.skkst.core.model.Record
 import io.github.sasker.skkst.core.model.Segment
+import io.github.sasker.skkst.core.model.TimeProfile
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import kotlin.math.cos
 import kotlin.math.hypot
 
@@ -13,11 +18,14 @@ fun interface CellSource {
     fun load(cell: String): List<Segment>
 }
 
-/** Récords personales. El motor consulta el PR y guarda los nuevos. */
+/** PR y últimas pasadas por segmento. El motor los consulta y guarda cada pasada completada. */
 interface RecordStore {
     fun get(segmentId: String): Record?
     fun put(segmentId: String, record: Record)
 }
+
+/** Referencia que usan la proyección y el fantasma (los deltas frente a PR y Media 6 son fijos). */
+enum class Reference { PR, AVERAGE }
 
 data class EngineOptions(
     val tracker: TrackerOptions = TrackerOptions(),
@@ -25,6 +33,7 @@ data class EngineOptions(
     val wakeRadiusM: Double = 300.0,
     /** Velocidad máxima supuesta para espaciar las comprobaciones cuando estás lejos. */
     val maxSpeedMps: Double = 25.0,
+    val reference: Reference = Reference.PR,
 )
 
 sealed interface EngineEvent {
@@ -34,6 +43,10 @@ sealed interface EngineEvent {
         val effort: EffortResult,
         val previousRecord: Record?,
         val isNewRecord: Boolean,
+        /** Media 6 antes de esta pasada (null si no había pasadas). */
+        val previousAverageS: Double?,
+        /** Registro actualizado: PR vigente y nueva Media 6. */
+        val record: Record,
     ) : EngineEvent
     data class Aborted(val segment: Segment, val effort: EffortResult) : EngineEvent
 }
@@ -50,6 +63,23 @@ data class EngineStats(
     var trackerSteps: Long = 0,
 )
 
+/** Referencias de un segmento preparadas para consultas rápidas. */
+class SegmentRefs(val pr: TimeRef?, val average: TimeRef?, val averageCount: Int) {
+    companion object {
+        val NONE = SegmentRefs(null, null, 0)
+
+        fun of(record: Record?, segment: Segment): SegmentRefs {
+            if (record == null || record.segmentVersion != segment.version) return NONE
+            val pr = TimeRef(record.timeS, record.timeProfile.stepM, record.timeProfile.t, segment.lengthM)
+            val passes = record.passes()
+            val n = passes.minOf { it.timeProfile.t.size }
+            val avgProfile = List(n) { i -> passes.sumOf { it.timeProfile.t[i] } / passes.size }
+            val avg = TimeRef(passes.sumOf { it.timeS } / passes.size, passes.last().timeProfile.stepM, avgProfile, segment.lengthM)
+            return SegmentRefs(pr, avg, passes.size)
+        }
+    }
+}
+
 /**
  * Motor de segmentos del Karoo. Optimizado para batería:
  *  - Solo mantiene en memoria los segmentos de la celda actual y sus 8 vecinas (geohash-5).
@@ -60,8 +90,8 @@ class SegmentEngine(
     private val cells: CellSource,
     private val records: RecordStore,
     private val options: EngineOptions = EngineOptions(),
-    /** Convierte el inicio de un intento (reloj de los fixes) en fecha ISO para el PR. */
-    private val isoTime: (Double) -> String = { it.toString() },
+    /** Convierte el inicio de un intento (reloj de los fixes) en fecha ISO para el historial. */
+    private val isoTime: (Double) -> String = ::isoFromEpochSeconds,
 ) {
     val stats = EngineStats()
 
@@ -69,7 +99,7 @@ class SegmentEngine(
     private val trackers = LinkedHashMap<String, SegmentTracker>()
     private val awake = HashSet<String>()
     private var nextProximityCheckS = Double.NEGATIVE_INFINITY
-    private val prCache = HashMap<String, PrProfile?>()
+    private val refsCache = HashMap<String, SegmentRefs>()
 
     /** Próximo inicio conocido (actualizado en cada comprobación de proximidad). */
     var next: NextSegment? = null
@@ -102,14 +132,11 @@ class SegmentEngine(
     /** Métricas en vivo del segmento activo prioritario (el que antes termina), o null. */
     fun live(): LiveStatus? = trackers.values
         .filter { it.isActive }
-        .mapNotNull { it.live(prFor(it.segment)) }
+        .mapNotNull { it.live(refsFor(it.segment), options.reference) }
         .minByOrNull { it.remainingM }
 
-    fun prFor(segment: Segment): PrProfile? = prCache.getOrPut(segment.id) {
-        records.get(segment.id)
-            ?.takeIf { it.segmentVersion == segment.version }
-            ?.let { PrProfile(it.timeS, it.timeProfile.stepM, it.timeProfile.t, segment.lengthM) }
-    }
+    fun refsFor(segment: Segment): SegmentRefs =
+        refsCache.getOrPut(segment.id) { SegmentRefs.of(records.get(segment.id), segment) }
 
     fun record(segment: Segment): Record? =
         records.get(segment.id)?.takeIf { it.segmentVersion == segment.version }
@@ -160,7 +187,7 @@ class SegmentEngine(
         }
         next = nearest
         nextProximityCheckS = if (minFar.isInfinite()) {
-            Double.POSITIVE_INFINITY // nada lejano que vigilar hasta cambiar de celda
+            Double.POSITIVE_INFINITY // nada lejano que vigilar hasta cambiar de celda o terminar un intento
         } else {
             fix.timeS + (minFar - options.wakeRadiusM) / options.maxSpeedMps
         }
@@ -179,21 +206,27 @@ class SegmentEngine(
                 nextProximityCheckS = Double.NEGATIVE_INFINITY
                 val e = ev.effort
                 if (!e.completed) return EngineEvent.Aborted(s, e)
+
                 val previous = record(s)
-                val isNew = previous == null || e.elapsedS < previous.timeS
-                if (isNew) {
-                    val rec = Record(
-                        segmentVersion = s.version,
-                        timeS = e.elapsedS,
-                        achievedAt = isoTime(e.startS),
-                        source = "karoo",
-                        timeProfile = io.github.sasker.skkst.core.model.TimeProfile(e.profileStepM, e.timeProfile!!),
-                    )
-                    records.put(s.id, rec)
-                    prCache.remove(s.id)
-                }
-                EngineEvent.Completed(s, e, previous, isNew)
+                val previousAvg = refsFor(s).average?.totalS
+                val pass = Pass(e.elapsedS, isoTime(e.startS), "karoo", TimeProfile(e.profileStepM, e.timeProfile!!))
+                val updated = previous?.withPass(pass) ?: Record.first(s.version, pass)
+                records.put(s.id, updated)
+                refsCache.remove(s.id)
+                EngineEvent.Completed(
+                    segment = s,
+                    effort = e,
+                    previousRecord = previous,
+                    isNewRecord = previous == null || e.elapsedS < previous.timeS,
+                    previousAverageS = previousAvg,
+                    record = updated,
+                )
             }
         }
     }
 }
+
+private val ISO = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'").withZone(ZoneOffset.UTC)
+
+/** Mismo formato que la herramienta del PC (`2026-06-01T08:00:00Z`): ordena bien como texto. */
+fun isoFromEpochSeconds(s: Double): String = ISO.format(Instant.ofEpochMilli((s * 1000).toLong()))

@@ -16,9 +16,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .. import __version__
-from ..history import scan_files
+from ..history import scan_files, seed_reference
 from ..io import SUPPORTED, iter_activity_files, read_track
-from ..library import Library, now_iso
+from ..library import Library, media6, now_iso
 from ..matcher import iso
 from ..model import Track
 from ..package import build_package
@@ -99,7 +99,12 @@ def create_app(library: Library) -> FastAPI:
             "record": None if valid is None else {
                 "time_s": valid["time_s"], "achieved_at": valid["achieved_at"], "source": valid["source"],
             },
+            "average": average_view(valid),
         }
+
+    def average_view(entry: dict | None) -> dict | None:
+        m = media6(entry)
+        return None if m is None else {"time_s": m["time_s"], "count": m["count"]}
 
     # --- rutas ---------------------------------------------------------------------------------
     @app.post("/api/tracks")
@@ -193,7 +198,13 @@ def create_app(library: Library) -> FastAPI:
             # Si cambia la geometría, sube la versión: el PR anterior deja de ser comparable.
             seg["version"] = o_seg["version"] if same_geometry else o_seg["version"] + 1
         library.save_segment(seg, meta)
-        return {"segment": segment_view(seg, library.records()), "warnings": warnings, "checkpoints": cp}
+        # Pasada de referencia (si la ruta es una actividad grabada): PR inicial y primera de Media 6.
+        # En un segmento ya existente con la misma versión no añade nada (se ignoran duplicados).
+        seeded = seed_reference(library, seg, t)
+        if t.has_time and not seeded.added and old is None:
+            warnings.append("No se detectó una pasada completa en esta actividad (¿empieza justo en el inicio?)")
+        return {"segment": segment_view(seg, library.records()), "warnings": warnings, "checkpoints": cp,
+                "seeded": seeded.added}
 
     @app.get("/api/segments")
     def list_segments():
@@ -240,6 +251,7 @@ def create_app(library: Library) -> FastAPI:
             "files": res.files,
             "completed": res.completed,
             "aborted": res.aborted,
+            "added": res.added,
             "skipped_no_time": [label(n) for n in res.skipped_no_time],
             "errors": [{"file": label(n), "error": e} for n, e in res.errors],
             "efforts": [

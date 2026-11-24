@@ -89,6 +89,22 @@ class EngineTest {
     }
 
     @Test
+    fun everyCompletedPassFeedsMedia6() {
+        // Dos vueltas (8 y 10 m/s, en el mismo reloj): ambas entran en el historial, no solo el PR.
+        val (seg, fixes) = fixture("two_laps")
+        val records = MemoryRecords()
+        val (engine, _) = engineFor(seg, records = records)
+        val completed = fixes.flatMap { engine.onFix(it) }.filterIsInstance<EngineEvent.Completed>()
+        assertEquals(2, completed.size)
+        assertEquals(null, completed[0].previousAverageS)
+        assertEquals(completed[0].effort.elapsedS, completed[1].previousAverageS!!, 1e-9)
+        val rec = records.map[seg.id]!!
+        assertEquals(2, rec.passes().size)
+        assertEquals((250.3 + 200.2) / 2, engine.refsFor(seg).average!!.totalS, 0.2)
+        assertEquals(200.2, rec.timeS, 0.1)
+    }
+
+    @Test
     fun noPrMeansNoDelta() {
         val (seg, fixes) = fixture("perfect")
         val (engine, _) = engineFor(seg)

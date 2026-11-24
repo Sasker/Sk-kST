@@ -291,7 +291,10 @@ $("saveBtn").addEventListener("click", async () => {
   $("saveBtn").disabled = true;
   try {
     const r = await api("POST", "/api/segments", segBody());
-    toast(`Guardado «${r.segment.name}»`);
+    const noPass = (r.warnings || []).find((w) => w.startsWith("No se detectó"));
+    toast(r.seeded
+      ? `Guardado «${r.segment.name}» · pasada de referencia ${fmtTime(r.segment.record.time_s)}`
+      : noPass ? `Guardado «${r.segment.name}». ${noPass}` : `Guardado «${r.segment.name}»`, !!noPass);
     await loadSegments();
     startEdit(r.segment, false);
   } catch (e) { toast(e.message, true); updateSaveBtn(); }
@@ -456,7 +459,10 @@ function renderSegList() {
   el.innerHTML = S.segments.map((s) => `
     <div class="item ${S.editing && S.editing.id === s.id ? "active" : ""}" data-id="${s.id}">
       <div class="top"><span class="name">${esc(s.name)}</span>
-        <span class="pr">${s.record ? fmtTime(s.record.time_s) : '<span class="muted">sin PR</span>'}</span></div>
+        <span class="pr">${s.record ? "PR " + fmtTime(s.record.time_s) : '<span class="muted">sin PR</span>'}</span></div>
+      <div class="meta"><span></span><span class="avg">${s.average
+        ? `Media 6: <b>${fmtTime(s.average.time_s)}</b> <span class="muted">(${s.average.count} ${s.average.count === 1 ? "pasada" : "pasadas"})</span>`
+        : '<span class="muted">Media 6: sin pasadas</span>'}</span></div>
       <div class="meta"><span>${fmtKm(s.length_m)} · +${Math.round(s.elev_gain_m)} m · ${s.stats.avg_grade.toFixed(1)} % · v${s.version}</span>
         <span class="actions"><button class="icon" data-act="zoom" title="Ver en el mapa">Ver</button>
         <button class="icon" data-act="del" title="Eliminar">Borrar</button></span></div>
@@ -523,6 +529,7 @@ function renderScan(r) {
         : `<span class="ab">${ABORT[e.abort_reason] || e.abort_reason}</span>`}</td></tr>`).join("");
   $("scanResult").innerHTML = `
     <p><b>${r.files}</b> ficheros · <b>${r.completed}</b> tiempos · ${r.aborted} anulados
+      · ${r.added} ${r.added === 1 ? "pasada nueva" : "pasadas nuevas"} para Media 6
       ${r.skipped_no_time.length ? `· ${r.skipped_no_time.length} sin tiempos` : ""}
       ${r.errors.length ? `· <span class="ab">${r.errors.length} con error</span>` : ""}</p>
     ${rows ? `<table><tr><th>Fecha</th><th>Segmento</th><th>Tiempo</th></tr>${rows}</table>`

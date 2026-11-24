@@ -245,20 +245,28 @@ class SegmentTracker(val geometry: SegmentGeometry, private val o: TrackerOption
 
     // --- Estado en vivo (para los campos del Karoo) ----------------------------------------------
 
-    /** Métricas del intento activo, o null si no hay intento en curso. */
-    fun live(record: PrProfile?): LiveStatus? {
+    /**
+     * Métricas del intento activo, o null si no hay intento en curso. Los deltas frente al PR y a
+     * Media 6 se dan siempre; proyección y fantasma usan la [reference] elegida en los ajustes.
+     */
+    fun live(refs: SegmentRefs, reference: Reference = Reference.PR): LiveStatus? {
         if (!active) return null
         val elapsed = lastT - startS
         val progress = progressMax
-        val prAt = record?.timeAt(progress)
+        val ref = if (reference == Reference.AVERAGE) refs.average ?: refs.pr else refs.pr
+        val refAt = ref?.timeAt(progress)
         return LiveStatus(
             segment = segment,
             elapsedS = elapsed,
             progressM = progress,
             remainingM = max(0.0, g.length - progress),
-            deltaS = prAt?.let { elapsed - it },
-            projectedS = prAt?.let { elapsed + (record.totalS - it) },
-            ghostProgressM = record?.progressAt(elapsed),
+            prS = refs.pr?.totalS,
+            deltaS = refs.pr?.let { elapsed - it.timeAt(progress) },
+            averageS = refs.average?.totalS,
+            averageCount = refs.averageCount,
+            deltaAverageS = refs.average?.let { elapsed - it.timeAt(progress) },
+            projectedS = refAt?.let { elapsed + (ref.totalS - it) },
+            ghostProgressM = ref?.progressAt(elapsed),
             offCourse = !offSince.isNaN(),
         )
     }
@@ -287,23 +295,33 @@ data class LiveStatus(
     val elapsedS: Double,
     val progressM: Double,
     val remainingM: Double,
+    /** Tiempo del PR (null si no hay). */
+    val prS: Double?,
     /** Tiempo actual − tiempo del PR en este mismo punto (negativo = vas mejor). */
     val deltaS: Double?,
-    /** Tiempo final estimado manteniendo la diferencia con el PR. */
+    /** Media 6: tiempo medio de las últimas pasadas y cuántas son. */
+    val averageS: Double?,
+    val averageCount: Int,
+    /** Tiempo actual − tiempo medio en este mismo punto (negativo = vas mejor que tu media). */
+    val deltaAverageS: Double?,
+    /** Tiempo final estimado conservando la diferencia con la referencia elegida (PR o Media 6). */
     val projectedS: Double?,
-    /** Dónde iría el fantasma del PR con el tiempo transcurrido. */
+    /** Dónde iría el fantasma de la referencia elegida con el tiempo transcurrido. */
     val ghostProgressM: Double?,
     val offCourse: Boolean,
 )
 
-/** Perfil temporal del PR preparado para consultas rápidas (se crea una vez por segmento). */
-class PrProfile(val totalS: Double, stepM: Double, times: List<Double>, lengthM: Double) {
+/**
+ * Perfil temporal de referencia (PR o Media 6) preparado para consultas rápidas: se crea una vez
+ * por segmento y se consulta en cada refresco.
+ */
+class TimeRef(val totalS: Double, stepM: Double, times: List<Double>, lengthM: Double) {
     private val dist = DoubleArray(times.size) { min(it * stepM, lengthM) }
     private val time = times.toDoubleArray()
 
-    /** Tiempo del PR al llegar a [progressM]. */
+    /** Tiempo de la referencia al llegar a [progressM]. */
     fun timeAt(progressM: Double) = Geo.interp(dist, time, progressM)
 
-    /** Distancia que llevaba el PR a los [elapsedS] segundos. */
+    /** Distancia que llevaba la referencia a los [elapsedS] segundos. */
     fun progressAt(elapsedS: Double) = Geo.interp(time, dist, elapsedS)
 }

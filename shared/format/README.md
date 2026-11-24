@@ -53,14 +53,33 @@ Hay un PR por segmento y versión. `time_profile.t[i]` es el tiempo transcurrido
 `i * step_m` metros del segmento. Con eso se calculan el delta en vivo, la proyección y la
 posición del fantasma.
 
+Cada entrada lleva además `recent`: las **últimas 6 pasadas completadas**, en orden cronológico de
+la más antigua a la más reciente. No son las 6 mejores. Es la base de **Media 6**:
+
+- El tiempo medio es la media de `time_s`.
+- El perfil medio es la media punto a punto de `time_profile.t`.
+
+Reglas:
+
+- **Qué entra**: solo las pasadas completadas de la versión actual del segmento.
+- **Duplicados**: una pasada con el mismo `achieved_at` que otra ya guardada no se añade dos veces.
+- **Ventana**: al entrar la 7.ª pasada, sale la más antigua (por fecha, no por orden de llegada).
+- **Pasada de referencia**: al crear un segmento desde una actividad grabada, esa pasada entra en `recent` y es el PR inicial.
+
+`recent` es opcional: si falta, se trata como lista vacía.
+
 ## Karoo → PC
 
 ```
 efforts/<segment_id>_<started_at>.json
 ```
 
-Se genera un fichero por intento, completado o abortado (con `abort_reason`). El PC los fusiona
-con la regla "el mejor tiempo gana" y regenera `records.json`.
+Se genera un fichero por intento, completado o abortado (con `abort_reason`). El PC los fusiona:
+
+- el PR se queda con el mejor tiempo;
+- `recent` se queda con las 6 pasadas completadas más recientes;
+
+y regenera `records.json`.
 
 ## Esquemas
 

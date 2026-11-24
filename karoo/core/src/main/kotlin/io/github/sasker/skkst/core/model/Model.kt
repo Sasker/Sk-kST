@@ -49,6 +49,19 @@ data class PackageIndex(
 @Serializable
 data class TimeProfile(@SerialName("step_m") val stepM: Double, val t: List<Double>)
 
+/** Una pasada completada (elemento de [Record.recent]). */
+@Serializable
+data class Pass(
+    @SerialName("time_s") val timeS: Double,
+    @SerialName("achieved_at") val achievedAt: String,
+    val source: String,
+    @SerialName("time_profile") val timeProfile: TimeProfile,
+)
+
+/**
+ * PR de un segmento (campos de primer nivel) y sus últimas pasadas completadas en orden
+ * cronológico ([recent], máximo [RECENT_MAX]), base de Media 6.
+ */
 @Serializable
 data class Record(
     @SerialName("segment_version") val segmentVersion: Int,
@@ -56,7 +69,32 @@ data class Record(
     @SerialName("achieved_at") val achievedAt: String,
     val source: String,
     @SerialName("time_profile") val timeProfile: TimeProfile,
-)
+    val recent: List<Pass>? = null,
+) {
+    /** Historial efectivo: un registro antiguo sin `recent` cuenta su PR como única pasada. */
+    fun passes(): List<Pass> = recent ?: listOf(Pass(timeS, achievedAt, source, timeProfile))
+
+    /** Añade una pasada completada: actualiza el PR si es mejor y mantiene las 6 más recientes. */
+    fun withPass(p: Pass): Record {
+        val merged = (passes().filter { it.achievedAt != p.achievedAt } + p)
+            .sortedBy { it.achievedAt }
+            .takeLast(RECENT_MAX)
+        val better = p.timeS < timeS
+        return copy(
+            timeS = if (better) p.timeS else timeS,
+            achievedAt = if (better) p.achievedAt else achievedAt,
+            source = if (better) p.source else source,
+            timeProfile = if (better) p.timeProfile else timeProfile,
+            recent = merged,
+        )
+    }
+
+    companion object {
+        const val RECENT_MAX = 6
+
+        fun first(version: Int, p: Pass) = Record(version, p.timeS, p.achievedAt, p.source, p.timeProfile, listOf(p))
+    }
+}
 
 @Serializable
 data class RecordsFile(val format: Int, val records: Map<String, Record>)

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://sk-kst.local/schemas/records.schema.json",
-  "title": "Récords personales (records.json)",
+  "title": "Récords y últimas pasadas por segmento (records.json)",
   "type": "object",
   "required": ["format", "records"],
   "additionalProperties": false,
@@ -12,6 +12,7 @@
       "propertyNames": { "$ref": "common.schema.json#/$defs/segmentId" },
       "additionalProperties": {
         "type": "object",
+        "description": "PR del segmento (campos de primer nivel) y sus últimas pasadas completadas (recent).",
         "required": ["segment_version", "time_s", "achieved_at", "source", "time_profile"],
         "additionalProperties": false,
         "properties": {
@@ -19,8 +20,27 @@
           "time_s": { "type": "number", "exclusiveMinimum": 0 },
           "achieved_at": { "$ref": "common.schema.json#/$defs/timestamp" },
           "source": { "type": "string", "description": "Fichero de actividad o 'karoo'" },
-          "time_profile": { "$ref": "common.schema.json#/$defs/timeProfile" }
+          "time_profile": { "$ref": "common.schema.json#/$defs/timeProfile" },
+          "recent": {
+            "type": "array",
+            "description": "Últimas 6 pasadas completadas, ordenadas de la más antigua a la más reciente (base de Media 6).",
+            "maxItems": 6,
+            "items": { "$ref": "#/$defs/pass" }
+          }
         }
+      }
+    }
+  },
+  "$defs": {
+    "pass": {
+      "type": "object",
+      "required": ["time_s", "achieved_at", "source", "time_profile"],
+      "additionalProperties": false,
+      "properties": {
+        "time_s": { "type": "number", "exclusiveMinimum": 0 },
+        "achieved_at": { "$ref": "common.schema.json#/$defs/timestamp" },
+        "source": { "type": "string" },
+        "time_profile": { "$ref": "common.schema.json#/$defs/timeProfile" }
       }
     }
   }

@@ -88,7 +88,7 @@ def test_sim_matches_python_and_updates_pr_in_memory(tmp_path):
     lib = Library(tmp_path / "lib")
     seg = build_segment(make_track(ROUTE, 8.0, ele=grade_6pct), 500, 2500, "Esquina")
     lib.save_segment(seg, {"source": "test"})
-    ride = make_track(ROUTE, 10.0)
+    ride = make_track(ROUTE, 10.0, start_time=_day(0))
     res = run(lib, ride, every_s=20, log=lambda m: None)
 
     started, done = res.of("started"), res.of("completed")
@@ -108,10 +108,55 @@ def test_sim_uses_existing_pr_for_delta(tmp_path):
     lib = Library(tmp_path / "lib")
     seg = build_segment(make_track(ROUTE, 8.0, ele=grade_6pct), 500, 2500, "Esquina")
     lib.save_segment(seg, {"source": "test"})
-    lib.apply_efforts(find_efforts(make_track(ROUTE, 8.0), seg), {seg["id"]: seg})  # PR 250 s
+    lib.apply_efforts(find_efforts(make_track(ROUTE, 8.0, start_time=_day(0)), seg), {seg["id"]: seg})  # PR 250 s
 
-    res = run(lib, make_track(ROUTE, 10.0), every_s=20, log=lambda m: None)
+    res = run(lib, make_track(ROUTE, 10.0, start_time=_day(1)), every_s=20, log=lambda m: None)
     live = res.of("live")
     assert live and all(e["delta"] <= 0.5 for e in live)  # siempre por delante del PR
     done = res.of("completed")[0]
     assert done["new_pr"] and math.isclose(done["previous_pr"], 250.0, abs_tol=1.0)
+
+
+def test_sim_media6_matches_python(tmp_path):
+    """Kotlin (Karoo) y Python (PC) calculan la misma Media 6 y el mismo delta frente a ella."""
+    _runner_or_skip()
+    from sk_kst.library import media6
+    from sk_kst.matcher import find_efforts
+    from sk_kst.sim import run
+
+    lib = Library(tmp_path / "lib")
+    seg = build_segment(make_track(ROUTE, 8.0, ele=grade_6pct), 500, 2500, "Esquina")
+    lib.save_segment(seg, {"source": "test"})
+    by_id = {seg["id"]: seg}
+    for d, v in enumerate([7.0, 8.0, 9.0, 7.5, 8.5, 6.5, 9.5]):  # 7 pasadas: la del día 0 ya no cuenta
+        lib.apply_efforts(find_efforts(make_track(ROUTE, v, start_time=_day(d)), seg), by_id)
+    before = media6(lib.records()[seg["id"]])
+    assert before["count"] == 6
+
+    ride = make_track(ROUTE, 10.0, start_time=_day(10))
+    res = run(lib, ride, every_s=20, log=lambda m: None)
+    live = res.of("live")
+    assert all(math.isclose(e["average"], before["time_s"], abs_tol=0.05) for e in live)
+    assert all(e["average_count"] == 6 for e in live)
+    done = res.of("completed")[0]
+    assert math.isclose(done["previous_average"], before["time_s"], abs_tol=0.05)
+
+    # Python con la misma pasada nueva: misma media resultante que la que calculó el Karoo.
+    lib.apply_efforts(find_efforts(ride, seg), by_id)
+    after = media6(lib.records()[seg["id"]])
+    assert done["average_count"] == after["count"] == 6
+    assert math.isclose(done["average"], after["time_s"], abs_tol=0.05)
+
+    # Con la referencia Media 6, la proyección del primer instante ≈ la media.
+    res_avg = run(lib, make_track(ROUTE, 10.0, start_time=_day(11)), every_s=20, reference="average",
+                  log=lambda m: None)
+    first = res_avg.of("live")[0]
+    assert math.isclose(first["projected"], first["average"] + first["delta_average"], abs_tol=0.5)
+
+
+def _day(n: int):
+    from datetime import timedelta
+
+    from sk_kst.synth import DEFAULT_START
+
+    return DEFAULT_START + timedelta(days=n)
