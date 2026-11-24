@@ -1,0 +1,52 @@
+from __future__ import annotations
+
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+from pathlib import Path
+
+from ..model import Track, TrackPoint
+
+
+def _local(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def _child(el: ET.Element, name: str) -> ET.Element | None:
+    for c in el:
+        if _local(c.tag) == name:
+            return c
+    return None
+
+
+def read_tcx(path: Path) -> Track:
+    """Lee Trackpoints de actividades o cursos TCX, ignorando el namespace."""
+    root = ET.parse(path).getroot()
+    points: list[TrackPoint] = []
+    name = ""
+    for el in root.iter():
+        tag = _local(el.tag)
+        if tag == "Name" and not name and el.text:
+            name = el.text.strip()
+        if tag != "Trackpoint":
+            continue
+        pos = _child(el, "Position")
+        if pos is None:
+            continue
+        lat_el, lon_el = _child(pos, "LatitudeDegrees"), _child(pos, "LongitudeDegrees")
+        if lat_el is None or lon_el is None:
+            continue
+        alt_el, time_el = _child(el, "AltitudeMeters"), _child(el, "Time")
+        t = None
+        if time_el is not None and time_el.text:
+            t = datetime.fromisoformat(time_el.text.strip().replace("Z", "+00:00"))
+            if t.tzinfo is None:
+                t = t.replace(tzinfo=timezone.utc)
+        points.append(
+            TrackPoint(
+                lat=float(lat_el.text),
+                lon=float(lon_el.text),
+                ele=float(alt_el.text) if alt_el is not None and alt_el.text else None,
+                time=t,
+            )
+        )
+    return Track(name=name or path.stem, source=str(path), points=points)

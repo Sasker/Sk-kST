@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sk-kst"
+version = "0.1.0"
+description = "Sk-kST (Karoo Segment Tracker): herramienta de escritorio para crear segmentos y sincronizarlos con el Karoo"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "gpxpy>=1.6",
+    "fitdecode>=0.10",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "jsonschema>=4.21",
+]
+
+[project.scripts]
+sk-kst = "sk_kst.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+
+# Datos locales del usuario
+tools/library/
+tools/out/
+
+# Android / Gradle
+.gradle/
+local.properties
+karoo/**/build/
+*.apk
+*.aab
+.idea/
+*.iml
+
+# SO
+.DS_Store
+Thumbs.db

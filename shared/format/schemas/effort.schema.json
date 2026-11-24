@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sk-kst.local/schemas/effort.schema.json",
+  "title": "Intento sobre un segmento (efforts/*.json)",
+  "type": "object",
+  "required": ["format", "segment_id", "segment_version", "started_at", "status", "elapsed_s"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": 1 },
+    "segment_id": { "$ref": "common.schema.json#/$defs/segmentId" },
+    "segment_version": { "type": "integer", "minimum": 1 },
+    "started_at": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "status": { "enum": ["completed", "aborted"] },
+    "elapsed_s": { "type": "number", "minimum": 0 },
+    "abort_reason": {
+      "enum": ["missed_checkpoint", "off_course", "ride_stopped", "timeout"]
+    },
+    "time_profile": { "$ref": "common.schema.json#/$defs/timeProfile" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "completed" } } },
+      "then": { "required": ["time_profile"] }
+    },
+    {
+      "if": { "properties": { "status": { "const": "aborted" } } },
+      "then": { "required": ["abort_reason"] }
+    }
+  ]
+}

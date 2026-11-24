@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sk-kst.local/schemas/records.schema.json",
+  "title": "Récords personales (records.json)",
+  "type": "object",
+  "required": ["format", "records"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": 1 },
+    "records": {
+      "type": "object",
+      "propertyNames": { "$ref": "common.schema.json#/$defs/segmentId" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["segment_version", "time_s", "achieved_at", "source", "time_profile"],
+        "additionalProperties": false,
+        "properties": {
+          "segment_version": { "type": "integer", "minimum": 1 },
+          "time_s": { "type": "number", "exclusiveMinimum": 0 },
+          "achieved_at": { "$ref": "common.schema.json#/$defs/timestamp" },
+          "source": { "type": "string", "description": "Fichero de actividad o 'karoo'" },
+          "time_profile": { "$ref": "common.schema.json#/$defs/timeProfile" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sk-kst.local/schemas/cell.schema.json",
+  "title": "Celda de segmentos (cells/<geohash5>.json.gz, descomprimido)",
+  "type": "object",
+  "required": ["format", "cell", "segments"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": 1 },
+    "cell": { "$ref": "common.schema.json#/$defs/geohash5" },
+    "segments": { "type": "array", "items": { "$ref": "#/$defs/segment" } }
+  },
+  "$defs": {
+    "segment": {
+      "type": "object",
+      "required": ["id", "version", "name", "length_m", "elev_gain_m", "polyline", "start", "end",
+                   "checkpoints", "profile", "bbox", "cell"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/segmentId" },
+        "version": { "type": "integer", "minimum": 1 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "length_m": { "type": "number", "exclusiveMinimum": 0 },
+        "elev_gain_m": { "type": "number", "minimum": 0 },
+        "polyline": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              { "$ref": "common.schema.json#/$defs/lat" },
+              { "$ref": "common.schema.json#/$defs/lon" }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "start": { "$ref": "common.schema.json#/$defs/anchor" },
+        "end": { "$ref": "common.schema.json#/$defs/anchor" },
+        "checkpoints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["lat", "lon", "dist_m"],
+            "additionalProperties": false,
+            "properties": {
+              "lat": { "$ref": "common.schema.json#/$defs/lat" },
+              "lon": { "$ref": "common.schema.json#/$defs/lon" },
+              "dist_m": { "type": "number", "exclusiveMinimum": 0 }
+            }
+          }
+        },
+        "profile": {
+          "type": "object",
+          "required": ["step_m", "elev"],
+          "additionalProperties": false,
+          "properties": {
+            "step_m": { "type": "number", "exclusiveMinimum": 0 },
+            "elev": { "type": "array", "minItems": 2, "items": { "type": "number" } }
+          }
+        },
+        "bbox": {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "common.schema.json#/$defs/lat" },
+            { "$ref": "common.schema.json#/$defs/lon" },
+            { "$ref": "common.schema.json#/$defs/lat" },
+            { "$ref": "common.schema.json#/$defs/lon" }
+          ],
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "cell": { "$ref": "common.schema.json#/$defs/geohash5" }
+      }
+    }
+  }
+}

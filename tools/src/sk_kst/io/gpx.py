@@ -1,0 +1,34 @@
+from __future__ import annotations
+
+from datetime import timezone
+from pathlib import Path
+
+import gpxpy
+
+from ..model import Track, TrackPoint
+
+
+def read_gpx(path: Path) -> Track:
+    with open(path, encoding="utf-8") as fh:
+        doc = gpxpy.parse(fh)
+
+    points: list[TrackPoint] = []
+    name = doc.name or ""
+    for trk in doc.tracks:
+        name = name or (trk.name or "")
+        for seg in trk.segments:
+            for p in seg.points:
+                points.append(_pt(p))
+    if not points:  # rutas (rte) en lugar de tracks
+        for rte in doc.routes:
+            name = name or (rte.name or "")
+            for p in rte.points:
+                points.append(_pt(p))
+    return Track(name=name or path.stem, source=str(path), points=points)
+
+
+def _pt(p) -> TrackPoint:
+    t = p.time
+    if t is not None and t.tzinfo is None:
+        t = t.replace(tzinfo=timezone.utc)
+    return TrackPoint(lat=p.latitude, lon=p.longitude, ele=p.elevation, time=t)

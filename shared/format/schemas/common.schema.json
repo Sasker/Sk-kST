@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sk-kst.local/schemas/common.schema.json",
+  "$defs": {
+    "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+    "lon": { "type": "number", "minimum": -180, "maximum": 180 },
+    "bearing": { "type": "number", "minimum": 0, "exclusiveMaximum": 360 },
+    "segmentId": { "type": "string", "pattern": "^[0-9a-f]{12}$" },
+    "geohash5": { "type": "string", "pattern": "^[0-9bcdefghjkmnpqrstuvwxyz]{5}$" },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "anchor": {
+      "type": "object",
+      "required": ["lat", "lon", "bearing"],
+      "additionalProperties": false,
+      "properties": {
+        "lat": { "$ref": "#/$defs/lat" },
+        "lon": { "$ref": "#/$defs/lon" },
+        "bearing": { "$ref": "#/$defs/bearing" }
+      }
+    },
+    "timeProfile": {
+      "type": "object",
+      "required": ["step_m", "t"],
+      "additionalProperties": false,
+      "properties": {
+        "step_m": { "type": "number", "exclusiveMinimum": 0 },
+        "t": { "type": "array", "minItems": 2, "items": { "type": "number", "minimum": 0 } }
+      }
+    }
+  }
+}

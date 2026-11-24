@@ -1,0 +1,16 @@
+{
+  "cells": {
+    "ezjmg": {
+      "count": 1,
+      "sha256": "92c49eead8b2a2e6305b8cc841e1f127aaba6ff061c3f9a5adce4856307f42f7"
+    },
+    "ezjmu": {
+      "count": 1,
+      "sha256": "bc29e7b0ca968e4043b44467fffd1476372348ab10ee465e78a6f9ffdc4f3dcb"
+    }
+  },
+  "format": 1,
+  "generated_at": "2026-11-24T10:40:30Z",
+  "geohash_precision": 5,
+  "segment_count": 2
+}

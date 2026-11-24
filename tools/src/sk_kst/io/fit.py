@@ -1,0 +1,49 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from pathlib import Path
+
+import fitdecode
+
+from ..model import Track, TrackPoint
+
+_SEMICIRCLE = 180.0 / 2**31
+
+
+def read_fit(path: Path) -> Track:
+    """Lee mensajes `record` de una actividad o curso FIT (los puntos sin posición se ignoran)."""
+    points: list[TrackPoint] = []
+    name = ""
+    with fitdecode.FitReader(str(path), check_crc=fitdecode.CrcCheck.WARN) as reader:
+        for frame in reader:
+            if not isinstance(frame, fitdecode.FitDataMessage):
+                continue
+            if frame.name == "course" and frame.has_field("name"):
+                name = str(frame.get_value("name") or "")
+            if frame.name != "record":
+                continue
+            lat = _get(frame, "position_lat")
+            lon = _get(frame, "position_long")
+            if lat is None or lon is None:
+                continue
+            ele = _get(frame, "enhanced_altitude")
+            if ele is None:
+                ele = _get(frame, "altitude")
+            t = _get(frame, "timestamp")
+            if isinstance(t, datetime) and t.tzinfo is None:
+                t = t.replace(tzinfo=timezone.utc)
+            points.append(
+                TrackPoint(
+                    lat=float(lat) * _SEMICIRCLE,
+                    lon=float(lon) * _SEMICIRCLE,
+                    ele=float(ele) if ele is not None else None,
+                    time=t if isinstance(t, datetime) else None,
+                )
+            )
+    return Track(name=name or path.stem, source=str(path), points=points)
+
+
+def _get(frame, field: str):
+    if not frame.has_field(field):
+        return None
+    return frame.get_value(field)

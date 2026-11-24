@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "segment_id": "2f79beb9fc95",
+  "segment_version": 1,
+  "started_at": "2026-06-01T08:00:41Z",
+  "status": "aborted",
+  "elapsed_s": 62.33,
+  "abort_reason": "off_course"
+}
