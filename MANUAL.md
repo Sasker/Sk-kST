@@ -1,0 +1,280 @@
+# Manual de uso de Sk-kST
+
+Chuleta para no tener que recordar nada: qué herramientas hay, dónde están y cómo se ejecutan.
+Todos los comandos son para **PowerShell** en Windows.
+
+## Índice
+
+1. [Mapa del proyecto](#1-mapa-del-proyecto)
+2. [Dónde se guarda cada cosa](#2-dónde-se-guarda-cada-cosa)
+3. [Herramienta del PC: `sk-kst`](#3-herramienta-del-pc-sk-kst)
+4. [Extensión del Karoo](#4-extensión-del-karoo)
+5. [Tests](#5-tests)
+6. [Flujos habituales](#6-flujos-habituales)
+7. [Problemas frecuentes](#7-problemas-frecuentes)
+8. [Instalación desde cero (otro PC)](#8-instalación-desde-cero-otro-pc)
+
+---
+
+## 1. Mapa del proyecto
+
+```
+E:\Users\Karoo\Sk-kST\
+├─ tools\            Herramienta del PC en Python: editor visual, segmentos, PR, paquete
+├─ karoo\            Extensión del Karoo (Android/Kotlin)
+│  ├─ core\          Motor de segmentos en Kotlin puro (se prueba en el PC)
+│  └─ app\           La extensión: servicio, campos de datos y pantalla
+├─ shared\format\    Contrato de datos PC ↔ Karoo: esquemas, ejemplos y escenarios de prueba
+└─ MANUAL.md         Este documento
+```
+
+| Fase | Estado |
+|---|---|
+| 1. Contrato de datos y herramienta del PC (con editor visual) | Hecha |
+| 2. Motor en Kotlin, probado igual que el de Python | Hecha, salvo el simulador `sk-kst sim` |
+| 3. Campos reales en el Karoo, ajustes y POI en el mapa | Pendiente |
+| 4. Sincronización por WiFi | Pendiente |
+| 5. Publicación en GitHub con actualizaciones automáticas | Pendiente |
+
+## 2. Dónde se guarda cada cosa
+
+| Qué | Dónde | Notas |
+|---|---|---|
+| Tus segmentos y PR | `C:\Users\Sasker\.sk-kst\library\` | `segments\`, `records.json`, `sources\` (copia de las rutas abiertas) y `package\` |
+| Clave de firma de la extensión | `C:\Users\Sasker\.sk-kst\signing\` | **Copia de seguridad hecha.** Si se pierde, hay que desinstalar la extensión del Karoo para poder actualizarla |
+| Token de GitHub (para descargar karoo-ext) | `C:\Users\Sasker\.gradle\gradle.properties` | Líneas `gpr.user` y `gpr.key`. Caduca: renuévalo en github.com/settings/tokens |
+| Java y SDK de Android | `C:\Program Files\Android\Android Studio\jbr` y `E:\Android\Sdk` | Variables `JAVA_HOME` y `ANDROID_HOME` |
+| `adb` | `E:\Android\Sdk\platform-tools\adb.exe` | Está en el `PATH`, basta con escribir `adb` |
+| APK compilado | `karoo\app\build\outputs\apk\release\app-release.apk` | Se regenera en cada compilación |
+
+> Para usar otra carpeta de biblioteca: opción `--library <carpeta>` o variable `SK_KST_LIBRARY`.
+
+---
+
+## 3. Herramienta del PC: `sk-kst`
+
+### Abrirla (siempre igual)
+
+```powershell
+cd E:\Users\Karoo\Sk-kST\tools
+```
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+El prompt cambia a `(.venv)`. A partir de ahí basta con escribir `sk-kst ...`. Si no quieres activar
+el entorno, puedes llamar directamente a `.\.venv\Scripts\sk-kst.exe ...`.
+
+### 3.1 Editor visual (lo normal)
+
+```powershell
+sk-kst ui
+```
+
+Se abre el navegador en `http://127.0.0.1:8765`. Para cerrarlo, pulsa **Ctrl+C** en la terminal.
+
+| Sección | Para qué |
+|---|---|
+| **1 · Ruta** | Abrir o arrastrar un GPX, TCX o FIT. Se dibuja en el mapa con su perfil debajo |
+| **2 · Segmento** | Clic en la ruta para marcar el inicio y luego el final, o arrastrar sobre el perfil. Los marcadores se pueden mover. Ponle nombre y pulsa **Guardar** |
+| **3 · Mis segmentos** | Lista con el PR de cada uno. Clic para editar, **Ver** para centrar el mapa, **Borrar** para eliminar |
+| **4 · Buscar mis tiempos** | Elegir una carpeta o varios ficheros de actividades grabadas. Calcula los tiempos y guarda el mejor como PR |
+| **5 · Exportar** | **Generar paquete** para el Karoo, o **Descargar .zip** |
+
+Detalles que conviene recordar:
+
+- **Checkpoints automáticos**: cada 100 m si el segmento mide menos de 1,4 km, cada 200 m entre 1,4 y 3 km, y cada 300 m por encima de 3 km (que es también el mínimo a esa distancia).
+- Si cambias el inicio, el final o los checkpoints de un segmento ya guardado, se crea una **versión nueva** y el PR anterior deja de contar.
+- Las **rutas planificadas** (sin hora en cada punto) sirven para crear segmentos, pero no para sacar tiempos.
+- Opciones: `sk-kst ui --port 8800` usa otro puerto y `sk-kst ui --no-browser` no abre el navegador.
+
+### 3.2 Línea de comandos
+
+Hace lo mismo que el editor visual, sin interfaz:
+
+| Comando | Qué hace |
+|---|---|
+| `sk-kst inspect ruta.gpx --markers 1` | Resumen de la ruta y coordenadas cada 1 km |
+| `sk-kst segment add ruta.gpx --name "Alto" --start-km 12.3 --end-km 15.5` | Crear un segmento por kilómetros |
+| `sk-kst segment add ruta.gpx --name "Alto" --start 40.41,-3.70 --end 40.43,-3.69` | Crear un segmento por coordenadas (se ajustan a la traza) |
+| `sk-kst segment list` | Listar segmentos con su PR |
+| `sk-kst segment remove <id>` | Borrar un segmento (vale con el principio del id) |
+| `sk-kst history scan D:\Actividades -v` | Buscar tus tiempos en una carpeta (incluye subcarpetas) |
+| `sk-kst build --out out\package` | Generar el paquete para el Karoo |
+| `sk-kst validate out\package` | Comprobar que el paquete cumple el formato |
+
+Opciones de `segment add`:
+
+- `--checkpoint-every 200`: fija el intervalo de checkpoints en lugar de usar el automático.
+- `--force`: permite segmentos de menos de 300 m.
+
+> `sk-kst build` deja el paquete donde le indiques con `--out`. El botón **Generar paquete** del
+> editor lo deja en `C:\Users\Sasker\.sk-kst\library\package\`.
+
+### 3.3 Escenarios de prueba (solo si se toca el algoritmo)
+
+```powershell
+python -m sk_kst.fixtures
+```
+
+Regenera `shared\format\fixtures\tracker\*.json`. Son los escenarios que el motor de Kotlin debe
+reproducir exactamente igual que el de Python. **Ejecútalo si cambias `matcher.py`**; si no lo haces,
+los tests te avisarán.
+
+---
+
+## 4. Extensión del Karoo
+
+### Compilar
+
+```powershell
+cd E:\Users\Karoo\Sk-kST\karoo
+```
+```powershell
+.\gradlew.bat :core:test :app:assembleRelease
+```
+
+La primera compilación tarda unos minutos; después, unos 20–30 s. El APK queda en
+`app\build\outputs\apk\release\app-release.apk`.
+
+### Instalar en el Karoo por cable
+
+1. Conecta el Karoo por USB, con la pantalla encendida.
+2. Comprueba que lo ve. Debe aparecer `00442GA242070207  device`:
+   ```powershell
+   adb devices
+   ```
+3. Instala o actualiza la extensión:
+   ```powershell
+   adb install -r app\build\outputs\apk\release\app-release.apk
+   ```
+
+**Solo la primera vez** que se instala en un Karoo: abre **Sk-kST** desde el menú de apps,
+**reinicia el Karoo** y añade los campos a una página de datos del perfil.
+
+### Ver qué hace la extensión (registros)
+
+```powershell
+adb logcat -s SkKst
+```
+
+Ctrl+C para salir.
+
+### Captura de pantalla del Karoo
+
+```powershell
+adb exec-out screencap -p > karoo.png
+```
+
+> En PowerShell, la redirección `>` puede estropear las imágenes. Si `karoo.png` no se abre, usa:
+> `cmd /c "adb exec-out screencap -p > karoo.png"`
+
+### Desinstalar
+
+```powershell
+adb uninstall io.github.sasker.skkst
+```
+
+Ojo: se borran también sus datos (PR guardados en el Karoo).
+
+---
+
+## 5. Tests
+
+| Qué | Comando | Desde |
+|---|---|---|
+| Herramienta del PC (Python) | `.\.venv\Scripts\python -m pytest` | `tools\` |
+| Motor del Karoo (Kotlin) | `.\gradlew.bat :core:test` | `karoo\` |
+
+Los tests de Kotlin incluyen la **paridad con Python**: los 9 escenarios (recorrido perfecto, ruido,
+atajo, desvío, dos vueltas…) deben dar exactamente los mismos tiempos en los dos lenguajes.
+
+---
+
+## 6. Flujos habituales
+
+### Crear segmentos nuevos y llevarlos al Karoo
+
+1. `sk-kst ui`, abre la ruta, marca el segmento y guárdalo.
+2. **Buscar mis tiempos** con tus actividades, para tener PR desde el principio.
+3. **Generar paquete**.
+4. Pasar el paquete al Karoo. Hasta la fase 4 (WiFi) será por cable; el comando exacto se añadirá aquí
+   en la fase 3.
+
+### Probar un cambio en la extensión
+
+1. `.\gradlew.bat :core:test :app:assembleRelease` (en `karoo\`).
+2. `adb install -r app\build\outputs\apk\release\app-release.apk`.
+3. `adb logcat -s SkKst` mientras pruebas en el Karoo.
+
+### Guardar el trabajo en GitHub
+
+```powershell
+cd E:\Users\Karoo\Sk-kST
+```
+```powershell
+git status
+```
+
+Normalmente se lo pides a Claude ("haz commit y push"). Por tu cuenta sería:
+
+```powershell
+git add -A
+```
+```powershell
+git commit -m "Descripción del cambio"
+```
+```powershell
+git push
+```
+
+---
+
+## 7. Problemas frecuentes
+
+| Síntoma | Causa y solución |
+|---|---|
+| `adb devices` no muestra nada | El Karoo se ha dormido o el cable se ha soltado. Enciende la pantalla y reconecta. Si sale `unauthorized`, acepta el aviso en el Karoo |
+| Gradle falla con `401` / `Could not resolve io.hammerhead:karoo-ext` | El token de GitHub falta o ha caducado. Revisa `C:\Users\Sasker\.gradle\gradle.properties` |
+| `Falta la clave de firma` al compilar | No encuentra `C:\Users\Sasker\.sk-kst\signing\signing.properties`. Restaura la copia de seguridad |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` al instalar | El APK está firmado con otra clave. No pasa mientras uses la misma clave; si ocurre, desinstala primero (se pierden los datos del Karoo) |
+| `java` o `adb` no se reconocen | Cierra y abre la terminal. Si sigue igual, revisa `JAVA_HOME`, `ANDROID_HOME` y el `PATH` (sección 8) |
+| `Activate.ps1 no se puede cargar` | Usa `.\.venv\Scripts\sk-kst.exe` directamente, o ejecuta antes `Set-ExecutionPolicy -Scope Process Bypass` |
+| Un test de Python dice que las *fixtures* están desactualizadas | Ejecuta `python -m sk_kst.fixtures` en `tools\` |
+| Los campos de Sk-kST no aparecen en el Karoo | Abre la app una vez desde el menú y reinicia el Karoo |
+
+---
+
+## 8. Instalación desde cero (otro PC)
+
+Solo hace falta si cambias de ordenador.
+
+1. **Python 3.11 o superior**, y luego:
+   ```powershell
+   cd <repo>\tools
+   ```
+   ```powershell
+   python -m venv .venv
+   ```
+   ```powershell
+   .\.venv\Scripts\python -m pip install -e ".[dev]"
+   ```
+2. **Android Studio**: https://developer.android.com/studio. En el asistente elige *Custom* y pon el SDK en `E:\Android\Sdk`.
+3. **Variables de entorno** (una vez; luego reinicia la terminal):
+   ```powershell
+   [Environment]::SetEnvironmentVariable("JAVA_HOME", "C:\Program Files\Android\Android Studio\jbr", "User")
+   ```
+   ```powershell
+   [Environment]::SetEnvironmentVariable("ANDROID_HOME", "E:\Android\Sdk", "User")
+   ```
+   ```powershell
+   [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path","User") + ";E:\Android\Sdk\platform-tools;C:\Program Files\Android\Android Studio\jbr\bin", "User")
+   ```
+4. **Token de GitHub** (classic, solo con permiso `read:packages`) en `C:\Users\<usuario>\.gradle\gradle.properties`:
+   ```
+   gpr.user=Sasker
+   gpr.key=ghp_...
+   ```
+5. **Clave de firma**: restaura la copia de seguridad en `C:\Users\<usuario>\.sk-kst\signing\`.
+6. **Karoo en modo desarrollador**: Ajustes → Acerca de → pulsa 7 veces *Build number* → Opciones de
+   desarrollador → activa *Depuración USB*.

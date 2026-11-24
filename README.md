@@ -11,11 +11,13 @@ muestran en tiempo real:
 - la distancia restante;
 - un perfil de desnivel con tu posición y la del fantasma del PR.
 
+📘 **[Manual de uso](MANUAL.md)**: qué herramientas hay y cómo ejecutarlas.
+
 | Carpeta | Contenido | Estado |
 |---|---|---|
-| [`shared/format`](shared/format) | Contrato de datos PC ↔ Karoo (JSON Schema + ejemplos) | v1 |
-| [`tools`](tools) | Herramienta de escritorio en Python: segmentos, PR desde el histórico, paquete | Fase 1 |
-| `karoo/` | Extensión karoo-ext (Kotlin) | Pendiente |
+| [`shared/format`](shared/format) | Contrato de datos PC ↔ Karoo (JSON Schema, ejemplos y escenarios de paridad) | v1 |
+| [`tools`](tools) | Herramienta del PC en Python: editor visual, segmentos, PR del histórico, paquete | Hecha |
+| [`karoo`](karoo) | Extensión karoo-ext (Kotlin): motor de segmentos y campos de datos | Motor hecho; faltan los campos reales (fase 3) |
 
 ## Prioridades de diseño
 
