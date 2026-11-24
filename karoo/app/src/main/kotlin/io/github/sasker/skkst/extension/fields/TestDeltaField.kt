@@ -19,6 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -38,12 +39,21 @@ class TestDeltaField(
     override fun startView(context: Context, config: ViewConfig, emitter: ViewEmitter) {
         emitter.safeNext(UpdateGraphicConfig(showHeader = false))
 
+        val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+        emitter.setCancellable { scope.cancel() }
+
         if (config.preview) {
-            emitter.safeUpdate(render(context, -12.0))
+            // Editor de páginas: rota ejemplos para ver los tres colores (mejor, neutro, peor).
+            scope.launch {
+                var i = 0
+                while (true) {
+                    emitter.safeUpdate(render(context, PREVIEW_DELTAS[i++ % PREVIEW_DELTAS.size]))
+                    delay(PREVIEW_STEP_MS)
+                }
+            }
             return
         }
 
-        val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
         val pacer = ViewPacer(intervalMs = 1000)
         scope.launch {
             emitter.safeUpdate(render(context, null))
@@ -59,7 +69,6 @@ class TestDeltaField(
                 }
             }
         }
-        emitter.setCancellable { scope.cancel() }
     }
 
     private fun render(context: Context, delta: Double?): RemoteViews {
@@ -77,5 +86,7 @@ class TestDeltaField(
 
     private companion object {
         const val THRESHOLD_S = 5.0
+        const val PREVIEW_STEP_MS = 2000L
+        val PREVIEW_DELTAS = listOf(-12.0, -3.0, 2.0, 9.0)
     }
 }
