@@ -20,6 +20,10 @@ karoo/**/build/
 .idea/
 *.iml
 
+# Configuración local de Claude Code
+.claude/
+**/.claude/
+
 # SO
 .DS_Store
 Thumbs.db

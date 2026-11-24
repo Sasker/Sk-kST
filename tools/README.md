@@ -12,7 +12,28 @@ python -m venv .venv
 pip install -e ".[dev]"
 ```
 
-## Uso
+## Editor visual (recomendado)
+
+```powershell
+sk-kst ui
+```
+
+El editor se abre en el navegador (`http://127.0.0.1:8765`) y solo es accesible desde tu PC.
+
+1. **Ruta.** Abre o arrastra un GPX, TCX o FIT. Se dibuja en el mapa con su perfil debajo.
+2. **Segmento.** Haz clic en la ruta para marcar el inicio y el final, o arrastra sobre el perfil
+   para seleccionar un tramo. Los marcadores se pueden mover y se ajustan a la traza. Verás el
+   tramo coloreado por pendiente, los checkpoints y las estadísticas. Ponle nombre y guárdalo.
+3. **Mis segmentos.** Lista con el PR de cada uno. Al hacer clic se edita. Si cambias el inicio,
+   el final o los checkpoints, se crea una versión nueva y el PR anterior deja de contar.
+4. **Buscar mis tiempos.** Elige una carpeta o varios ficheros de actividades grabadas (con hora en
+   cada punto). Calcula tus tiempos en cada segmento y guarda el mejor como PR.
+5. **Exportar.** Genera el paquete para el Karoo o descárgalo en `.zip`.
+
+La herramienta guarda una copia de cada ruta abierta en `<biblioteca>/sources`, para poder
+editar el segmento más adelante.
+
+## Línea de comandos
 
 ```powershell
 # Ver una ruta y sus coordenadas cada km, para elegir inicio y fin

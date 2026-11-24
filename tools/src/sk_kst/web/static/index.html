@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sk-kST · Editor de segmentos</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">Sk</span>-kST <small>Karoo Segment Tracker</small></div>
+  <div id="libinfo" class="muted"></div>
+</header>
+
+<main>
+  <aside id="side">
+    <section>
+      <h2><span class="num">1</span> Ruta</h2>
+      <label id="drop" class="drop">
+        <input id="trackFile" type="file" accept=".gpx,.tcx,.fit" hidden>
+        <strong>Abrir GPX, TCX o FIT</strong>
+        <span class="muted">o arrástralo aquí</span>
+      </label>
+      <div id="trackInfo" class="muted small"></div>
+    </section>
+
+    <section id="segSection" class="disabled">
+      <h2><span class="num">2</span> <span id="segTitle">Nuevo segmento</span></h2>
+      <p class="hint" id="hint">Haz clic en la ruta (mapa o perfil) para marcar el <b>inicio</b> y después el <b>final</b>.
+        También puedes arrastrar sobre el perfil. Los marcadores se pueden mover.</p>
+      <div class="row">
+        <label>Inicio (km)<input id="startKm" type="number" step="0.01" min="0"></label>
+        <label>Final (km)<input id="endKm" type="number" step="0.01" min="0"></label>
+      </div>
+      <label>Nombre<input id="segName" type="text" maxlength="80" placeholder="Alto del Pinar"></label>
+      <label>Checkpoint cada
+        <select id="cpEvery">
+          <option value="200">200 m</option>
+          <option value="300" selected>300 m</option>
+          <option value="500">500 m</option>
+          <option value="1000">1 km</option>
+        </select>
+      </label>
+      <div id="stats" class="stats"></div>
+      <div id="warnings"></div>
+      <label class="check" id="forceRow" hidden><input id="force" type="checkbox"> Forzar (segmento corto)</label>
+      <div class="buttons">
+        <button id="saveBtn" class="primary" disabled>Guardar segmento</button>
+        <button id="resetBtn">Limpiar</button>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">3</span> Mis segmentos <span id="segCount" class="badge"></span></h2>
+      <div id="segList" class="list"></div>
+    </section>
+
+    <section>
+      <h2><span class="num">4</span> Buscar mis tiempos</h2>
+      <p class="hint">Analiza actividades grabadas (con hora en cada punto) para calcular tus PR.
+        Las rutas planificadas sin tiempos se ignoran.</p>
+      <div class="buttons">
+        <label class="button">Elegir carpeta<input id="scanDir" type="file" webkitdirectory multiple hidden></label>
+        <label class="button">Elegir ficheros<input id="scanFiles" type="file" multiple accept=".gpx,.tcx,.fit" hidden></label>
+      </div>
+      <div class="row path">
+        <input id="scanPath" type="text" placeholder="o ruta de carpeta: D:\Actividades">
+        <button id="scanPathBtn">Analizar</button>
+      </div>
+      <div id="scanResult" class="small"></div>
+    </section>
+
+    <section>
+      <h2><span class="num">5</span> Exportar para el Karoo</h2>
+      <div class="buttons">
+        <button id="pkgBtn">Generar paquete</button>
+        <a id="zipLink" class="button" href="/api/package.zip">Descargar .zip</a>
+      </div>
+      <div id="pkgResult" class="small muted"></div>
+    </section>
+  </aside>
+
+  <div id="mainArea">
+    <div id="map"></div>
+    <div id="profileWrap">
+      <canvas id="profile"></canvas>
+      <div id="profileTip" hidden></div>
+      <div id="profileEmpty" class="muted">Abre una ruta para ver su perfil</div>
+    </div>
+  </div>
+</main>
+
+<div id="toast" hidden></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

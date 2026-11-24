@@ -8,8 +8,8 @@ from pathlib import Path
 
 from . import __version__
 from .io import iter_activity_files, read_track
+from .history import scan_files
 from .library import Library, now_iso
-from .matcher import MatchOptions, find_efforts
 from .package import build_package
 from .segments import SegmentError, SegmentOptions, build_segment, snap_to_track
 
@@ -114,31 +114,17 @@ def cmd_history_scan(args, lib: Library) -> int:
         return 0
     by_id = {s["id"]: s for s in segs}
     files = iter_activity_files(args.paths, recursive=not args.no_recursive)
-    opts = MatchOptions()
-    completed = aborted = 0
-    all_efforts = []
-    for f in files:
-        try:
-            t = read_track(f)
-        except Exception as exc:  # fichero corrupto o no soportado: seguir con el resto
-            print(f"  ! {f.name}: {exc}", file=sys.stderr)
-            continue
-        if not t.has_time:
-            continue
-        for s in segs:
-            for e in find_efforts(t, s, opts):
-                all_efforts.append(e)
-                if e.status == "completed":
-                    completed += 1
-                    if args.verbose:
-                        print(f"  {f.name}: «{s['name']}» {fmt_time(e.elapsed_s)}")
-                else:
-                    aborted += 1
-                    if args.verbose:
-                        print(f"  {f.name}: «{s['name']}» abortado ({e.abort_reason})")
-    improved = lib.apply_efforts(all_efforts, by_id)
-    print(f"{len(files)} ficheros · {completed} esfuerzos completados · {aborted} abortados")
-    for e in improved:
+    res = scan_files(lib, files)
+    for name, err in res.errors:
+        print(f"  ! {name}: {err}", file=sys.stderr)
+    if args.verbose:
+        for e in res.efforts:
+            what = fmt_time(e.elapsed_s) if e.status == "completed" else f"abortado ({e.abort_reason})"
+            print(f"  {Path(e.source).name}: «{by_id[e.segment_id]['name']}» {what}")
+        for name in res.skipped_no_time:
+            print(f"  - {name}: sin tiempos (ruta planificada), se ignora")
+    print(f"{res.files} ficheros · {res.completed} esfuerzos completados · {res.aborted} abortados")
+    for e in res.new_records:
         print(f"  Nuevo PR «{by_id[e.segment_id]['name']}»: {fmt_time(e.elapsed_s)} "
               f"({e.started_at:%Y-%m-%d}, {Path(e.source).name})")
     return 0
@@ -162,12 +148,24 @@ def cmd_validate(args, lib: Library) -> int:
     return 0
 
 
+def cmd_ui(args, lib: Library) -> int:
+    from .web.app import run
+
+    run(lib, port=args.port, open_browser=not args.no_browser)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="sk-kst", description="Sk-kST · Karoo Segment Tracker")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     p.add_argument("--library", type=Path, help="carpeta de la biblioteca (por defecto ~/.sk-kst/library "
                                                 "o la variable SK_KST_LIBRARY)")
     sub = p.add_subparsers(dest="cmd", required=True)
+
+    u = sub.add_parser("ui", help="abrir el editor visual en el navegador")
+    u.add_argument("--port", type=int, default=8765)
+    u.add_argument("--no-browser", action="store_true", help="no abrir el navegador automáticamente")
+    u.set_defaults(func=cmd_ui)
 
     s = sub.add_parser("inspect", help="resumen de un GPX/FIT/TCX")
     s.add_argument("file")

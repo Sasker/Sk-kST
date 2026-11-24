@@ -11,12 +11,16 @@ requires-python = ">=3.11"
 dependencies = [
     "gpxpy>=1.6",
     "fitdecode>=0.10",
+    "fastapi>=0.110",
+    "uvicorn>=0.30",
+    "python-multipart>=0.0.9",
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=8",
     "jsonschema>=4.21",
+    "httpx>=0.27",
 ]
 
 [project.scripts]
@@ -24,6 +28,9 @@ sk-kst = "sk_kst.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+sk_kst = ["web/static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
