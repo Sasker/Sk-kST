@@ -37,11 +37,14 @@
       <label>Nombre<input id="segName" type="text" maxlength="80" placeholder="Alto del Pinar"></label>
       <label>Checkpoint cada
         <select id="cpEvery">
+          <option value="auto" selected>Automático</option>
+          <option value="100">100 m</option>
           <option value="200">200 m</option>
-          <option value="300" selected>300 m</option>
+          <option value="300">300 m</option>
           <option value="500">500 m</option>
           <option value="1000">1 km</option>
         </select>
+        <span class="small" id="cpHint">Automático: 100 m si &lt; 1,4 km · 200 m hasta 3 km · 300 m si &gt; 3 km (también mínimo)</span>
       </label>
       <div id="stats" class="stats"></div>
       <div id="warnings"></div>

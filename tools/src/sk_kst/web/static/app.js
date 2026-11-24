@@ -194,7 +194,8 @@ function schedulePreview() {
 function segBody(extra = {}) {
   return {
     track_id: S.track.track_id, start_m: S.start, end_m: S.end,
-    name: $("segName").value.trim(), checkpoint_every_m: Number($("cpEvery").value),
+    name: $("segName").value.trim(),
+    checkpoint_every_m: $("cpEvery").value === "auto" ? null : Number($("cpEvery").value),
     segment_id: S.editing ? S.editing.id : null, force: $("force").checked, ...extra,
   };
 }
@@ -205,11 +206,24 @@ async function runPreview() {
     const r = await api("POST", "/api/segments/preview", segBody());
     if (seq !== previewSeq) return;
     S.preview = r.segment;
+    applyCheckpointPolicy(r.checkpoints);
     drawPreview(r.segment);
     renderStats(r.segment, r.warnings);
   } catch (e) { toast(e.message, true); }
   updateSaveBtn();
   drawProfile();
+}
+
+// Ajusta el selector a lo que permite la longitud actual del segmento.
+function applyCheckpointPolicy(cp) {
+  const sel = $("cpEvery");
+  for (const opt of sel.options) {
+    if (opt.value === "auto") opt.textContent = `Automático (${cp.default_m} m)`;
+    else opt.disabled = Number(opt.value) < cp.min_m;
+  }
+  // Si el valor manual elegido ya no está permitido, el servidor ha usado el automático.
+  if (cp.mode === "auto" && sel.value !== "auto") sel.value = "auto";
+  $("cpHint").textContent = `Con ${fmtKm(S.preview.length_m)}: mínimo ${cp.min_m} m, automático ${cp.default_m} m`;
 }
 
 function drawPreview(seg) {
@@ -287,7 +301,9 @@ $("resetBtn").addEventListener("click", () => resetSelection());
 function resetSelection() {
   S.editing = null; S.editOrig = null; S.preview = null;
   selLayer.clearLayers(); previewLayer.clearLayers(); startMarker = endMarker = null;
-  $("segName").value = ""; $("force").checked = false; $("cpEvery").value = "300";
+  $("segName").value = ""; $("force").checked = false; $("cpEvery").value = "auto";
+  for (const opt of $("cpEvery").options) { opt.disabled = false; if (opt.value === "auto") opt.textContent = "Automático"; }
+  $("cpHint").textContent = "Automático: 100 m si < 1,4 km · 200 m hasta 3 km · 300 m si > 3 km (también mínimo)";
   $("segTitle").textContent = "Nuevo segmento"; $("saveBtn").textContent = "Guardar segmento";
   setRange(null, null);
   renderSegList();
@@ -471,7 +487,7 @@ async function editSegment(id) {
 function geometryChanged() {
   const o = S.editOrig;
   return !!o && (o.track_id !== S.track.track_id || Math.abs(o.start - S.start) >= 0.5 ||
-    Math.abs(o.end - S.end) >= 0.5 || o.cp !== Number($("cpEvery").value));
+    Math.abs(o.end - S.end) >= 0.5 || o.cp !== $("cpEvery").value);
 }
 function startEdit(seg, fit, src) {
   S.editing = seg;
@@ -479,9 +495,9 @@ function startEdit(seg, fit, src) {
   $("segTitle").textContent = `Editar «${seg.name}»`;
   $("saveBtn").textContent = "Guardar cambios";
   $("segName").value = seg.name;
-  if (src) $("cpEvery").value = String(src.checkpoint_every_m);
+  if (src) $("cpEvery").value = src.checkpoint_every_m == null ? "auto" : String(src.checkpoint_every_m);
   const start = src ? src.start_m : S.start, end = src ? src.end_m : S.end;
-  S.editOrig = { track_id: S.track.track_id, start, end, cp: Number($("cpEvery").value) };
+  S.editOrig = { track_id: S.track.track_id, start, end, cp: $("cpEvery").value };
   setRange(start, end);
   if (fit) map.fitBounds([[seg.bbox[0], seg.bbox[1]], [seg.bbox[2], seg.bbox[3]]], { padding: [60, 60] });
   renderSegList();

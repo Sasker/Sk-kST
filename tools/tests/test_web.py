@@ -90,6 +90,32 @@ def test_save_list_edit_delete(client):
     assert c.delete(f"/api/segments/{seg['id']}").status_code == 404
 
 
+def test_checkpoint_modes(client):
+    c, _ = client
+    t = upload(c)
+    base = {"track_id": t["track_id"], "start_m": 500}
+
+    r = c.post("/api/segments/preview", json={**base, "end_m": 1500}).json()
+    assert r["checkpoints"] == {"mode": "auto", "used_m": 100, "min_m": 100, "default_m": 100,
+                                "allowed_m": [100, 200, 300, 500, 1000]}
+
+    r = c.post("/api/segments/preview", json={**base, "end_m": 2500, "checkpoint_every_m": 500}).json()
+    assert r["checkpoints"]["mode"] == "manual" and len(r["segment"]["checkpoints"]) == 3
+
+    # 4 km con 100 m manual: no permitido → se usa el automático (300 m) con aviso.
+    r = c.post("/api/segments/preview", json={"track_id": t["track_id"], "start_m": 0, "end_m": 4000,
+                                              "checkpoint_every_m": 100}).json()
+    assert r["checkpoints"]["mode"] == "auto" and r["checkpoints"]["used_m"] == 300
+    assert any("mínimo" in w for w in r["warnings"])
+
+    # Cambiar solo el intervalo de checkpoints también es un cambio de geometría.
+    s = c.post("/api/segments", json={**base, "end_m": 2500, "name": "X"}).json()["segment"]
+    s2 = c.post("/api/segments", json={**base, "end_m": 2500, "name": "X", "segment_id": s["id"],
+                                       "checkpoint_every_m": 100}).json()["segment"]
+    assert s2["version"] == 2
+    assert c.get(f"/api/segments/{s['id']}/source").json()["checkpoint_every_m"] == 100
+
+
 def test_short_segment_needs_force(client):
     c, _ = client
     t = upload(c)

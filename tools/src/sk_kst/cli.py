@@ -181,7 +181,9 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--start", type=_latlon, metavar="LAT,LON")
     a.add_argument("--end-km", type=float)
     a.add_argument("--end", type=_latlon, metavar="LAT,LON")
-    a.add_argument("--checkpoint-every", type=float, default=300.0, metavar="M")
+    a.add_argument("--checkpoint-every", type=float, default=None, metavar="M",
+                   help="intervalo de checkpoints; por defecto automático: 100 m (<1,4 km), "
+                        "200 m (1,4–3 km), 300 m (>3 km, también mínimo)")
     a.add_argument("--force", action="store_true", help="permitir segmentos de menos de 300 m")
     a.set_defaults(func=cmd_segment_add)
     seg.add_parser("list", help="listar segmentos").set_defaults(func=cmd_segment_list)

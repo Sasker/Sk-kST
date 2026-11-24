@@ -10,9 +10,33 @@ from . import geo, geohash
 from .model import Track, TrackPoint
 
 
+CHECKPOINT_CHOICES_M = (100.0, 200.0, 300.0, 500.0, 1000.0)
+
+
+@dataclass(frozen=True)
+class CheckpointPolicy:
+    min_m: float
+    default_m: float
+
+    def allowed(self) -> list[float]:
+        return [c for c in CHECKPOINT_CHOICES_M if c >= self.min_m]
+
+
+def checkpoint_policy(length_m: float) -> CheckpointPolicy:
+    """Intervalo de checkpoints mínimo y por defecto según la longitud del segmento.
+
+    Los segmentos cortos necesitan checkpoints más densos para que un atajo no quepa entre dos.
+    """
+    if length_m < 1400.0:
+        return CheckpointPolicy(min_m=100.0, default_m=100.0)
+    if length_m < 3000.0:
+        return CheckpointPolicy(min_m=100.0, default_m=200.0)
+    return CheckpointPolicy(min_m=300.0, default_m=300.0)
+
+
 @dataclass(frozen=True)
 class SegmentOptions:
-    checkpoint_every_m: float = 300.0
+    checkpoint_every_m: float | None = None  # None = automático según la longitud
     profile_step_m: float = 25.0
     simplify_epsilon_m: float = 3.0
     min_length_m: float = 300.0
@@ -152,8 +176,13 @@ def build_segment(
     start_bearing = geo.initial_bearing(s0[0], s0[1], s1[0], s1[1])
     end_bearing = geo.initial_bearing(e0[0], e0[1], e1[0], e1[1])
 
+    policy = checkpoint_policy(length)
+    every = options.checkpoint_every_m or policy.default_m
+    if every < policy.min_m:
+        raise SegmentError(
+            f"Con {length / 1000:.2f} km el checkpoint mínimo es cada {policy.min_m:.0f} m"
+        )
     checkpoints = []
-    every = options.checkpoint_every_m
     k = 1
     while k * every < length - every / 2:
         lat, lon = geo.point_along(poly, poly_cum, k * every)

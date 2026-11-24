@@ -22,7 +22,7 @@ from ..library import Library, now_iso
 from ..matcher import iso
 from ..model import Track
 from ..package import build_package
-from ..segments import SegmentError, SegmentOptions, build_segment
+from ..segments import SegmentError, SegmentOptions, build_segment, checkpoint_policy
 
 STATIC = Path(__file__).parent / "static"
 MAX_GRADE_WINDOW_M = 100.0
@@ -33,7 +33,7 @@ class SegmentRequest(BaseModel):
     start_m: float = Field(ge=0)
     end_m: float = Field(gt=0)
     name: str = ""
-    checkpoint_every_m: float = Field(default=300.0, ge=100, le=2000)
+    checkpoint_every_m: float | None = Field(default=None, ge=100, le=2000)  # None = automático
     segment_id: str | None = None  # para editar uno existente
     force: bool = False
 
@@ -125,25 +125,41 @@ def create_app(library: Library) -> FastAPI:
         return track_payload(track_id, t, name)
 
     # --- segmentos -----------------------------------------------------------------------------
-    def _build(req: SegmentRequest) -> tuple[dict, list[str], Track]:
+    def _build(req: SegmentRequest) -> tuple[dict, list[str], Track, dict]:
+        """Construye el segmento. Devuelve también la información de checkpoints aplicada."""
         t = get_track(req.track_id)
-        opts = SegmentOptions(checkpoint_every_m=req.checkpoint_every_m)
         warnings: list[str] = []
-        try:
-            seg = build_segment(t, req.start_m, req.end_m, req.name or "Nuevo segmento", opts,
-                                segment_id=req.segment_id, allow_short=True)
-        except SegmentError as exc:
-            raise HTTPException(400, str(exc)) from exc
-        if seg["length_m"] < opts.min_length_m:
+
+        def build(every: float | None) -> dict:
+            try:
+                return build_segment(t, req.start_m, req.end_m, req.name or "Nuevo segmento",
+                                     SegmentOptions(checkpoint_every_m=every),
+                                     segment_id=req.segment_id, allow_short=True)
+            except SegmentError as exc:
+                raise HTTPException(400, str(exc)) from exc
+
+        seg = build(None)  # automático: la longitud decide el intervalo
+        policy = checkpoint_policy(seg["length_m"])
+        manual = req.checkpoint_every_m
+        if manual is not None and manual < policy.min_m:
+            warnings.append(f"Con esta longitud el mínimo es un checkpoint cada {policy.min_m:.0f} m: "
+                            f"se usa el automático ({policy.default_m:.0f} m)")
+            manual = None
+        if manual is not None and manual != policy.default_m:
+            seg = build(manual)
+        if seg["length_m"] < SegmentOptions().min_length_m:
             warnings.append(f"Segmento corto ({seg['length_m']:.0f} m): el error del GPS pesa mucho en el tiempo")
         if not t.has_ele:
             warnings.append("La ruta no tiene elevación: el perfil será plano")
-        return seg, warnings, t
+        cp = {"mode": "manual" if manual is not None else "auto",
+              "used_m": manual if manual is not None else policy.default_m,
+              "min_m": policy.min_m, "default_m": policy.default_m, "allowed_m": policy.allowed()}
+        return seg, warnings, t, cp
 
     @app.post("/api/segments/preview")
     def preview_segment(req: SegmentRequest):
-        seg, warnings, _ = _build(req)
-        return {"segment": {**seg, "stats": seg_stats(seg)}, "warnings": warnings}
+        seg, warnings, _, cp = _build(req)
+        return {"segment": {**seg, "stats": seg_stats(seg)}, "warnings": warnings, "checkpoints": cp}
 
     @app.post("/api/segments")
     def save_segment(req: SegmentRequest):
@@ -155,7 +171,7 @@ def create_app(library: Library) -> FastAPI:
                 old = library.load_segment(req.segment_id)
             except KeyError as exc:
                 raise HTTPException(404, "Segmento no encontrado") from exc
-        seg, warnings, t = _build(req)
+        seg, warnings, t, cp = _build(req)
         if seg["length_m"] < SegmentOptions().min_length_m and not req.force:
             raise HTTPException(400, "Segmento de menos de 300 m: marca «forzar» si lo quieres igualmente")
 
@@ -164,23 +180,20 @@ def create_app(library: Library) -> FastAPI:
             "track_id": req.track_id,
             "start_m": round(req.start_m, 1),
             "end_m": round(req.end_m, 1),
-            "checkpoint_every_m": req.checkpoint_every_m,
+            "checkpoint_every_m": req.checkpoint_every_m if cp["mode"] == "manual" else None,
+            "checkpoint_used_m": cp["used_m"],
             "created_at": now_iso(),
         }
         if old is not None:
             o_seg, o_meta = old["segment"], old["meta"]
             meta["created_at"] = o_meta.get("created_at", meta["created_at"])
             meta["updated_at"] = now_iso()
-            same_geometry = (
-                o_meta.get("track_id") == req.track_id
-                and abs(o_meta.get("start_m", -1) - req.start_m) < 0.5
-                and abs(o_meta.get("end_m", -1) - req.end_m) < 0.5
-                and o_meta.get("checkpoint_every_m", 300.0) == req.checkpoint_every_m
-            )
+            geometry = ("polyline", "start", "end", "checkpoints")
+            same_geometry = all(o_seg[k] == seg[k] for k in geometry)
             # Si cambia la geometría, sube la versión: el PR anterior deja de ser comparable.
             seg["version"] = o_seg["version"] if same_geometry else o_seg["version"] + 1
         library.save_segment(seg, meta)
-        return {"segment": segment_view(seg, library.records()), "warnings": warnings}
+        return {"segment": segment_view(seg, library.records()), "warnings": warnings, "checkpoints": cp}
 
     @app.get("/api/segments")
     def list_segments():
@@ -203,7 +216,7 @@ def create_app(library: Library) -> FastAPI:
             "track": track_payload(track_id, t, src.name.split("_", 1)[-1]),
             "start_m": meta["start_m"],
             "end_m": meta["end_m"],
-            "checkpoint_every_m": meta.get("checkpoint_every_m", 300.0),
+            "checkpoint_every_m": meta.get("checkpoint_every_m"),  # None = automático
         }
 
     @app.delete("/api/segments/{seg_id}")
