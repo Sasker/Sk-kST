@@ -77,6 +77,14 @@ class MainActivity : Activity() {
         col.addView(toggle("Avisos en pantalla", s.alerts) { v -> store.update { it.copy(alerts = v) } })
         col.addView(toggle("Inicios de segmento en el mapa", s.mapPois) { v -> store.update { it.copy(mapPois = v) } })
 
+        col.addView(section("Pruebas"))
+        col.addView(toggle("Modo pruebas (no guarda pasadas ni PR)", s.testMode) { v ->
+            store.update { it.copy(testMode = v) }
+            refreshStatus()
+        })
+        col.addView(note("Actívalo al reproducir rutas con karoo-ride-replay: a 2× los tiempos salen a la mitad. " +
+            "Se aplica a partir de la siguiente actividad."))
+
         col.addView(section("Campos compuestos"))
         col.addView(note("Qué dato muestra cada casilla. La disposición (fila, columna, 2×2…) se adapta sola al hueco de la página."))
         for (m in MultiId.entries.filter { it.configurable }) {
@@ -120,6 +128,7 @@ class MainActivity : Activity() {
         } else "sin segmentos: cópialos con «sk-kst karoo push»"
         status.text = buildString {
             appendLine(if (connected) "Conectado con el Karoo" else "Conectando con el Karoo…")
+            if (store.current.testMode) appendLine("⚠ MODO PRUEBAS: las actividades no guardan pasadas ni PR")
             appendLine("Paquete del PC: $pkg")
             appendLine("Récords en el Karoo: ${st.records} (los del paquete se incorporan al empezar una actividad)")
             append("Pasadas pendientes de recoger: ${st.pendingEfforts}")

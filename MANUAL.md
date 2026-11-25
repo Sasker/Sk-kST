@@ -264,7 +264,34 @@ adb push subida.fit /sdcard/FitFiles/
 
 karoo-ride-replay (github.com/lgangitano/karoo-ride-replay) la reproduce como GPS simulado. Para
 que funcione hay que elegirla en *Opciones de desarrollador → Seleccionar app de ubicación
-simulada*. La instalaremos y configuraremos en la fase 3.
+simulada*.
+
+### Probar un segmento sin salir de casa (salida simulada)
+
+1. **Prepara un recorte** de una actividad que pase por el segmento (unos minutos antes y después):
+   ```powershell
+   sk-kst fit D:\Actividades\salida.gpx -o prueba.fit
+   ```
+   ```powershell
+   adb push prueba.fit /sdcard/Download/
+   ```
+2. **Activa el modo pruebas** en la app Sk-kST del Karoo (sección *Pruebas*). Es imprescindible:
+   a 2× los tiempos salen **a la mitad** porque el reloj es real, y sin modo pruebas el Karoo
+   guardaría un PR falso.
+3. En **karoo-ride-replay**, elige el fichero y pulsa Play (velocidad 1× o 2×).
+4. **Empieza una actividad** y mira la página de Sk-kST: aproximación, inicio, deltas, fantasma,
+   resultado, avisos y pitidos.
+5. Al terminar, **descarta la actividad**, para que no acabe en tu historial ni en Strava.
+6. **Desactiva el modo pruebas** antes de salir en bici de verdad.
+
+> Si alguna vez se cuela un PR falso, borra los datos de la extensión y vuelve a copiar los
+> segmentos del PC. Se pierden los ajustes y lo que el Karoo no haya recogido con `pull`:
+> ```powershell
+> adb shell pm clear io.github.sasker.skkst
+> ```
+> ```powershell
+> sk-kst karoo push
+> ```
 
 ### Desinstalar
 

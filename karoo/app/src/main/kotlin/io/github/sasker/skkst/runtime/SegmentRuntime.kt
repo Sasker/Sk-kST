@@ -10,6 +10,7 @@ import io.github.sasker.skkst.core.display.Fields
 import io.github.sasker.skkst.core.model.Segment
 import io.github.sasker.skkst.core.pkg.EffortLog
 import io.github.sasker.skkst.core.pkg.FileRecordStore
+import io.github.sasker.skkst.core.pkg.MemoryRecordStore
 import io.github.sasker.skkst.core.pkg.PackageDir
 import io.github.sasker.skkst.core.tracker.EngineEvent
 import io.github.sasker.skkst.core.tracker.EngineOptions
@@ -69,6 +70,8 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
     private val stampFile = File(context.filesDir, "package_stamp.txt")
 
     private var engine: SegmentEngine? = null
+    /** La actividad en curso empezó en modo pruebas (no se guarda nada). */
+    private var testSession = false
     private var model: DisplayModel? = null
     private var lastFix: Fix? = null
 
@@ -156,7 +159,12 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
             Log.i(TAG, "Paquete nuevo $stamp: ${pkg.index?.segmentCount} segmentos, $changed récords actualizados")
         }
         val s = settingsStore.current
-        val eng = SegmentEngine(pkg, records, EngineOptions(reference = s.reference))
+        // Modo pruebas: los récords se actualizan solo en memoria durante la actividad (los campos
+        // se comportan igual) y no se escriben pasadas para el PC. Se fija al empezar la actividad.
+        testSession = s.testMode
+        val store = if (s.testMode) MemoryRecordStore(records.all) else records
+        if (s.testMode) Log.i(TAG, "Modo pruebas: esta actividad no guardará pasadas ni PR")
+        val eng = SegmentEngine(pkg, store, EngineOptions(reference = s.reference))
         engine = eng
         model = DisplayModel(eng, s.display(_metric.value))
         _display.value = Display.Far(null, null)
@@ -207,7 +215,7 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
                     }
                 }
                 is EngineEvent.Completed -> {
-                    effortLog.write(e.effort)
+                    if (!testSession) effortLog.write(e.effort)
                     val t = TimeFormat.elapsed(e.effort.elapsedS)
                     Log.i(TAG, "Completado «${e.segment.name}» en $t (PR nuevo=${e.isNewRecord})")
                     val vsPr = e.previousRecord?.let { "${TimeFormat.delta(e.effort.elapsedS - it.timeS)} PR" }
@@ -221,7 +229,7 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
                     }
                 }
                 is EngineEvent.Aborted -> {
-                    effortLog.write(e.effort)
+                    if (!testSession) effortLog.write(e.effort)
                     Log.i(TAG, "Anulado «${e.segment.name}»: ${e.effort.abortReason}")
                     if (s.beeps) beep(Tones.ABORT_TONES)
                     if (s.alerts) {

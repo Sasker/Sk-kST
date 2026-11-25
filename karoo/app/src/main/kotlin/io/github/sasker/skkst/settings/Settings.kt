@@ -20,6 +20,11 @@ data class Settings(
     val beeps: Boolean = true,
     val alerts: Boolean = true,
     val mapPois: Boolean = true,
+    /**
+     * Modo pruebas (p. ej. con karoo-ride-replay a 2×): los campos funcionan igual, pero las pasadas
+     * no se guardan como PR ni Media 6 ni se dejan en efforts/ para el PC.
+     */
+    val testMode: Boolean = false,
     /** Composición de los campos compuestos configurables (typeId → datos de cada casilla). */
     val slots: Map<String, List<FieldId>> = emptyMap(),
 ) {
@@ -70,6 +75,7 @@ class SettingsStore private constructor(context: Context) {
             .putBoolean("beeps", s.beeps)
             .putBoolean("alerts", s.alerts)
             .putBoolean("map_pois", s.mapPois)
+            .putBoolean("test_mode", s.testMode)
             .apply {
                 for (m in MultiId.entries.filter { it.configurable }) {
                     putString("slots_${m.typeId}", MultiId.format(s.slotsFor(m)))
@@ -90,6 +96,7 @@ class SettingsStore private constructor(context: Context) {
             beeps = prefs.getBoolean("beeps", d.beeps),
             alerts = prefs.getBoolean("alerts", d.alerts),
             mapPois = prefs.getBoolean("map_pois", d.mapPois),
+            testMode = prefs.getBoolean("test_mode", d.testMode),
             slots = MultiId.entries.filter { it.configurable }
                 .associate { it.typeId to MultiId.parse(it, prefs.getString("slots_${it.typeId}", null)) },
         )

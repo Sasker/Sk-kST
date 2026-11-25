@@ -235,6 +235,8 @@ Todos se pueden desactivar en los ajustes.
 | Umbral de color | 2–15 s | 5 s |
 | Referencia de proyección y fantasma | PR, Media 6 | PR |
 | Duración del resultado tras terminar | 15, 30, 60, 120 s | 30 s |
+| Modo pruebas (no guarda pasadas ni PR; para salidas simuladas) | sí/no | no |
+| Datos de cada casilla de los compuestos configurables | 7 datos posibles | ver «Campos compuestos» |
 | Pitidos | sí/no (empezar, PR, anulado) | sí |
 | Avisos en pantalla | sí/no | sí |
 | POI de inicios en el mapa | sí/no | sí |
