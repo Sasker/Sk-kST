@@ -1,0 +1,109 @@
+package io.github.sasker.skkst.core
+
+import io.github.sasker.skkst.core.display.Display
+import io.github.sasker.skkst.core.display.DisplayModel
+import io.github.sasker.skkst.core.display.DisplaySettings
+import io.github.sasker.skkst.core.display.FieldId
+import io.github.sasker.skkst.core.display.Fields
+import io.github.sasker.skkst.core.display.Previews
+import io.github.sasker.skkst.core.display.Profiles
+import io.github.sasker.skkst.core.display.Tone
+import io.github.sasker.skkst.core.model.Segment
+import io.github.sasker.skkst.core.model.SkKstJson
+import io.github.sasker.skkst.core.pkg.MemoryRecordStore
+import io.github.sasker.skkst.core.tracker.CellSource
+import io.github.sasker.skkst.core.tracker.EngineEvent
+import io.github.sasker.skkst.core.tracker.Fix
+import io.github.sasker.skkst.core.tracker.SegmentEngine
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+class DisplayTest {
+    private val s = DisplaySettings()
+
+    @Test
+    fun formatting() {
+        assertEquals("850 m", Fields.distance(853.0, true))
+        assertEquals("1,26 km", Fields.distance(1262.0, true))
+        assertEquals("0,78 mi", Fields.distance(1255.0, false))
+        assertEquals(Tone.NEUTRAL, Fields.tone(-5.0, 5.0))
+        assertEquals(Tone.BETTER, Fields.tone(-5.1, 5.0))
+        assertEquals(Tone.WORSE, Fields.tone(6.0, 5.0))
+        assertEquals(Tone.NONE, Fields.tone(null, 5.0))
+    }
+
+    @Test
+    fun everyFieldRendersEveryPreviewState() {
+        for (id in FieldId.entries) for (d in Previews.SEGMENT_SEQUENCE + Display.NotRiding + Display.Far(null, null)) {
+            val v = Fields.render(id, d, s)
+            assertTrue(v.value.isNotBlank(), "$id en $d")
+        }
+        // Colores esperados en los ejemplos: verde (−12 s), gris (+3 s), rojo (+14 s).
+        val tones = Previews.SEQUENCE.drop(1).take(3).map { Fields.render(FieldId.DELTA_PR, it, s).tone }
+        assertEquals(listOf(Tone.BETTER, Tone.NEUTRAL, Tone.WORSE), tones)
+    }
+
+    @Test
+    fun approachShowsTargets() {
+        val d = Previews.SEQUENCE[0]
+        assertEquals("7:00", Fields.render(FieldId.PR, d, s).value)
+        assertEquals("7:25 (6)", Fields.render(FieldId.AVERAGE, d, s).value)
+        assertEquals("AL INICIO", Fields.render(FieldId.REMAINING, d, s).label)
+        assertEquals("--", Fields.render(FieldId.TIME, d, s).value)
+    }
+
+    @Test
+    fun resultTexts() {
+        val newPr = Previews.SEQUENCE.last() as Display.Result
+        assertEquals("✔ ¡NUEVO PR! 6:45", Fields.render(FieldId.SEGMENT, newPr, s).value)
+        assertEquals(Tone.HIGHLIGHT, Fields.render(FieldId.PR, newPr, s).tone)
+        assertEquals("-0:15", Fields.render(FieldId.DELTA_PR, newPr, s).value)
+        val aborted = Previews.SEGMENT_SEQUENCE.last() as Display.Result
+        assertEquals("✖ Anulado", Fields.render(FieldId.SEGMENT, aborted, s).value)
+        assertEquals("--", Fields.render(FieldId.DELTA_PR, aborted, s).value)
+    }
+
+    @Test
+    fun profileHelpers() {
+        val seg = Previews.SEGMENT
+        assertEquals(4.0, Profiles.gradeAt(seg, 100.0), 0.3)
+        assertEquals(seg.elevGainM, Profiles.ascentLeft(seg, 0.0), 0.5)
+        assertEquals(0xFFDD4700, Profiles.gradeColor(9.5))
+        assertEquals(0xFF401C4C, Profiles.gradeColor(-20.0))
+    }
+
+    @Test
+    fun momentsAlongARealRide() {
+        // Recorrido perfecto de la fixture: lejos/aproximación → dentro → resultado 30 s → lejos.
+        val root = SkKstJson.parseToJsonElement(File(sharedDir, "fixtures/tracker/perfect.json").readText()).jsonObject
+        val seg = SkKstJson.decodeFromJsonElement(Segment.serializer(), root["segment"]!!)
+        val fixes = root["track"]!!.jsonArray.map { p ->
+            val a = p.jsonArray; Fix(a[0].jsonPrimitive.double, a[1].jsonPrimitive.double, a[2].jsonPrimitive.double)
+        }
+        val engine = SegmentEngine(CellSource { c -> if (c == seg.cell) listOf(seg) else emptyList() }, MemoryRecordStore())
+        val model = DisplayModel(engine, DisplaySettings(resultHoldS = 30.0, approachRadiusM = 1000.0))
+        val seen = ArrayList<String>()
+        var finishedAt = Double.NaN
+        var farAgainAt = Double.NaN
+        for (f in fixes) {
+            val ev = engine.onFix(f)
+            model.onEvents(ev, f.timeS)
+            if (ev.any { it is EngineEvent.Completed }) finishedAt = f.timeS
+            val now = model.current(f, f.timeS)
+            if (now is Display.Far && !finishedAt.isNaN() && farAgainAt.isNaN()) farAgainAt = f.timeS
+            val kind = now::class.simpleName!!
+            if (seen.lastOrNull() != kind) seen += kind
+        }
+        // Sale a 500 m del inicio (dentro del radio de 1 km) y acaba a ~1,5 km de él.
+        assertEquals(listOf("Approach", "Active", "Result", "Far"), seen)
+        // El resultado se mantiene los 30 s configurados (fixes cada segundo).
+        assertEquals(30.0, farAgainAt - finishedAt, 1.0)
+    }
+}

@@ -1,23 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- id debe coincidir con KarooExtension("skkst", ...) y los typeId con cada DataTypeImpl. -->
+<!-- id debe coincidir con KarooExtension("skkst", ...) y cada typeId con FieldId.typeId / ProfileField.TYPE_ID.
+     Especificación de los campos: docs/CAMPOS.md -->
 <ExtensionInfo
     id="skkst"
     displayName="@string/extension_name"
     icon="@drawable/ic_skkst"
-    scansDevices="false">
+    scansDevices="false"
+    mapLayer="true">
 
-    <!-- Campos de prueba del esqueleto: se sustituirán por los campos reales en la fase 3. -->
-    <DataType
-        typeId="test-elapsed"
-        displayName="@string/test_elapsed_name"
-        description="@string/test_elapsed_description"
-        icon="@drawable/ic_skkst"
-        graphical="false" />
-
-    <DataType
-        typeId="test-delta"
-        displayName="@string/test_delta_name"
-        description="@string/test_delta_description"
-        icon="@drawable/ic_skkst"
-        graphical="true" />
+    <DataType typeId="segment" displayName="@string/f_segment" description="@string/f_segment_d"
+        icon="@drawable/ic_kst_segment" graphical="true" />
+    <DataType typeId="time" displayName="@string/f_time" description="@string/f_time_d"
+        icon="@drawable/ic_kst_time" graphical="true" />
+    <DataType typeId="pr" displayName="@string/f_pr" description="@string/f_pr_d"
+        icon="@drawable/ic_kst_pr" graphical="true" />
+    <DataType typeId="delta-pr" displayName="@string/f_delta_pr" description="@string/f_delta_pr_d"
+        icon="@drawable/ic_kst_delta" graphical="true" />
+    <DataType typeId="projection" displayName="@string/f_projection" description="@string/f_projection_d"
+        icon="@drawable/ic_kst_projection" graphical="true" />
+    <DataType typeId="remaining" displayName="@string/f_remaining" description="@string/f_remaining_d"
+        icon="@drawable/ic_kst_remaining" graphical="true" />
+    <DataType typeId="average" displayName="@string/f_average" description="@string/f_average_d"
+        icon="@drawable/ic_kst_average" graphical="true" />
+    <DataType typeId="delta-average" displayName="@string/f_delta_average" description="@string/f_delta_average_d"
+        icon="@drawable/ic_kst_delta" graphical="true" />
+    <DataType typeId="profile" displayName="@string/f_profile" description="@string/f_profile_d"
+        icon="@drawable/ic_kst_profile" graphical="true" />
 </ExtensionInfo>

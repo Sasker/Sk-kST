@@ -226,6 +226,39 @@ def cmd_fit(args, lib: Library) -> int:
     return 0
 
 
+def cmd_karoo_push(args, lib: Library) -> int:
+    from .karoo import KarooError, push
+
+    try:
+        r = push(lib)
+    except KarooError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    print(f"Paquete copiado al Karoo {r.serial}: {r.segment_count} segmentos en {r.cells} celdas.")
+    print("Se cargará al empezar la próxima actividad (o al abrir la app Sk-kST en el Karoo).")
+    return 0
+
+
+def cmd_karoo_pull(args, lib: Library) -> int:
+    from .karoo import KarooError, pull
+
+    try:
+        r = pull(lib, keep_on_device=args.keep)
+    except KarooError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    if not r.files:
+        print("No hay pasadas nuevas en el Karoo.")
+        return 0
+    by_id = {s["id"]: s for s in lib.segments()}
+    print(f"{r.files} pasadas recogidas del Karoo: {r.completed} completadas, {r.aborted} anuladas · "
+          f"{r.applied.added} nuevas para Media 6")
+    for e in r.applied.new_records:
+        name = by_id.get(e.segment_id, {}).get("name", e.segment_id)
+        print(f"  Nuevo PR «{name}»: {fmt_time(e.elapsed_s)} ({e.started_at:%Y-%m-%d})")
+    return 0
+
+
 def cmd_ui(args, lib: Library) -> int:
     from .web.app import run
 
@@ -300,6 +333,13 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--fit", metavar="FICHERO", help="guardar además la ruta simulada como FIT")
     s.add_argument("--json", action="store_true", help="salida JSON cruda del motor")
     s.set_defaults(func=cmd_sim)
+
+    k = sub.add_parser("karoo", help="intercambiar datos con el Karoo por cable (adb)").add_subparsers(
+        dest="kcmd", required=True)
+    k.add_parser("push", help="enviar segmentos y récords al Karoo").set_defaults(func=cmd_karoo_push)
+    kp = k.add_parser("pull", help="recoger las pasadas registradas por el Karoo")
+    kp.add_argument("--keep", action="store_true", help="no borrarlas del Karoo tras recogerlas")
+    kp.set_defaults(func=cmd_karoo_pull)
 
     f = sub.add_parser("fit", help="convertir una ruta en actividad FIT (para karoo-ride-replay)")
     timing_args(f)

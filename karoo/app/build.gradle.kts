@@ -14,8 +14,8 @@ val signingProps = Properties().also { props ->
 }
 val hasSigning = signingProps.getProperty("signing.store.file") != null
 
-val appVersionCode = 1
-val appVersionName = "0.1.0"
+val appVersionCode = 2
+val appVersionName = "0.3.0"
 val repoUrl = "https://github.com/Sasker/Sk-kST"
 
 android {

@@ -143,6 +143,9 @@ class SegmentEngine(
 
     val loadedSegments: Int get() = trackers.size
 
+    /** Segmentos en memoria (celda actual y vecinas): para los POI del mapa. */
+    fun segmentsLoaded(): List<Segment> = trackers.values.map { it.segment }
+
     // --- interno ------------------------------------------------------------------------------
 
     private fun loadAround(cell: String) {

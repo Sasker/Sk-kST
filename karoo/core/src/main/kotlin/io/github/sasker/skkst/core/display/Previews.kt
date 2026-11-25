@@ -1,0 +1,64 @@
+package io.github.sasker.skkst.core.display
+
+import io.github.sasker.skkst.core.model.AbortReason
+import io.github.sasker.skkst.core.model.Anchor
+import io.github.sasker.skkst.core.model.ElevationProfile
+import io.github.sasker.skkst.core.model.Segment
+import io.github.sasker.skkst.core.tracker.LiveStatus
+
+/**
+ * Estados de ejemplo para el editor de páginas del Karoo: rotan para enseñar todos los momentos y
+ * colores de cada campo (verde, gris, rojo, nuevo PR, anulado, aproximación).
+ */
+object Previews {
+    /** Subida de 3,2 km con pendiente variable (para el perfil de ejemplo). */
+    val SEGMENT: Segment = run {
+        val grades = listOf(4, 5, 7, 8, 9, 7, 6, 10, 12, 9, 7, 6, 8, 5, 3, 2)
+        val step = 200.0
+        val elev = ArrayList<Double>()
+        var e = 600.0
+        elev += e
+        for (g in grades) for (i in 0 until 8) { e += step / 8 * g / 100.0; elev += e }
+        Segment(
+            id = "000000000000", version = 1, name = "Alto del Pinar", lengthM = 3200.0,
+            elevGainM = elev.last() - elev.first(), polyline = listOf(listOf(40.0, -3.7), listOf(40.03, -3.7)),
+            start = Anchor(40.0, -3.7, 0.0), end = Anchor(40.03, -3.7, 0.0), checkpoints = emptyList(),
+            profile = ElevationProfile(25.0, elev), bbox = listOf(40.0, -3.7, 40.03, -3.7), cell = "ezjm4",
+        )
+    }
+
+    private fun active(elapsed: Double, progress: Double, delta: Double, deltaAvg: Double, off: Boolean = false) =
+        Display.Active(LiveStatus(
+            segment = SEGMENT, elapsedS = elapsed, progressM = progress, remainingM = SEGMENT.lengthM - progress,
+            prS = 420.0, deltaS = delta, averageS = 445.0, averageCount = 6, deltaAverageS = deltaAvg,
+            projectedS = 420.0 + delta, ghostProgressM = (progress - delta * 7.6).coerceIn(0.0, SEGMENT.lengthM),
+            offCourse = off,
+        ))
+
+    private val approach = Display.Approach(SEGMENT, 450.0, RefSummary(420.0, 445.0, 6))
+
+    private val newPr = Display.Result(
+        SEGMENT, completed = true, elapsedS = 405.0, abortReason = null, prBeforeS = 420.0, averageBeforeS = 445.0,
+        isNewRecord = true, prNowS = 405.0, averageNowS = 437.0, averageCountNow = 6, untilS = 0.0,
+    )
+
+    private val aborted = Display.Result(
+        SEGMENT, completed = false, elapsedS = 95.0, abortReason = AbortReason.OFF_COURSE, prBeforeS = 420.0,
+        averageBeforeS = 445.0, isNewRecord = false, prNowS = 420.0, averageNowS = 445.0, averageCountNow = 6,
+        untilS = 0.0,
+    )
+
+    /** Secuencia común: aproximación, por delante (verde), igualado (gris), por detrás (rojo), nuevo PR. */
+    val SEQUENCE: List<Display> = listOf(
+        approach,
+        active(130.0, 1150.0, -12.0, -31.0),
+        active(205.0, 1700.0, 3.0, -18.0),
+        active(290.0, 2250.0, 14.0, 2.0),
+        newPr,
+    )
+
+    /** El campo de nombre enseña además el aviso de fuera del trazado y la anulación. */
+    val SEGMENT_SEQUENCE: List<Display> = SEQUENCE + listOf(active(150.0, 1200.0, 0.0, 0.0, off = true), aborted)
+
+    const val STEP_MS = 2000L
+}

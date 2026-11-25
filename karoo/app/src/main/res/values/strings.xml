@@ -1,9 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="extension_name">Sk-kST</string>
-    <string name="test_elapsed_name">kST prueba tiempo</string>
-    <string name="test_elapsed_description">Prueba: segundos grabando (campo numérico nativo)</string>
-    <string name="test_delta_name">kST prueba delta</string>
-    <string name="test_delta_description">Prueba: delta simulado con color (campo gráfico)</string>
     <string name="main_title">Sk-kST · Karoo Segment Tracker</string>
+
+    <string name="f_segment">kST Segmento</string>
+    <string name="f_segment_d">Nombre del segmento, próximo segmento, aviso de trazado y resultado</string>
+    <string name="f_time">kST Tiempo</string>
+    <string name="f_time_d">Tiempo dentro del segmento</string>
+    <string name="f_pr">kST PR</string>
+    <string name="f_pr_d">Tu mejor tiempo en el segmento</string>
+    <string name="f_delta_pr">kST Δ PR</string>
+    <string name="f_delta_pr_d">Diferencia con el PR en el mismo punto (verde/gris/rojo)</string>
+    <string name="f_projection">kST Proyección</string>
+    <string name="f_projection_d">Tiempo final estimado frente al PR o a la Media 6</string>
+    <string name="f_remaining">kST Restante</string>
+    <string name="f_remaining_d">Distancia a la meta (o al inicio al acercarte)</string>
+    <string name="f_average">kST Media 6</string>
+    <string name="f_average_d">Media de tus últimas 6 pasadas</string>
+    <string name="f_delta_average">kST Δ Media 6</string>
+    <string name="f_delta_average_d">Diferencia con tu media en el mismo punto (verde/gris/rojo)</string>
+    <string name="f_profile">kST Perfil</string>
+    <string name="f_profile_d">Perfil del segmento con tu posición y el fantasma</string>
 </resources>

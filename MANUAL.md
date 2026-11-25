@@ -33,7 +33,7 @@ E:\Users\Karoo\Sk-kST\
 |---|---|
 | 1. Contrato de datos y herramienta del PC (con editor visual) | Hecha |
 | 2. Motor en Kotlin, probado igual que el de Python, con simulador | Hecha |
-| 3. Campos reales en el Karoo, ajustes y POI en el mapa | Pendiente |
+| 3. Campos reales en el Karoo, ajustes y POI en el mapa | En curso: hecho, falta probar en el Karoo |
 | 4. Sincronización por WiFi | Pendiente |
 | 5. Publicación en GitHub con actualizaciones automáticas | Pendiente |
 
@@ -205,6 +205,36 @@ La primera compilación tarda unos minutos; después, unos 20–30 s. El APK que
 **Solo la primera vez** que se instala en un Karoo: abre **Sk-kST** desde el menú de apps,
 **reinicia el Karoo** y añade los campos a una página de datos del perfil.
 
+### Pasar segmentos al Karoo y recoger tus pasadas
+
+Con el Karoo conectado por cable (y la extensión ya instalada), desde `tools\` con el entorno activado:
+
+```powershell
+sk-kst karoo push
+```
+
+Copia tus segmentos, PR y Media 6 al Karoo. Se cargan al **empezar la siguiente actividad**.
+
+```powershell
+sk-kst karoo pull
+```
+
+Recoge las pasadas que ha registrado el Karoo (completadas y anuladas), las añade a tu biblioteca
+(PR y Media 6) y las borra del Karoo. Con `--keep` no las borra.
+
+> Flujo habitual: después de salir en bici, `pull`; después de crear o editar segmentos, `push`.
+> El Karoo también guarda sus propios PR y Media 6, así que funciona aunque no hagas `pull` cada día.
+
+### Campos en las páginas de datos
+
+En el Karoo: **Perfiles → (tu perfil) → Páginas → editar una página → añadir campo → Sk-kST**.
+Hay 9 campos: Segmento, Tiempo, PR, Δ PR, Proyección, Restante, Media 6, Δ Media 6 y Perfil.
+Qué muestra cada uno: [docs/CAMPOS.md](docs/CAMPOS.md). En el editor de páginas muestran ejemplos que
+van cambiando.
+
+Los **ajustes** (refresco, umbral de color, referencia PR/Media 6, duración del resultado, radio de
+aproximación, pitidos, avisos y POI del mapa) están en la app **Sk-kST** del menú del Karoo.
+
 ### Ver qué hace la extensión (registros)
 
 ```powershell
@@ -262,9 +292,12 @@ compilado.
 
 1. `sk-kst ui`, abre la ruta, marca el segmento y guárdalo.
 2. **Buscar mis tiempos** con tus actividades, para tener PR desde el principio.
-3. **Generar paquete**.
-4. Pasar el paquete al Karoo. Hasta la fase 4 (WiFi) será por cable; el comando exacto se añadirá aquí
-   en la fase 3.
+3. Con el Karoo conectado: `sk-kst karoo push`. Hasta la fase 4 (WiFi) será por cable.
+
+### Después de una salida
+
+1. Conecta el Karoo.
+2. Ejecuta `sk-kst karoo pull`. Tus pasadas entran en el PR y en la Media 6 del PC.
 
 ### Probar un cambio en la extensión
 
@@ -309,6 +342,8 @@ git push
 | `sk-kst sim` dice que no encuentra Java | Revisa `JAVA_HOME` (sección 8) y abre una terminal nueva |
 | `sk-kst sim` da resultados de una versión antigua del motor | Recompila: `.\gradlew.bat :core-sim:installDist` en `karoo\` |
 | Los campos de Sk-kST no aparecen en el Karoo | Abre la app una vez desde el menú y reinicia el Karoo |
+| Los campos dicen "Sin segmentos cerca" | No hay segmentos en 5–10 km a la redonda, o falta `sk-kst karoo push` (la app muestra cuántos segmentos tiene) |
+| `sk-kst karoo push` dice que la extensión no está instalada | Instálala antes con `adb install -r ...app-release.apk` (sección 4) |
 
 ---
 

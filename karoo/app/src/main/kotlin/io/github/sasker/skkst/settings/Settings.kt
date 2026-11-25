@@ -1,0 +1,91 @@
+package io.github.sasker.skkst.settings
+
+import android.content.Context
+import android.content.SharedPreferences
+import io.github.sasker.skkst.core.display.DisplaySettings
+import io.github.sasker.skkst.core.tracker.Reference
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** Ajustes de Sk-kST (docs/CAMPOS.md → Ajustes). */
+data class Settings(
+    val refreshS: Int = 1,
+    val colorThresholdS: Int = 5,
+    val reference: Reference = Reference.PR,
+    val resultHoldS: Int = 30,
+    val approachRadiusM: Int = 1000,
+    val beeps: Boolean = true,
+    val alerts: Boolean = true,
+    val mapPois: Boolean = true,
+) {
+    fun display(metric: Boolean) = DisplaySettings(
+        colorThresholdS = colorThresholdS.toDouble(),
+        reference = reference,
+        resultHoldS = resultHoldS.toDouble(),
+        approachRadiusM = approachRadiusM.toDouble(),
+        metric = metric,
+    )
+
+    companion object {
+        val REFRESH = listOf(1, 2, 3, 5)
+        val THRESHOLD = listOf(2, 3, 5, 8, 10, 15)
+        val RESULT_HOLD = listOf(15, 30, 60, 120)
+        val APPROACH = listOf(500, 1000, 2000)
+    }
+}
+
+/**
+ * Almacén de ajustes en SharedPreferences (mismo proceso para la pantalla y la extensión).
+ * Los valores fuera de rango se corrigen al leer: un fichero dañado nunca bloquea la extensión.
+ */
+class SettingsStore private constructor(context: Context) {
+    private val prefs: SharedPreferences = context.getSharedPreferences("skkst_settings", Context.MODE_PRIVATE)
+    private val _flow = MutableStateFlow(read())
+    val flow: StateFlow<Settings> = _flow.asStateFlow()
+    val current: Settings get() = _flow.value
+
+    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> _flow.value = read() }
+
+    init {
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+    }
+
+    fun update(change: (Settings) -> Settings) {
+        val s = change(current)
+        prefs.edit()
+            .putInt("refresh_s", s.refreshS)
+            .putInt("threshold_s", s.colorThresholdS)
+            .putString("reference", s.reference.name)
+            .putInt("result_hold_s", s.resultHoldS)
+            .putInt("approach_m", s.approachRadiusM)
+            .putBoolean("beeps", s.beeps)
+            .putBoolean("alerts", s.alerts)
+            .putBoolean("map_pois", s.mapPois)
+            .apply()
+        _flow.value = s
+    }
+
+    private fun read(): Settings = try {
+        val d = Settings()
+        Settings(
+            refreshS = prefs.getInt("refresh_s", d.refreshS).takeIf { it in Settings.REFRESH } ?: d.refreshS,
+            colorThresholdS = prefs.getInt("threshold_s", d.colorThresholdS).coerceIn(1, 30),
+            reference = runCatching { Reference.valueOf(prefs.getString("reference", null)!!) }.getOrDefault(d.reference),
+            resultHoldS = prefs.getInt("result_hold_s", d.resultHoldS).takeIf { it in Settings.RESULT_HOLD } ?: d.resultHoldS,
+            approachRadiusM = prefs.getInt("approach_m", d.approachRadiusM).coerceIn(200, 5000),
+            beeps = prefs.getBoolean("beeps", d.beeps),
+            alerts = prefs.getBoolean("alerts", d.alerts),
+            mapPois = prefs.getBoolean("map_pois", d.mapPois),
+        )
+    } catch (e: ClassCastException) {
+        Settings()
+    }
+
+    companion object {
+        @Volatile private var instance: SettingsStore? = null
+
+        fun get(context: Context): SettingsStore =
+            instance ?: synchronized(this) { instance ?: SettingsStore(context.applicationContext).also { instance = it } }
+    }
+}

@@ -1,10 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Colores de delta/proyección (mismos que la maqueta). -->
+    <!-- Fondos de delta / proyección (texto blanco encima en ambos temas). -->
     <color name="kst_better">#FF1F6B2E</color>
     <color name="kst_neutral">#FF3A3A3A</color>
     <color name="kst_worse">#FF8A1F1F</color>
+    <color name="kst_highlight">#FF8A6A00</color>
+    <color name="kst_text_on_color">#FFFFFFFF</color>
+    <color name="kst_label_on_color">#FFE6E6E6</color>
+    <color name="kst_alert_bg">#FF2B2B2B</color>
+    <color name="kst_accent">#FFE8542F</color>
+    <color name="kst_icon">#FF22C59A</color>
+    <!-- Campos sin color: siguen el tema del Karoo (este fichero = día; values-night = noche). -->
+    <color name="kst_field_text">#FF000000</color>
+    <color name="kst_field_label">#FF4A4A4A</color>
+    <!-- Compatibilidad con el campo de prueba antiguo. -->
     <color name="kst_text">#FFFFFFFF</color>
     <color name="kst_label">#FFDDDDDD</color>
-    <color name="kst_accent">#FFE8542F</color>
 </resources>

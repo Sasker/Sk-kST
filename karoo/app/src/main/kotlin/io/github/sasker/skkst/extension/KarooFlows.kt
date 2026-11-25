@@ -58,10 +58,10 @@ fun <T> Emitter<T>.safeNext(value: T): Boolean = try {
 }
 
 /** Ritmo de refresco de una vista: respeta el mínimo del SDK y el intervalo configurado. */
-class ViewPacer(private val intervalMs: Long) {
+class ViewPacer(private val defaultIntervalMs: Long = 1000L) {
     private var last = 0L
 
-    suspend fun awaitTurn() {
+    suspend fun awaitTurn(intervalMs: Long = defaultIntervalMs) {
         val wait = last + intervalMs.coerceAtLeast(MIN_VIEW_INTERVAL_MS) - System.currentTimeMillis()
         if (wait > 0) delay(wait)
         last = System.currentTimeMillis()
