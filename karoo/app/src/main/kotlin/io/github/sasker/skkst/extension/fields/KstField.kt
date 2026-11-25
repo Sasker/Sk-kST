@@ -14,6 +14,8 @@ import io.github.sasker.skkst.core.display.FieldView
 import io.github.sasker.skkst.core.display.Fields
 import io.github.sasker.skkst.core.display.MultiId
 import io.github.sasker.skkst.core.display.Previews
+import io.github.sasker.skkst.core.display.Progress
+import io.github.sasker.skkst.core.display.ProgressView
 import io.github.sasker.skkst.core.display.Tone
 import io.github.sasker.skkst.core.display.forCell
 import io.github.sasker.skkst.extension.ViewPacer
@@ -68,15 +70,36 @@ class KstField private constructor(
             KstField(runtime, karoo, extension, id.typeId, null, id) { it.slotsFor(id) }
     }
 
-    private fun views(d: Display, s: Settings, metric: Boolean) = s.display(metric).let { ds ->
+    /** Lo que se pinta: las casillas y, en Segmento + panel, la franja de progreso. Sirve de clave de redibujado. */
+    private data class Frame(val views: List<FieldView>, val progress: ProgressView?)
+
+    private fun views(d: Display, s: Settings, metric: Boolean): Frame = s.display(metric).let { ds ->
         val ids = parts(s)
         // En las casillas de los compuestos, etiquetas cortas: dejan más sitio al número.
-        if (single != null) ids.map { Fields.render(it, d, ds) } else ids.map { Fields.render(it, d, ds).forCell(it) }
+        val cells = if (single != null) ids.map { Fields.render(it, d, ds) } else ids.map { Fields.render(it, d, ds).forCell(it) }
+        val progress = if (multi?.withProgress == true) with(ProgressRenderer) { Progress.render(d, ds).quantized() } else null
+        Frame(cells, progress)
     }
 
-    private fun draw(context: Context, views: List<FieldView>, config: ViewConfig) =
-        if (single != null) FieldRenderer.single(context, single, views[0], config)
-        else FieldRenderer.grid(context, views, config, multi!!)
+    private fun draw(context: Context, f: Frame, config: ViewConfig): RemoteViews = when {
+        single != null -> FieldRenderer.single(context, single, f.views[0], config)
+        f.progress != null -> {
+            // Segmento + panel. El Karoo decide el alto del hueco (en una página de 2 filas puede
+            // darle solo un tercio), así que se adapta:
+            //  - hueco alto: 40 % para el progreso (nombre grande) y 60 % para la rejilla;
+            //  - hueco bajo: franja compacta (nombre en la cabecera + barra) y el resto para la rejilla.
+            val (w, h) = config.viewSize
+            val density = context.resources.displayMetrics.density
+            val tall = h >= 160 * density
+            val topH = if (tall) (h * 2) / 5 else ((3 + 4 + 16 + 14) * density).toInt()
+            val root = RemoteViews(context.packageName, if (tall) R.layout.field_split else R.layout.field_split_compact)
+            root.addView(R.id.split_top,
+                ProgressRenderer.render(context, f.progress, config.copy(viewSize = w to topH), compact = !tall))
+            root.addView(R.id.split_bottom, FieldRenderer.grid(context, f.views, config.copy(viewSize = w to h - topH), multi!!))
+            root
+        }
+        else -> FieldRenderer.grid(context, f.views, config, multi!!)
+    }
 
     override fun startView(context: Context, config: ViewConfig, emitter: ViewEmitter) {
         emitter.safeNext(UpdateGraphicConfig(showHeader = false))
@@ -105,7 +128,7 @@ class KstField private constructor(
                 .filterNotNull()
                 .distinctUntilChanged { a, b -> a.first == b.first }
                 .conflate()
-                .collect { (v, s: Settings) ->
+                .collect { (v: Frame, s: Settings) ->
                     pacer.awaitTurn(s.refreshS * 1000L)
                     emitter.safeUpdate(draw(context, v, config))
                 }
@@ -190,8 +213,8 @@ object FieldRenderer {
     fun grid(context: Context, views: List<FieldView>, config: ViewConfig, multi: MultiId): RemoteViews {
         val m = Metrics(context, config)
         val n = views.size
-        // Panel: etiqueta más pequeña (9 sp) para que los números quepan al lado y salgan parejos.
-        val labelSp = if (multi == MultiId.PANEL) 9f else 11f
+        // Panel y Segmento + panel: etiqueta más pequeña (9 sp) para que los números quepan al lado.
+        val labelSp = if (multi.smallLabels) 9f else 11f
         paint.textSize = m.sp(labelSp)
         val labelW = views.maxOf { paint.measureText(it.label) } + m.dp(8f)
         val maxPx = m.nativePx * 0.85f

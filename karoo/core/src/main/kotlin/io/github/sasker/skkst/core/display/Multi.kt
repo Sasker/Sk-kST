@@ -23,13 +23,22 @@ enum class MultiId(
     /** Columnas en un hueco ancho (p. ej. fila completa) y en uno estrecho o casi cuadrado (media fila). */
     val wideCols: Int,
     val narrowCols: Int,
+    /** Lleva encima la franja "Segmento + progreso" (nombre, %, lo que queda y barra). */
+    val withProgress: Boolean = false,
 ) {
     PR_AVERAGE("pr-average", "PR | AVG", listOf(PR, AVERAGE), false, wideCols = 2, narrowCols = 1),
     DELTAS("deltas", "Δ PR | Δ AVG", listOf(DELTA_PR, DELTA_AVERAGE), false, wideCols = 2, narrowCols = 1),
     TRIPLE("triple", "Triple", listOf(TIME, REMAINING, PROJECTION), true, wideCols = 3, narrowCols = 1),
     HUD("hud", "HUD", listOf(TIME, REMAINING, DELTA_PR, DELTA_AVERAGE), true, wideCols = 4, narrowCols = 2),
     HUD_REFS("hud-refs", "HUD referencias", listOf(PR, AVERAGE, DELTA_PR, DELTA_AVERAGE), true, wideCols = 4, narrowCols = 2),
-    PANEL("panel", "Panel", listOf(TIME, REMAINING, PROJECTION, PR, DELTA_PR, DELTA_AVERAGE), true, wideCols = 3, narrowCols = 2);
+    PANEL("panel", "Panel", listOf(TIME, REMAINING, PROJECTION, PR, DELTA_PR, DELTA_AVERAGE), true, wideCols = 3, narrowCols = 2),
+
+    /** Para páginas de 2 filas: Segmento + progreso arriba y el panel debajo, en un solo campo. */
+    SEGMENT_PANEL("segment-panel", "Segmento + panel", listOf(TIME, REMAINING, PROJECTION, PR, DELTA_PR, DELTA_AVERAGE),
+        true, wideCols = 3, narrowCols = 2, withProgress = true);
+
+    /** Etiquetas pequeñas (9 sp) en los de 6 casillas, para que los números quepan a su lado. */
+    val smallLabels: Boolean get() = slots >= 6
 
     val slots: Int get() = defaults.size
 

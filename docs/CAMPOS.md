@@ -164,6 +164,15 @@ completa (relación ancho/alto ≥ 2,2), y otra para hueco estrecho (media fila)
 | **kST HUD** | 4 | Tiempo · Restante · Δ PR · Δ AVG | 1×4 | 2×2 | Sí |
 | **kST HUD referencias** | 4 | PR · AVG · Δ PR · Δ AVG | 1×4 | 2×2 | Sí |
 | **kST Panel** | 6 | Tiempo · Restante · Proyección · PR · Δ PR · Δ AVG | 2×3 | 3×2 | Sí |
+| **kST Segmento + panel** | 6 + progreso | Igual que el Panel, con la franja de Segmento + progreso encima (40 % del alto) | 2×3 | 3×2 | Sí |
+
+**kST Segmento + panel** está pensado para **páginas de 2 filas**, junto al Perfil. El Karoo decide
+cuánto alto da a cada campo: en una página con este campo y el Perfil le dio 1/3 frente a 2/3. Una
+extensión no puede pedir más espacio, así que el campo se adapta a lo que recibe:
+
+- **Hueco alto** (≥ 160 dp): 40 % para el progreso, con el nombre en grande, y 60 % para el panel.
+- **Hueco bajo**: franja compacta, con el nombre y el % en la cabecera (`Alto del Pinar · 53 %`) y la
+  barra debajo. Todo el resto del alto queda para el panel.
 
 **Celdas.**
 - **Etiquetas cortas**: RESTA, PROY., AVG (Media 6), Δ AVG. No hay línea secundaria (ni nº de

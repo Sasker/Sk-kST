@@ -33,6 +33,8 @@
     <string name="f_panel_d">6 datos configurables en un bloque grande (ideal para la página del mapa)</string>
     <string name="f_progress">kST Segmento + progreso</string>
     <string name="f_progress_d">Nombre, % recorrido, lo que queda y barra con tu posición y el fantasma</string>
+    <string name="f_segment_panel">kST Segmento + panel</string>
+    <string name="f_segment_panel_d">Para páginas de 2 filas: progreso del segmento arriba y 6 datos configurables debajo</string>
     <string name="f_profile">kST Perfil</string>
     <string name="f_profile_d">Perfil del segmento con tu posición y el fantasma</string>
 </resources>

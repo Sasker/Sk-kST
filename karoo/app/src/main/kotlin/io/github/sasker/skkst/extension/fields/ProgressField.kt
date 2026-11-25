@@ -58,7 +58,7 @@ class ProgressField(
         if (config.preview) {
             scope.launch {
                 while (true) {
-                    emitter.safeUpdate(render(context, view(Previews.current(Previews.SEGMENT_SEQUENCE)), config))
+                    emitter.safeUpdate(ProgressRenderer.render(context, view(Previews.current(Previews.SEGMENT_SEQUENCE)), config))
                     delay(Previews.untilNextStepMs())
                 }
             }
@@ -72,19 +72,31 @@ class ProgressField(
             }
                 .filterNotNull()
                 // La barra solo se redibuja si se mueve al menos un 0,5 % (≈ 2 px en una fila completa).
-                .distinctUntilChanged { a, b -> a.first.quantized() == b.first.quantized() }
+                .distinctUntilChanged { a, b -> with(ProgressRenderer) { a.first.quantized() == b.first.quantized() } }
                 .conflate()
                 .collect { (v, refreshS) ->
                     pacer.awaitTurn(refreshS * 1000L)
-                    emitter.safeUpdate(render(context, v, config))
+                    emitter.safeUpdate(ProgressRenderer.render(context, v, config))
                 }
         }
     }
 
-    private fun ProgressView.quantized() =
+    companion object {
+        const val TYPE_ID = "segment-progress"
+    }
+}
+
+/** Dibujo de la parte "Segmento + progreso" (lo reutiliza el campo Segmento + panel). */
+object ProgressRenderer {
+    /** Para no redibujar la barra si se mueve menos de un 0,5 % (≈ 2 px en una fila completa). */
+    fun ProgressView.quantized() =
         copy(fraction = fraction?.let { (it * 200).roundToInt() / 200.0 }, ghost = ghost?.let { (it * 200).roundToInt() / 200.0 })
 
-    private fun render(context: Context, v: ProgressView, config: ViewConfig): RemoteViews {
+    /**
+     * @param compact franja de una sola línea (para Segmento + panel en huecos bajos): el nombre va
+     *   en la cabecera junto al % y debajo solo la barra; todo el resto del alto queda para el panel.
+     */
+    fun render(context: Context, v: ProgressView, config: ViewConfig, compact: Boolean = false): RemoteViews {
         val dm = context.resources.displayMetrics
         fun dp(x: Float) = x * dm.density
         fun sp(x: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, x, dm)
@@ -92,14 +104,23 @@ class ProgressField(
         val h = config.viewSize.second.toFloat()
 
         val rv = RemoteViews(context.packageName, R.layout.field_progress)
-        rv.setTextViewText(R.id.progress_header, v.header)
         rv.setTextViewText(R.id.progress_right, v.right ?: "")
-        rv.setTextViewText(R.id.progress_name, v.name)
-        val barH = if (v.fraction != null) dp(14f) else 0f
-        val nameH = h - dp(3f + 4f + 14f) - barH
-        val maxPx = sp(config.textSize.toFloat().coerceAtLeast(16f)) * 0.7f
-        rv.setTextViewTextSize(R.id.progress_name, TypedValue.COMPLEX_UNIT_PX,
-            FieldRenderer.fit(v.name, w - dp(12f), nameH, maxPx, sp(12f)))
+        if (compact) {
+            // "SEGMENTO · 38 %" → "Alto del Pinar · 38 %"; "EN 450 M" → "EN 450 M · Alto del Pinar".
+            val header = if (v.header.startsWith("SEGMENTO")) v.name + v.header.removePrefix("SEGMENTO")
+            else "${v.header} · ${v.name}"
+            rv.setTextViewText(R.id.progress_header, header)
+            rv.setTextViewTextSize(R.id.progress_header, TypedValue.COMPLEX_UNIT_SP, 13f)
+            rv.setViewVisibility(R.id.progress_name, View.GONE)
+        } else {
+            rv.setTextViewText(R.id.progress_header, v.header)
+            rv.setTextViewText(R.id.progress_name, v.name)
+            val barH = if (v.fraction != null) dp(14f) else 0f
+            val nameH = h - dp(3f + 4f + 14f) - barH
+            val maxPx = sp(config.textSize.toFloat().coerceAtLeast(16f)) * 0.7f
+            rv.setTextViewTextSize(R.id.progress_name, TypedValue.COMPLEX_UNIT_PX,
+                FieldRenderer.fit(v.name, w - dp(12f), nameH, maxPx, sp(12f)))
+        }
 
         if (v.fraction != null) {
             rv.setViewVisibility(R.id.progress_bar, View.VISIBLE)
@@ -122,7 +143,7 @@ class ProgressField(
     }
 
     /** Barra: pista gris, tramo recorrido en naranja, fantasma (azul) y tu posición (blanca). */
-    private fun bar(context: Context, w: Int, h: Int, v: ProgressView): Bitmap {
+    fun bar(context: Context, w: Int, h: Int, v: ProgressView): Bitmap {
         val bmp = Bitmap.createBitmap(w.coerceAtLeast(20), h.coerceAtLeast(6), Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -144,9 +165,5 @@ class ProgressField(
             p.color = 0xFFFFFFFF.toInt(); c.drawCircle(x(f), r, r - 2f, p)
         }
         return bmp
-    }
-
-    companion object {
-        const val TYPE_ID = "segment-progress"
     }
 }

@@ -40,6 +40,8 @@
         icon="@drawable/ic_kst_average" graphical="true" />
     <DataType typeId="segment-progress" displayName="@string/f_progress" description="@string/f_progress_d"
         icon="@drawable/ic_kst_segment" graphical="true" />
+    <DataType typeId="segment-panel" displayName="@string/f_segment_panel" description="@string/f_segment_panel_d"
+        icon="@drawable/ic_kst_segment" graphical="true" />
     <DataType typeId="profile" displayName="@string/f_profile" description="@string/f_profile_d"
         icon="@drawable/ic_kst_profile" graphical="true" />
 </ExtensionInfo>
