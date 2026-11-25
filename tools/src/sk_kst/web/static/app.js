@@ -510,10 +510,10 @@ function startEdit(seg, fit, src) {
 }
 
 // ---------- buscar tiempos ------------------------------------------------------------------
-const EXT = /\.(gpx|tcx|fit)$/i;
+const EXT = /\.(gpx|tcx|fit)(\.gz)?$/i;
 async function scanUpload(fileList) {
   const files = [...fileList].filter((f) => EXT.test(f.name));
-  if (!files.length) return toast("No hay ficheros GPX, TCX o FIT", true);
+  if (!files.length) return toast("No hay ficheros GPX, TCX o FIT (ni .gz)", true);
   const fd = new FormData(); files.forEach((f) => fd.append("files", f));
   await runScan(() => api("POST", "/api/history/scan-files", fd), files.length);
 }

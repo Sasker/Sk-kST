@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+import io
 from datetime import datetime, timezone
-from pathlib import Path
 
 import fitdecode
 
@@ -10,11 +10,11 @@ from ..model import Track, TrackPoint
 _SEMICIRCLE = 180.0 / 2**31
 
 
-def read_fit(path: Path) -> Track:
+def read_fit(data: bytes, source: str, default_name: str) -> Track:
     """Lee mensajes `record` de una actividad o curso FIT (los puntos sin posición se ignoran)."""
     points: list[TrackPoint] = []
     name = ""
-    with fitdecode.FitReader(str(path), check_crc=fitdecode.CrcCheck.WARN) as reader:
+    with fitdecode.FitReader(io.BytesIO(data), check_crc=fitdecode.CrcCheck.WARN) as reader:
         for frame in reader:
             if not isinstance(frame, fitdecode.FitDataMessage):
                 continue
@@ -40,7 +40,7 @@ def read_fit(path: Path) -> Track:
                     time=t if isinstance(t, datetime) else None,
                 )
             )
-    return Track(name=name or path.stem, source=str(path), points=points)
+    return Track(name=name or default_name, source=source, points=points)
 
 
 def _get(frame, field: str):

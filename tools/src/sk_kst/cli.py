@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .io import iter_activity_files, read_track
+from .io import base_name, iter_activity_files, read_track
 from .history import scan_files, seed_reference
 from .library import Library, media6, now_iso
 from .package import build_package
@@ -218,7 +218,7 @@ def cmd_fit(args, lib: Library) -> int:
     from .io.fitwrite import track_summary, write_fit
 
     _, track, desc = _load_for_sim(args, lib)
-    out = Path(args.out or Path(args.input.split(":", 1)[-1]).with_suffix(".sim.fit").name)
+    out = Path(args.out or base_name(args.input.split(":", 1)[-1]) + ".sim.fit")
     write_fit(track, out)
     print(f"FIT de {desc}: {track_summary(track)}")
     print(f"Guardado en {out.resolve()}")
@@ -278,7 +278,7 @@ def build_parser() -> argparse.ArgumentParser:
     u.add_argument("--no-browser", action="store_true", help="no abrir el navegador automáticamente")
     u.set_defaults(func=cmd_ui)
 
-    s = sub.add_parser("inspect", help="resumen de un GPX/FIT/TCX")
+    s = sub.add_parser("inspect", help="resumen de un GPX/FIT/TCX (también .gz)")
     s.add_argument("file")
     s.add_argument("--markers", type=float, metavar="KM", help="lista coordenadas cada KM km")
     s.set_defaults(func=cmd_inspect)
@@ -303,7 +303,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.set_defaults(func=cmd_segment_remove)
 
     h = sub.add_parser("history", help="histórico de actividades").add_subparsers(dest="hcmd", required=True)
-    sc = h.add_parser("scan", help="calcular PR desde actividades GPX/FIT/TCX")
+    sc = h.add_parser("scan", help="calcular PR y Media 6 desde actividades GPX/FIT/TCX (también .gz)")
     sc.add_argument("paths", nargs="+")
     sc.add_argument("--no-recursive", action="store_true")
     sc.add_argument("-v", "--verbose", action="store_true")
@@ -318,7 +318,7 @@ def build_parser() -> argparse.ArgumentParser:
     v.set_defaults(func=cmd_validate)
 
     def timing_args(sp):
-        sp.add_argument("input", help="GPX/FIT/TCX o escenario:<nombre> (perfect, shortcut, two_laps…)")
+        sp.add_argument("input", help="GPX/FIT/TCX (también .gz) o escenario:<nombre> (perfect, shortcut, two_laps…)")
         sp.add_argument("--speed", type=float, metavar="KMH",
                         help="cronometrar a esta velocidad (obligatorio en rutas sin tiempos; por defecto 25)")
         sp.add_argument("--flat", action="store_true", help="velocidad constante también en subidas y bajadas")

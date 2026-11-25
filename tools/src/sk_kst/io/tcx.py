@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
-from pathlib import Path
 
 from ..model import Track, TrackPoint
 
@@ -18,9 +17,12 @@ def _child(el: ET.Element, name: str) -> ET.Element | None:
     return None
 
 
-def read_tcx(path: Path) -> Track:
-    """Lee Trackpoints de actividades o cursos TCX, ignorando el namespace."""
-    root = ET.parse(path).getroot()
+def read_tcx(data: bytes, source: str, default_name: str) -> Track:
+    """Lee Trackpoints de actividades o cursos TCX, ignorando el namespace.
+
+    Los TCX de Strava suelen traer espacios antes de `<?xml ...?>`, lo que rompe el parser: se quitan.
+    """
+    root = ET.fromstring(data.lstrip(b"\xef\xbb\xbf").lstrip())
     points: list[TrackPoint] = []
     name = ""
     for el in root.iter():
@@ -49,4 +51,4 @@ def read_tcx(path: Path) -> Track:
                 time=t,
             )
         )
-    return Track(name=name or path.stem, source=str(path), points=points)
+    return Track(name=name or default_name, source=source, points=points)

@@ -62,6 +62,26 @@ def test_upload_and_preview(client):
     assert r.json()["warnings"] == []
 
 
+def test_upload_and_scan_gzipped(client):
+    import gzip
+
+    from sk_kst.io.fitwrite import write_fit
+
+    c, lib = client
+    t = upload(c, "ruta.gpx.gz", gzip.compress(gpx_bytes(make_track(ROUTE, 8.0, ele=grade_6pct), with_time=False)))
+    assert abs(t["length_m"] - 4500) < 5
+    c.post("/api/segments", json={"track_id": t["track_id"], "start_m": 500, "end_m": 2500, "name": "Esquina"})
+
+    import tempfile
+    from pathlib import Path
+
+    with tempfile.TemporaryDirectory() as tmp:
+        fit = write_fit(make_track(ROUTE, 10.0, start_time=day(3)), Path(tmp) / "a.fit")
+        data = gzip.compress(fit.read_bytes())
+    r = c.post("/api/history/scan-files", files=[("files", ("987654321.fit.gz", data))]).json()
+    assert r["completed"] == 1 and r["efforts"][0]["file"] == "987654321.fit.gz"
+
+
 def test_reject_bad_upload(client):
     c, _ = client
     assert c.post("/api/tracks", files={"file": ("x.kml", b"<kml/>")}).status_code == 400

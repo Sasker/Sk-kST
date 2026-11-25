@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 from .. import __version__
 from ..history import scan_files, seed_reference
-from ..io import SUPPORTED, iter_activity_files, read_track
+from ..io import SUPPORTED, is_supported, iter_activity_files, read_track
 from ..library import Library, media6, now_iso
 from ..matcher import iso
 from ..model import Track
@@ -110,8 +110,8 @@ def create_app(library: Library) -> FastAPI:
     @app.post("/api/tracks")
     async def upload_track(file: UploadFile = File(...)):
         name = Path(file.filename or "ruta").name
-        if Path(name).suffix.lower() not in SUPPORTED:
-            raise HTTPException(400, f"Formato no soportado: {name}")
+        if not is_supported(name):
+            raise HTTPException(400, f"Formato no soportado: {name} (se admite {', '.join(SUPPORTED)})")
         data = await file.read()
         track_id = hashlib.sha1(data).hexdigest()[:12]
         sources_dir.mkdir(parents=True, exist_ok=True)
@@ -283,7 +283,7 @@ def create_app(library: Library) -> FastAPI:
             paths = []
             for i, f in enumerate(files):
                 name = Path(f.filename or f"f{i}").name
-                if Path(name).suffix.lower() not in SUPPORTED:
+                if not is_supported(name):
                     continue
                 d = tmp / f"{i:05d}"  # una subcarpeta por fichero: evita colisiones de nombres
                 d.mkdir()

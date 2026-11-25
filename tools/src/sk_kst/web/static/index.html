@@ -19,8 +19,9 @@
     <section>
       <h2><span class="num">1</span> Ruta</h2>
       <label id="drop" class="drop">
-        <input id="trackFile" type="file" accept=".gpx,.tcx,.fit" hidden>
+        <input id="trackFile" type="file" accept=".gpx,.tcx,.fit,.gz" hidden>
         <strong>Abrir GPX, TCX o FIT</strong>
+        <span class="muted small">también comprimidos (.gz)</span>
         <span class="muted">o arrástralo aquí</span>
       </label>
       <div id="trackInfo" class="muted small"></div>
@@ -66,7 +67,7 @@
         Las rutas planificadas sin tiempos se ignoran.</p>
       <div class="buttons">
         <label class="button">Elegir carpeta<input id="scanDir" type="file" webkitdirectory multiple hidden></label>
-        <label class="button">Elegir ficheros<input id="scanFiles" type="file" multiple accept=".gpx,.tcx,.fit" hidden></label>
+        <label class="button">Elegir ficheros<input id="scanFiles" type="file" multiple accept=".gpx,.tcx,.fit,.gz" hidden></label>
       </div>
       <div class="row path">
         <input id="scanPath" type="text" placeholder="o ruta de carpeta: D:\Actividades">

@@ -1,16 +1,16 @@
 from __future__ import annotations
 
 from datetime import timezone
-from pathlib import Path
 
 import gpxpy
 
 from ..model import Track, TrackPoint
 
 
-def read_gpx(path: Path) -> Track:
-    with open(path, encoding="utf-8") as fh:
-        doc = gpxpy.parse(fh)
+def read_gpx(data: bytes, source: str, default_name: str) -> Track:
+    # Algunos exportadores dejan espacios o BOM antes de la cabecera XML.
+    text = data.decode("utf-8-sig", errors="replace").lstrip()
+    doc = gpxpy.parse(text)
 
     points: list[TrackPoint] = []
     name = doc.name or ""
@@ -24,7 +24,7 @@ def read_gpx(path: Path) -> Track:
             name = name or (rte.name or "")
             for p in rte.points:
                 points.append(_pt(p))
-    return Track(name=name or path.stem, source=str(path), points=points)
+    return Track(name=name or default_name, source=source, points=points)
 
 
 def _pt(p) -> TrackPoint:

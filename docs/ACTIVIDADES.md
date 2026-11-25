@@ -52,7 +52,8 @@ Opciones: `--all-types` (todas las actividades) y `--dry-run` (enseñar qué har
 
 En el editor visual: un botón **Importar archivo de Strava** en la sección 4.
 
-> Requiere que `read_track` admita ficheros `.gz`. Es un cambio pequeño.
+> Los ficheros `.gz` ya se leen directamente (desde el 2026-11-25), igual que los TCX de Strava con
+> espacios antes de la cabecera XML.
 
 ## 2. Mantenerla al día: dos fuentes
 

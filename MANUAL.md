@@ -76,7 +76,7 @@ Se abre el navegador en `http://127.0.0.1:8765`. Para cerrarlo, pulsa **Ctrl+C**
 
 | Sección | Para qué |
 |---|---|
-| **1 · Ruta** | Abrir o arrastrar un GPX, TCX o FIT. Se dibuja en el mapa con su perfil debajo |
+| **1 · Ruta** | Abrir o arrastrar un GPX, TCX o FIT, también comprimidos (`.gpx.gz`, `.tcx.gz`, `.fit.gz`, como los del archivo de Strava). Se dibuja en el mapa con su perfil debajo |
 | **2 · Segmento** | Clic en la ruta para marcar el inicio y luego el final, o arrastrar sobre el perfil. Los marcadores se pueden mover. Ponle nombre y pulsa **Guardar** |
 | **3 · Mis segmentos** | Lista con el PR y la **Media 6** de cada uno. Clic para editar, **Ver** para centrar el mapa, **Borrar** para eliminar |
 | **4 · Buscar mis tiempos** | Elegir una carpeta o varios ficheros de actividades grabadas. Calcula los tiempos, guarda el mejor como PR y añade las pasadas a la Media 6 |
@@ -95,7 +95,8 @@ Detalles que conviene recordar:
 
 ### 3.2 Línea de comandos
 
-Hace lo mismo que el editor visual, sin interfaz:
+Hace lo mismo que el editor visual, sin interfaz. Todos los comandos que leen rutas o actividades
+aceptan GPX, TCX y FIT, también comprimidos con gzip (`.gpx.gz`, `.tcx.gz`, `.fit.gz`):
 
 | Comando | Qué hace |
 |---|---|
