@@ -24,6 +24,22 @@
         icon="@drawable/ic_kst_average" graphical="true" />
     <DataType typeId="delta-average" displayName="@string/f_delta_average" description="@string/f_delta_average_d"
         icon="@drawable/ic_kst_delta" graphical="true" />
+    <!-- Campos compuestos (MultiId): varias casillas en un hueco, cada una con su color.
+         La disposición se adapta a la forma del hueco; los configurables se eligen en la app. -->
+    <DataType typeId="pr-average" displayName="@string/f_pr_average" description="@string/f_pr_average_d"
+        icon="@drawable/ic_kst_pr" graphical="true" />
+    <DataType typeId="deltas" displayName="@string/f_deltas" description="@string/f_deltas_d"
+        icon="@drawable/ic_kst_delta" graphical="true" />
+    <DataType typeId="triple" displayName="@string/f_triple" description="@string/f_triple_d"
+        icon="@drawable/ic_kst_time" graphical="true" />
+    <DataType typeId="hud" displayName="@string/f_hud" description="@string/f_hud_d"
+        icon="@drawable/ic_kst_delta" graphical="true" />
+    <DataType typeId="hud-refs" displayName="@string/f_hud_refs" description="@string/f_hud_refs_d"
+        icon="@drawable/ic_kst_pr" graphical="true" />
+    <DataType typeId="panel" displayName="@string/f_panel" description="@string/f_panel_d"
+        icon="@drawable/ic_kst_average" graphical="true" />
+    <DataType typeId="segment-progress" displayName="@string/f_progress" description="@string/f_progress_d"
+        icon="@drawable/ic_kst_segment" graphical="true" />
     <DataType typeId="profile" displayName="@string/f_profile" description="@string/f_profile_d"
         icon="@drawable/ic_kst_profile" graphical="true" />
 </ExtensionInfo>

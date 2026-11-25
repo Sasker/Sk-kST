@@ -61,4 +61,11 @@ object Previews {
     val SEGMENT_SEQUENCE: List<Display> = SEQUENCE + listOf(active(150.0, 1200.0, 0.0, 0.0, off = true), aborted)
 
     const val STEP_MS = 2000L
+
+    /** Ejemplo que toca ahora según el reloj: todos los campos del editor muestran el mismo a la vez. */
+    fun current(samples: List<Display>, nowMs: Long = System.currentTimeMillis()): Display =
+        samples[((nowMs / STEP_MS) % samples.size).toInt()]
+
+    /** Milisegundos hasta el siguiente cambio de ejemplo (alineado con el reloj). */
+    fun untilNextStepMs(nowMs: Long = System.currentTimeMillis()): Long = STEP_MS - nowMs % STEP_MS + 20
 }

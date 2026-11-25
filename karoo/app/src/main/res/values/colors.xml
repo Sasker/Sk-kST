@@ -13,6 +13,7 @@
     <!-- Campos sin color: siguen el tema del Karoo (este fichero = día; values-night = noche). -->
     <color name="kst_field_text">#FF000000</color>
     <color name="kst_field_label">#FF4A4A4A</color>
+    <color name="kst_cell_line">#33000000</color>
     <!-- Compatibilidad con el campo de prueba antiguo. -->
     <color name="kst_text">#FFFFFFFF</color>
     <color name="kst_label">#FFDDDDDD</color>

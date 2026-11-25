@@ -2,4 +2,5 @@
 <resources>
     <color name="kst_field_text">#FFFFFFFF</color>
     <color name="kst_field_label">#FFDADADA</color>
+    <color name="kst_cell_line">#55FFFFFF</color>
 </resources>

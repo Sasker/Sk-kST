@@ -59,12 +59,10 @@ class ProfileField(
 
         if (config.preview) {
             scope.launch {
-                var i = 0
-                val samples = Previews.SEQUENCE
                 while (true) {
-                    val d = samples[i++ % samples.size]
+                    val d = Previews.current(Previews.SEGMENT_SEQUENCE)
                     emitter.safeUpdate(render(context, painter.draw(painter.key(Profiles.of(d), d))))
-                    delay(Previews.STEP_MS)
+                    delay(Previews.untilNextStepMs())
                 }
             }
             return
@@ -102,13 +100,13 @@ data class ProfileKey(val segmentId: String?, val youPx: Int?, val ghostPx: Int?
 
 class ProfilePainter(private val w: Int, private val h: Int, density: Float) {
     private val pad = 4f * density
-    private val headerH = 18f * density
+    private val headerH = 15f * density
     private val ball = 6f * density
     private var cacheId: String? = null
     private var cache: Bitmap? = null
 
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFFFFFFF.toInt(); textSize = 13f * density; typeface = Typeface.DEFAULT_BOLD
+        color = 0xFFFFFFFF.toInt(); textSize = 11f * density; typeface = Typeface.DEFAULT_BOLD
     }
     private val textStroke = Paint(textPaint).apply {
         color = 0xFF000000.toInt(); style = Paint.Style.STROKE; strokeWidth = 3f * density
@@ -194,7 +192,9 @@ class ProfilePainter(private val w: Int, private val h: Int, density: Float) {
         return bmp
     }
 
-    private fun drawBall(c: Canvas, cx: Float, cy: Float, fill: Int, stroke: Int) {
+    private fun drawBall(c: Canvas, rawX: Float, cy: Float, fill: Int, stroke: Int) {
+        val r = ball + 1.5f
+        val cx = rawX.coerceIn(r, w - r) // al principio y al final del segmento no se corta
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         p.color = stroke; c.drawCircle(cx, cy, ball + 1.5f, p)
         p.color = fill; c.drawCircle(cx, cy, ball, p)

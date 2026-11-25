@@ -229,7 +229,10 @@ Recoge las pasadas que ha registrado el Karoo (completadas y anuladas), las aña
 ### Campos en las páginas de datos
 
 En el Karoo: **Perfiles → (tu perfil) → Páginas → editar una página → añadir campo → Sk-kST**.
-Hay 9 campos: Segmento, Tiempo, PR, Δ PR, Proyección, Restante, Media 6, Δ Media 6 y Perfil.
+Hay 9 campos simples (Segmento, Tiempo, PR, Δ PR, Proyección, Restante, Media 6, Δ Media 6 y Perfil)
+y campos compuestos que reúnen varios datos en un hueco, cada casilla con su color: **PR | AVG**,
+**Δ PR | Δ AVG**, **Triple**, **HUD**, **HUD referencias**, **Panel** y **Segmento + progreso**. Cada uno tiene
+una disposición para fila completa y otra para media fila (docs/CAMPOS.md), y en la app Sk-kST eliges qué dato va en cada casilla.
 Qué muestra cada uno: [docs/CAMPOS.md](docs/CAMPOS.md). En el editor de páginas muestran ejemplos que
 van cambiando.
 

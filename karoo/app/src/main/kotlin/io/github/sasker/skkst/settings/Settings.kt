@@ -3,6 +3,8 @@ package io.github.sasker.skkst.settings
 import android.content.Context
 import android.content.SharedPreferences
 import io.github.sasker.skkst.core.display.DisplaySettings
+import io.github.sasker.skkst.core.display.FieldId
+import io.github.sasker.skkst.core.display.MultiId
 import io.github.sasker.skkst.core.tracker.Reference
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,7 +20,12 @@ data class Settings(
     val beeps: Boolean = true,
     val alerts: Boolean = true,
     val mapPois: Boolean = true,
+    /** Composición de los campos compuestos configurables (typeId → datos de cada casilla). */
+    val slots: Map<String, List<FieldId>> = emptyMap(),
 ) {
+    fun slotsFor(id: MultiId): List<FieldId> =
+        if (id.configurable) slots[id.typeId]?.takeIf { it.size == id.slots } ?: id.defaults else id.defaults
+
     fun display(metric: Boolean) = DisplaySettings(
         colorThresholdS = colorThresholdS.toDouble(),
         reference = reference,
@@ -53,6 +60,7 @@ class SettingsStore private constructor(context: Context) {
 
     fun update(change: (Settings) -> Settings) {
         val s = change(current)
+        if (s == current) return
         prefs.edit()
             .putInt("refresh_s", s.refreshS)
             .putInt("threshold_s", s.colorThresholdS)
@@ -62,6 +70,11 @@ class SettingsStore private constructor(context: Context) {
             .putBoolean("beeps", s.beeps)
             .putBoolean("alerts", s.alerts)
             .putBoolean("map_pois", s.mapPois)
+            .apply {
+                for (m in MultiId.entries.filter { it.configurable }) {
+                    putString("slots_${m.typeId}", MultiId.format(s.slotsFor(m)))
+                }
+            }
             .apply()
         _flow.value = s
     }
@@ -77,6 +90,8 @@ class SettingsStore private constructor(context: Context) {
             beeps = prefs.getBoolean("beeps", d.beeps),
             alerts = prefs.getBoolean("alerts", d.alerts),
             mapPois = prefs.getBoolean("map_pois", d.mapPois),
+            slots = MultiId.entries.filter { it.configurable }
+                .associate { it.typeId to MultiId.parse(it, prefs.getString("slots_${it.typeId}", null)) },
         )
     } catch (e: ClassCastException) {
         Settings()

@@ -3,6 +3,8 @@ package io.github.sasker.skkst.extension
 import android.util.Log
 import io.github.sasker.skkst.BuildConfig
 import io.github.sasker.skkst.core.display.FieldId
+import io.github.sasker.skkst.core.display.MultiId
+import io.github.sasker.skkst.extension.fields.ProgressField
 import io.github.sasker.skkst.extension.fields.KstField
 import io.github.sasker.skkst.extension.fields.ProfileField
 import io.github.sasker.skkst.runtime.SegmentRuntime
@@ -31,7 +33,9 @@ class SkKstExtension : KarooExtension(EXTENSION_ID, BuildConfig.VERSION_NAME) {
     private val runtime by lazy { SegmentRuntime(applicationContext, karooSystem).also { RuntimeHolder.runtime = it } }
 
     override val types by lazy {
-        FieldId.entries.map { KstField(runtime, karooSystem, EXTENSION_ID, it) } +
+        FieldId.entries.map { KstField.single(runtime, karooSystem, EXTENSION_ID, it) } +
+            MultiId.entries.map { KstField.multi(runtime, karooSystem, EXTENSION_ID, it) } +
+            ProgressField(runtime, karooSystem, EXTENSION_ID) +
             ProfileField(runtime, karooSystem, EXTENSION_ID)
     }
 

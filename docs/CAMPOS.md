@@ -63,7 +63,7 @@ guardado en el historial (PR y Media 6).
 - **Referencia de proyección y fantasma**: ajuste **PR** (por defecto) o **Media 6**. Afecta a
   *kST Proyección* y a la bolita azul de *kST Perfil*. Los campos Δ PR y Δ Media 6 son siempre fijos.
 
-## Los 9 campos
+## Los campos simples
 
 ### 1. kST Segmento: nombre y estado
 | Momento | Muestra |
@@ -137,7 +137,7 @@ guardado en el historial (PR y Media 6).
 | Momento | Muestra |
 |---|---|
 | Lejos | `--` |
-| Aproximación y dentro | Media de las últimas pasadas y cuántas hay: `5:52 (6)`. Sin pasadas, `sin datos` |
+| Aproximación y dentro | Media de las últimas pasadas en grande (`5:52`) y debajo cuántas hay (`6 pasadas`). Sin pasadas, `sin datos` |
 | Resultado | Media actualizada con la pasada recién terminada |
 
 ### 9. kST Δ Media 6 ⭐ (con color)
@@ -146,6 +146,66 @@ guardado en el historial (PR y Media 6).
 | Lejos y aproximación | `--` |
 | Dentro | Tiempo actual menos tiempo medio **en el mismo punto**. Sin pasadas, `--` |
 | Resultado | Delta final (tiempo final menos la media anterior) |
+
+## Campos compuestos
+
+Varios datos en un mismo hueco, al estilo de KDoubleType, Barberfish y VinHKE. Cada casilla muestra
+un campo simple (con sus mismos estados y textos) y lleva **su propio color**: puedes ir en verde
+frente a tu media y en rojo frente al PR a la vez.
+
+**Disposición fija por campo** (acordada para la bici): una para hueco ancho, que es una fila
+completa (relación ancho/alto ≥ 2,2), y otra para hueco estrecho (media fila).
+
+| Campo | Casillas | Composición por defecto | Fila completa | Media fila | ¿Configurable? |
+|---|---|---|---|---|---|
+| **kST PR \| AVG** | 2 | PR · AVG | lado a lado | apilado | No |
+| **kST Δ PR \| Δ AVG** | 2 | Δ PR · Δ AVG | lado a lado | apilado | No |
+| **kST Triple** | 3 | Tiempo · Restante · Proyección | 1×3 | apilado | Sí |
+| **kST HUD** | 4 | Tiempo · Restante · Δ PR · Δ AVG | 1×4 | 2×2 | Sí |
+| **kST HUD referencias** | 4 | PR · AVG · Δ PR · Δ AVG | 1×4 | 2×2 | Sí |
+| **kST Panel** | 6 | Tiempo · Restante · Proyección · PR · Δ PR · Δ AVG | 2×3 | 3×2 | Sí |
+
+**Celdas.**
+- **Etiquetas cortas**: RESTA, PROY., AVG (Media 6), Δ AVG. No hay línea secundaria (ni nº de
+  pasadas ni "antes 7:00"): todo el sitio es para el número.
+- **Celdas altas**: como los campos nativos, etiqueta arriba a la izquierda y número abajo a la
+  derecha, compartiendo alto.
+- **Celdas anchas y bajas**: etiqueta a la izquierda del número.
+- **Tamaño de letra**: cada casilla usa la más grande que le cabe, así un valor largo ("2,05 km")
+  no encoge a los demás.
+- **Color**: las casillas con color (deltas) pueden verse algo más pequeñas, porque el color ya
+  transmite lo esencial.
+
+**Configuración**: en la app Sk-kST del Karoo, sección *Campos compuestos*, eliges el dato de cada
+casilla entre Tiempo, Restante, Proyección, PR, Media 6, Δ PR y Δ Media 6. El nombre del segmento no
+se ofrece porque no cabe en una celda. Los cambios se aplican al momento, sin reiniciar.
+
+### kST Segmento + progreso (fila completa)
+
+Sustituye a Segmento + Restante en una sola fila.
+
+| Momento | Muestra |
+|---|---|
+| Lejos | `PRÓXIMO · 3,4 km` y el nombre del próximo segmento |
+| Aproximación | `EN 450 M`, el nombre, longitud y desnivel, y la barra vacía |
+| Dentro | `SEGMENTO · 70 %`, el nombre, `quedan 950 m · +45 m` y la barra recorrida con tu posición (blanca) y la del fantasma (azul) |
+| Fuera del trazado | Fondo rojo y `⚠ Vuelve al trazado` |
+| Resultado | El mismo texto que el campo Segmento (`✔ ¡NUEVO PR! 6:45`…) con su color |
+
+La barra solo se redibuja si se mueve al menos un 0,5 %.
+
+### Tamaño del texto
+
+El valor se dibuja con la **letra más grande que cabe** en el hueco real del campo, que el Karoo
+indica en píxeles. Se mide el texto antes de dibujarlo, así que nunca se corta ni se sale, sea cual
+sea la página (8 o 10 casillas, campos anchos o estrechos).
+
+- **Valores**: como máximo, el tamaño de un número nativo de ese hueco. El nombre del segmento, un
+  70 % de ese tamaño.
+- **Cabeceras** (icono + etiqueta): pequeñas, 11 sp. En ruta importan poco.
+- **Línea secundaria** ("6 pasadas", "antes 7:00", distancia y desnivel del segmento): solo aparece si
+  deja sitio para un valor legible.
+- **Campos compuestos**: cada casilla con la letra más grande que le cabe (ver arriba).
 
 ## Avisos
 

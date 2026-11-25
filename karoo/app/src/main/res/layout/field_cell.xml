@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Celda "en bloque" (huecos altos), como los campos nativos: etiqueta arriba a la izquierda y
+     número abajo a la derecha, compartiendo alto. FieldRenderer calcula el tamaño para que el número
+     no pise la etiqueta. Solo vistas permitidas en RemoteViews (FrameLayout, TextView). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cell_root"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_weight="1"
+    android:background="@drawable/kst_cell_border"
+    android:paddingStart="4dp"
+    android:paddingTop="3dp"
+    android:paddingEnd="4dp"
+    android:paddingBottom="1dp">
+
+    <TextView
+        android:id="@+id/cell_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="@color/kst_field_label"
+        android:textSize="11sp" />
+
+    <TextView
+        android:id="@+id/cell_value"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="end"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="@color/kst_field_text"
+        android:textSize="24sp" />
+
+    <TextView
+        android:id="@+id/cell_sub"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="@color/kst_field_label"
+        android:textSize="10sp"
+        android:visibility="gone" />
+</FrameLayout>

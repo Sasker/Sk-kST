@@ -10,16 +10,22 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /** Campos numéricos/de texto (el perfil es gráfico y va aparte). typeId = el de extension_info.xml. */
-enum class FieldId(val typeId: String, val label: String) {
-    SEGMENT("segment", "SEGMENTO"),
-    TIME("time", "TIEMPO"),
-    PR("pr", "PR"),
-    DELTA_PR("delta-pr", "Δ PR"),
-    PROJECTION("projection", "PROYECCIÓN"),
-    REMAINING("remaining", "RESTANTE"),
-    AVERAGE("average", "MEDIA 6"),
-    DELTA_AVERAGE("delta-average", "Δ MEDIA 6"),
+enum class FieldId(val typeId: String, val label: String, /** Etiqueta en las casillas de los compuestos. */ val short: String) {
+    SEGMENT("segment", "SEGMENTO", "SEGMENTO"),
+    TIME("time", "TIEMPO", "TIEMPO"),
+    PR("pr", "PR", "PR"),
+    DELTA_PR("delta-pr", "Δ PR", "Δ PR"),
+    PROJECTION("projection", "PROYECCIÓN", "PROY."),
+    REMAINING("remaining", "RESTANTE", "RESTA"),
+    AVERAGE("average", "MEDIA 6", "AVG"),
+    DELTA_AVERAGE("delta-average", "Δ MEDIA 6", "Δ AVG"),
 }
+
+/**
+ * Versión para una casilla de campo compuesto: etiqueta corta (respetando las especiales, como
+ * "AL INICIO") y sin línea secundaria ("6 pasadas", "antes 7:00"): todo el sitio para el número.
+ */
+fun FieldView.forCell(id: FieldId) = copy(label = if (label == id.label) id.short else label, sub = null)
 
 /** Color de fondo del campo. */
 enum class Tone { NONE, BETTER, NEUTRAL, WORSE, HIGHLIGHT }
@@ -59,9 +65,9 @@ object Fields {
             else -> view(id, NONE)
         }
         FieldId.AVERAGE -> when (d) {
-            is Display.Approach -> view(id, average(d.refs.averageS, d.refs.averageCount))
-            is Display.Active -> view(id, average(d.live.averageS, d.live.averageCount))
-            is Display.Result -> view(id, average(d.averageNowS, d.averageCountNow))
+            is Display.Approach -> average(d.refs.averageS, d.refs.averageCount)
+            is Display.Active -> average(d.live.averageS, d.live.averageCount)
+            is Display.Result -> average(d.averageNowS, d.averageCountNow)
             else -> view(id, NONE)
         }
         FieldId.DELTA_AVERAGE -> when (d) {
@@ -137,8 +143,10 @@ object Fields {
     private fun delta(id: FieldId, deltaS: Double?, s: DisplaySettings) =
         if (deltaS == null) view(id, NONE) else FieldView(id.label, TimeFormat.delta(deltaS), tone = tone(deltaS, s.colorThresholdS))
 
+    /** Media 6: el tiempo grande y el nº de pasadas en la línea secundaria. */
     private fun average(avgS: Double?, count: Int) =
-        if (avgS == null || count == 0) "sin datos" else "${TimeFormat.elapsed(avgS)} ($count)"
+        if (avgS == null || count == 0) FieldView(FieldId.AVERAGE.label, "sin datos")
+        else FieldView(FieldId.AVERAGE.label, TimeFormat.elapsed(avgS), if (count == 1) "1 pasada" else "$count pasadas")
 
     private fun summary(seg: Segment, metric: Boolean): String {
         val gain = if (metric) "+${seg.elevGainM.roundToInt()} m" else "+${(seg.elevGainM * 3.28084).roundToInt()} ft"

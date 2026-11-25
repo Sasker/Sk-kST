@@ -5,7 +5,9 @@ import io.github.sasker.skkst.core.display.DisplayModel
 import io.github.sasker.skkst.core.display.DisplaySettings
 import io.github.sasker.skkst.core.display.FieldId
 import io.github.sasker.skkst.core.display.Fields
+import io.github.sasker.skkst.core.display.MultiId
 import io.github.sasker.skkst.core.display.Previews
+import io.github.sasker.skkst.core.display.Progress
 import io.github.sasker.skkst.core.display.Profiles
 import io.github.sasker.skkst.core.display.Tone
 import io.github.sasker.skkst.core.model.Segment
@@ -51,10 +53,45 @@ class DisplayTest {
     }
 
     @Test
+    fun multiFieldsReuseSingleFields() {
+        val d = Previews.SEQUENCE[1] // por delante: −12 s del PR, −31 s de la media
+        val (l, r) = MultiId.DELTAS.defaults.map { Fields.render(it, d, s) }
+        assertEquals("-0:12" to Tone.BETTER, l.value to l.tone)
+        assertEquals("-0:31" to Tone.BETTER, r.value to r.tone)
+        assertEquals(listOf(FieldId.TIME, FieldId.REMAINING, FieldId.PROJECTION), MultiId.TRIPLE.defaults)
+        assertEquals(6, MultiId.PANEL.slots)
+    }
+
+    @Test
+    fun multiConfigParsing() {
+        assertEquals(MultiId.HUD.defaults, MultiId.parse(MultiId.HUD, null))
+        assertEquals(MultiId.HUD.defaults, MultiId.parse(MultiId.HUD, "time,basura"))
+        assertEquals(MultiId.HUD.defaults, MultiId.parse(MultiId.HUD, "segment,time,pr,average")) // segmento no vale
+        val custom = listOf(FieldId.PR, FieldId.TIME, FieldId.AVERAGE)
+        assertEquals(custom, MultiId.parse(MultiId.TRIPLE, MultiId.format(custom)))
+    }
+
+    @Test
+    fun progressStates() {
+        val approach = Progress.render(Previews.SEQUENCE[0], s)
+        assertEquals("EN 450 M", approach.header)
+        assertEquals(0.0, approach.fraction)
+        val active = Progress.render(Previews.SEQUENCE[1], s) // 1150 de 3200 m
+        assertEquals("SEGMENTO · 36 %", active.header)
+        assertEquals(1150.0 / 3200, active.fraction!!, 1e-9)
+        assertTrue(active.right!!.startsWith("quedan 2,05 km"))
+        val result = Progress.render(Previews.SEQUENCE.last(), s)
+        assertEquals("✔ ¡NUEVO PR! 6:45", result.name)
+        assertEquals(Tone.HIGHLIGHT, result.tone)
+        assertEquals("Sin segmentos cerca", Progress.render(Display.Far(null, null), s).name)
+    }
+
+    @Test
     fun approachShowsTargets() {
         val d = Previews.SEQUENCE[0]
         assertEquals("7:00", Fields.render(FieldId.PR, d, s).value)
-        assertEquals("7:25 (6)", Fields.render(FieldId.AVERAGE, d, s).value)
+        assertEquals("7:25", Fields.render(FieldId.AVERAGE, d, s).value)
+        assertEquals("6 pasadas", Fields.render(FieldId.AVERAGE, d, s).sub)
         assertEquals("AL INICIO", Fields.render(FieldId.REMAINING, d, s).label)
         assertEquals("--", Fields.render(FieldId.TIME, d, s).value)
     }

@@ -112,6 +112,7 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
             val pkg = PackageDir(File(ext, "package"))
             return RuntimeStatus(
                 packageSegments = pkg.index?.segmentCount ?: 0,
+                packageRecords = pkg.records().all.size,
                 packageGeneratedAt = pkg.index?.generatedAt,
                 records = FileRecordStore(File(context.filesDir, "records.json")).all.size,
                 pendingEfforts = File(ext, "efforts").listFiles { f -> f.extension == "json" }?.size ?: 0,
@@ -253,6 +254,7 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
 
 data class RuntimeStatus(
     val packageSegments: Int,
+    val packageRecords: Int,
     val packageGeneratedAt: String?,
     val records: Int,
     val pendingEfforts: Int,
