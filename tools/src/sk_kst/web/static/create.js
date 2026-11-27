@@ -1,46 +1,8 @@
 "use strict";
-
-// ---------- utilidades ----------------------------------------------------------------------
-const $ = (id) => document.getElementById(id);
-const R = 6371008.8, DEG = Math.PI / 180;
-
-function haversine(a, b) {
-  const p1 = a[0] * DEG, p2 = b[0] * DEG, dp = p2 - p1, dl = (b[1] - a[1]) * DEG;
-  const h = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
-  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
-}
-function fmtTime(s) {
-  s = Math.round(s);
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-  return h ? `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}` : `${m}:${String(sec).padStart(2, "0")}`;
-}
-const fmtKm = (m) => (m / 1000).toFixed(2).replace(".", ",") + " km";
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-// Bandas "Turbo" de pendiente (las mismas que usará el campo de perfil en el Karoo).
-const GRADE_BANDS = [[15, "#8E1201"], [12, "#BC2900"], [9, "#DD4700"], [6, "#FE932C"], [3, "#F1D749"],
-  [0, "#B0F94D"], [-3, "#30F0A9"], [-6, "#2BC7F0"], [-9, "#5783E9"], [-Infinity, "#401C4C"]];
-const gradeColor = (g) => GRADE_BANDS.find(([min]) => g >= min)[1];
+// Pestaña 1: abrir una ruta y crear o editar segmentos sobre ella.
 
 const ABORT = { off_course: "se salió del trazado", missed_checkpoint: "checkpoint saltado",
   ride_stopped: "actividad terminada a mitad", timeout: "tiempo máximo superado" };
-
-let toastTimer;
-function toast(msg, error = false) {
-  const t = $("toast");
-  t.textContent = msg; t.className = error ? "error" : ""; t.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), error ? 6000 : 3000);
-}
-
-async function api(method, url, body) {
-  const opts = { method };
-  if (body instanceof FormData) opts.body = body;
-  else if (body !== undefined) { opts.body = JSON.stringify(body); opts.headers = { "Content-Type": "application/json" }; }
-  const r = await fetch(url, opts);
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : `Error ${r.status}`);
-  return data;
-}
 
 // ---------- estado --------------------------------------------------------------------------
 const S = {
@@ -54,23 +16,12 @@ const S = {
 };
 
 // ---------- mapa ----------------------------------------------------------------------------
-const map = L.map("map", { zoomControl: true }).setView([40.4, -3.7], 6);
-const base = {
-  "OpenStreetMap": L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    { maxZoom: 19, attribution: "&copy; OpenStreetMap" }),
-  "OpenTopoMap": L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
-    { maxZoom: 17, attribution: "&copy; OpenStreetMap, SRTM | &copy; OpenTopoMap (CC-BY-SA)" }),
-  "CyclOSM": L.tileLayer("https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png",
-    { maxZoom: 20, attribution: "&copy; OpenStreetMap | CyclOSM" }),
-};
-base["OpenStreetMap"].addTo(map);
+const map = makeMap("map");
 const savedLayers = L.layerGroup().addTo(map);
-L.control.layers(base, { "Mis segmentos": savedLayers }).addTo(map);
-L.control.scale({ imperial: false }).addTo(map);
+map._layersControl.addOverlay(savedLayers, "Mis segmentos");
 
 const trackLayer = L.layerGroup().addTo(map);
 const selLayer = L.layerGroup().addTo(map);
-const pinIcon = (cls) => L.divIcon({ className: "", html: `<div class="pin ${cls}"></div>`, iconSize: [16, 16], iconAnchor: [8, 8] });
 let startMarker = null, endMarker = null;
 const hoverMarker = L.circleMarker([0, 0], { radius: 6, color: "#fff", weight: 2, fillColor: "#e8542f", fillOpacity: 1, interactive: false });
 
@@ -110,7 +61,7 @@ function drawTrack() {
   if (!S.track) return;
   const ll = S.track.points.map((p) => [p[0], p[1]]);
   L.polyline(ll, { color: "#fff", weight: 7, opacity: 0.8, interactive: false }).addTo(trackLayer);
-  const line = L.polyline(ll, { color: getComputedStyle(document.documentElement).getPropertyValue("--track").trim() || "#2f6fdb", weight: 4 }).addTo(trackLayer);
+  const line = L.polyline(ll, { color: cssVar("--track") || "#2f6fdb", weight: 4 }).addTo(trackLayer);
   line.on("click", (e) => { L.DomEvent.stop(e); onPickPoint(e.latlng); });
   line.on("mousemove", (e) => setHover(nearestAlong(e.latlng).m));
   line.on("mouseout", () => setHover(null));
@@ -170,7 +121,7 @@ function setRange(start, end) {
   if (start != null) {
     startMarker = startMarker || makeMarker("start");
     const p = pointAt(start); startMarker.setLatLng([p[0], p[1]]);
-  }
+  } else if (startMarker) { selLayer.removeLayer(startMarker); startMarker = null; }
   if (end != null) {
     endMarker = endMarker || makeMarker("end");
     const p = pointAt(end); endMarker.setLatLng([p[0], p[1]]);
@@ -228,24 +179,7 @@ function applyCheckpointPolicy(cp) {
 
 function drawPreview(seg) {
   previewLayer.clearLayers();
-  const poly = seg.polyline, cum = [0];
-  for (let i = 1; i < poly.length; i++) cum.push(cum[i - 1] + haversine(poly[i - 1], poly[i]));
-  const at = (s) => {
-    let i = 1; while (i < poly.length - 1 && cum[i] < s) i++;
-    const f = (s - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1);
-    return [poly[i - 1][0] + f * (poly[i][0] - poly[i - 1][0]), poly[i - 1][1] + f * (poly[i][1] - poly[i - 1][1])];
-  };
-  const { step_m, elev } = seg.profile, L0 = cum[cum.length - 1];
-  L.polyline(poly, { color: "#000", weight: 9, opacity: 0.35, interactive: false }).addTo(previewLayer);
-  for (let k = 0; k < elev.length - 1; k++) {
-    const s0 = k * step_m, s1 = Math.min((k + 1) * step_m, L0);
-    const a = Math.max(0, k - 1), b = Math.min(elev.length - 1, k + 2);   // suavizado ±1 paso
-    const g = ((elev[b] - elev[a]) / ((b - a) * step_m)) * 100;
-    const pts = [at(s0)];
-    for (let i = 1; i < poly.length - 1; i++) if (cum[i] > s0 && cum[i] < s1) pts.push(poly[i]);
-    pts.push(at(s1));
-    L.polyline(pts, { color: gradeColor(g), weight: 6, opacity: 1, interactive: false }).addTo(previewLayer);
-  }
+  drawGradeLine(previewLayer, seg.polyline, seg.profile);
   for (const c of seg.checkpoints) {
     L.circleMarker([c.lat, c.lon], { radius: 4, color: "#111", weight: 2, fillColor: "#fff", fillOpacity: 1 })
       .bindTooltip(`Checkpoint · ${fmtKm(c.dist_m)}`).addTo(previewLayer);
@@ -288,28 +222,69 @@ for (const id of ["startKm", "endKm"]) {
 }
 
 $("saveBtn").addEventListener("click", async () => {
-  $("saveBtn").disabled = true;
+  const btn = $("saveBtn"), label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Guardando…";
+  saveStep(null, "Guardando el segmento…");
   try {
     const r = await api("POST", "/api/segments", segBody());
+    const name = r.segment.name;
     const noPass = (r.warnings || []).find((w) => w.startsWith("No se detectó"));
-    toast(r.seeded
-      ? `Guardado «${r.segment.name}» · pasada de referencia ${fmtTime(r.segment.record.time_s)}`
-      : noPass ? `Guardado «${r.segment.name}». ${noPass}` : `Guardado «${r.segment.name}»`, !!noPass);
-    await loadSegments();
-    startEdit(r.segment, false);
-  } catch (e) { toast(e.message, true); updateSaveBtn(); }
+    const other = (r.warnings || []).find((w) => w.startsWith("Hay otra búsqueda"));
+    await App.loadSegments();
+    startEdit(S.segments.find((x) => x.id === r.segment.id) || r.segment, false);
+    btn.disabled = true; btn.textContent = "Buscando pasadas…";
+    let added = 0, files = 0;
+    if (r.job) {
+      // 2.º paso: buscar sus pasadas en todas tus actividades guardadas (en segundo plano).
+      const st = await pollJob(r.job, (st) => saveStep(st.files ? st.done / st.files : null,
+        `Guardado. Buscando pasadas en tus actividades: <b>${st.done}</b> de <b>${st.files}</b>` +
+        `<br><span class="muted">${esc(st.current || "")}</span>`));
+      added = st.result.passes_added; files = st.files;
+      await App.loadSegments();
+      startEdit(S.segments.find((x) => x.id === r.segment.id) || r.segment, false);
+    }
+    const seg = S.segments.find((x) => x.id === r.segment.id) || r.segment;
+    const parts = [`<b>✔ «${esc(name)}» guardado</b>`];
+    if (r.seeded) parts.push(`pasada de referencia ${fmtTime(seg.record.time_s)}`);
+    if (r.job) parts.push(added ? `${added} ${added === 1 ? "pasada nueva" : "pasadas nuevas"} en ${files} actividades cercanas`
+      : `ninguna pasada más en tus actividades (${files} pasan cerca)`);
+    if (seg.record) parts.push(`PR ${fmtTime(seg.record.time_s)}${seg.average ? ` · AVG ${fmtTime(seg.average.time_s)}` : ""}`);
+    saveStep(1, parts.join(" · ") + (noPass ? `<br><span class="ab">${esc(noPass)}</span>` : "") +
+      (other ? `<br><span class="ab">${esc(other)}</span>` : "") +
+      `<br><a href="#segmentos/${seg.id}">Ver sus pasadas en Mis segmentos →</a>`);
+    toast(`«${name}» guardado`, !!noPass);
+  } catch (e) {
+    saveStep(0, `<span class="ab">${esc(e.message)}</span>`);
+    toast(e.message, true);
+  } finally { btn.textContent = S.editing ? "Guardar cambios" : label; updateSaveBtn(); }
 });
+
+// Progreso del guardado (frac null = sin porcentaje todavía).
+function saveStep(frac, html) {
+  $("saveProgress").hidden = false;
+  $("saveBar").classList.toggle("indeterminate", frac == null);
+  $("saveBar").style.width = frac == null ? "" : `${Math.round(frac * 100)}%`;
+  $("saveText").innerHTML = html;
+  $("saveProgress").scrollIntoView({ block: "nearest" }); // que se vea aunque la ventana sea baja
+}
 $("resetBtn").addEventListener("click", () => resetSelection());
+$("newSegBtn").addEventListener("click", () => {
+  resetSelection();
+  toast("Marca el inicio y el final del nuevo segmento en la ruta");
+});
 
 function resetSelection() {
+  $("saveProgress").hidden = true;
   S.editing = null; S.editOrig = null; S.preview = null;
   selLayer.clearLayers(); previewLayer.clearLayers(); startMarker = endMarker = null;
   $("segName").value = ""; $("force").checked = false; $("cpEvery").value = "auto";
   for (const opt of $("cpEvery").options) { opt.disabled = false; if (opt.value === "auto") opt.textContent = "Automático"; }
   $("cpHint").textContent = "Automático: 100 m si < 1,4 km · 200 m hasta 3 km · 300 m si > 3 km (también mínimo)";
   $("segTitle").textContent = "Nuevo segmento"; $("saveBtn").textContent = "Guardar segmento";
-  setRange(null, null);
+  $("newSegBtn").hidden = true;
+  if (S.track) setRange(null, null);
   renderSegList();
+  if (location.hash.startsWith("#crear/")) history.replaceState(null, "", "#crear");
 }
 
 // ---------- carga de rutas ------------------------------------------------------------------
@@ -328,19 +303,23 @@ function showTrack(t) {
   $("profileEmpty").hidden = true;
   drawTrack(); drawProfile();
 }
-$("trackFile").addEventListener("change", (e) => e.target.files[0] && uploadTrack(e.target.files[0]));
+$("trackFile").addEventListener("change", (e) => { if (e.target.files[0]) uploadTrack(e.target.files[0]); e.target.value = ""; });
 const drop = $("drop");
-for (const ev of ["dragover", "dragenter"]) document.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); });
+for (const ev of ["dragover", "dragenter"]) document.addEventListener(ev, (e) => { e.preventDefault(); if (App.current === "crear") drop.classList.add("over"); });
 for (const ev of ["dragleave", "drop"]) document.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); });
-document.addEventListener("drop", (e) => { const f = e.dataTransfer.files[0]; if (f) uploadTrack(f); });
+document.addEventListener("drop", (e) => {
+  const f = e.dataTransfer.files[0];
+  if (f && App.current === "crear") uploadTrack(f);
+});
 
-// ---------- perfil de elevación -------------------------------------------------------------
+// ---------- perfil de elevación (interactivo) -------------------------------------------------
 const cv = $("profile"), ctx = cv.getContext("2d");
 const PAD = { l: 44, r: 12, t: 12, b: 22 };
 let prof = null; // escala actual
 
 function drawProfile() {
   const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
   cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
   if (!S.track) { prof = null; return; }
@@ -351,8 +330,7 @@ function drawProfile() {
   const x = (m) => PAD.l + (m / L0) * (W - PAD.l - PAD.r);
   const y = (e) => H - PAD.b - ((e - lo) / (hi - lo)) * (H - PAD.t - PAD.b);
   prof = { x, L0, W };
-  const css = getComputedStyle(document.documentElement);
-  const muted = css.getPropertyValue("--muted").trim(), border = css.getPropertyValue("--border").trim();
+  const muted = cssVar("--muted"), border = cssVar("--border");
 
   ctx.font = "11px system-ui"; ctx.fillStyle = muted; ctx.strokeStyle = border; ctx.lineWidth = 1;
   const stepE = niceStep((hi - lo) / 4);
@@ -360,7 +338,7 @@ function drawProfile() {
     ctx.beginPath(); ctx.moveTo(PAD.l, y(e)); ctx.lineTo(W - PAD.r, y(e)); ctx.stroke();
     ctx.fillText(`${Math.round(e)} m`, 4, y(e) + 4);
   }
-  const stepD = niceStep(L0 / 8);
+  const stepD = niceStep(L0 / Math.max(2, Math.floor((W - 56) / 60)));
   for (let d = 0; d <= L0; d += stepD) ctx.fillText(`${(d / 1000).toFixed(stepD < 1000 ? 1 : 0)} km`, x(d) - 10, H - 6);
 
   const step = Math.max(1, Math.floor(P.length / (W * 2)));
@@ -376,8 +354,7 @@ function drawProfile() {
     if (S.preview) {
       const { step_m, elev } = S.preview.profile, k = (S.end - S.start) / S.preview.length_m;
       for (let i = 0; i < elev.length - 1; i++) {
-        const a = Math.max(0, i - 1), b = Math.min(elev.length - 1, i + 2);
-        const g = ((elev[b] - elev[a]) / ((b - a) * step_m)) * 100;
+        const g = smoothGrade(elev, i, step_m);
         const m0 = S.start + i * step_m * k, m1 = S.start + Math.min((i + 1) * step_m, S.preview.length_m) * k;
         ctx.beginPath();
         ctx.moveTo(x(m0), y(lo)); ctx.lineTo(x(m0), y(ele(pointAt(m0)))); ctx.lineTo(x(m1), y(ele(pointAt(m1)))); ctx.lineTo(x(m1), y(lo));
@@ -399,10 +376,6 @@ function drawProfile() {
     ctx.strokeStyle = muted; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
     ctx.beginPath(); ctx.moveTo(x(S.hover), PAD.t); ctx.lineTo(x(S.hover), H - PAD.b); ctx.stroke(); ctx.setLineDash([]);
   }
-}
-function niceStep(raw) {
-  const p = 10 ** Math.floor(Math.log10(raw || 1)), n = raw / p;
-  return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * p;
 }
 const mAtX = (px) => Math.max(0, Math.min(prof.L0, ((px - PAD.l) / (prof.W - PAD.l - PAD.r)) * prof.L0));
 
@@ -434,17 +407,15 @@ window.addEventListener("mouseup", () => {
 });
 window.addEventListener("resize", drawProfile);
 
-// ---------- lista de segmentos ----------------------------------------------------------------
-async function loadSegments() {
-  S.segments = await api("GET", "/api/segments");
-  renderSegList();
-}
+// ---------- lista de segmentos (para editar) ---------------------------------------------------
+App.onSegments((segs) => { S.segments = segs; renderSegList(); });
+
 function renderSaved() {
   savedLayers.clearLayers();
   for (const s of S.segments) {
     if (S.editing && S.editing.id === s.id) continue; // el que se edita ya se ve coloreado
     L.polyline(s.polyline, { color: "#7b3fe4", weight: 4, opacity: 0.75 })
-      .bindTooltip(`${esc(s.name)} · ${fmtKm(s.length_m)}`, { sticky: true })
+      .bindTooltip(`${esc(s.name)} · ${fmtKm(s.length_m)} · clic para editar`, { sticky: true })
       .on("click", (e) => { L.DomEvent.stop(e); editSegment(s.id); })
       .addTo(savedLayers);
     L.circleMarker([s.start.lat, s.start.lon], { radius: 5, color: "#fff", weight: 2, fillColor: "#7b3fe4", fillOpacity: 1 })
@@ -460,11 +431,8 @@ function renderSegList() {
     <div class="item ${S.editing && S.editing.id === s.id ? "active" : ""}" data-id="${s.id}">
       <div class="top"><span class="name">${esc(s.name)}</span>
         <span class="pr">${s.record ? "PR " + fmtTime(s.record.time_s) : '<span class="muted">sin PR</span>'}</span></div>
-      <div class="meta"><span></span><span class="avg">${s.average
-        ? `Media 6: <b>${fmtTime(s.average.time_s)}</b> <span class="muted">(${s.average.count} ${s.average.count === 1 ? "pasada" : "pasadas"})</span>`
-        : '<span class="muted">Media 6: sin pasadas</span>'}</span></div>
       <div class="meta"><span>${fmtKm(s.length_m)} · +${Math.round(s.elev_gain_m)} m · ${s.stats.avg_grade.toFixed(1)} % · v${s.version}</span>
-        <span class="actions"><button class="icon" data-act="zoom" title="Ver en el mapa">Ver</button>
+        <span class="actions"><button class="icon" data-act="info" title="PR, Media 6 y todas las pasadas">Pasadas</button>
         <button class="icon" data-act="del" title="Eliminar">Borrar</button></span></div>
     </div>`).join("");
 }
@@ -472,15 +440,20 @@ $("segList").addEventListener("click", async (e) => {
   const item = e.target.closest(".item"); if (!item) return;
   const s = S.segments.find((x) => x.id === item.dataset.id);
   const act = e.target.dataset.act;
-  if (act === "zoom") return map.fitBounds([[s.bbox[0], s.bbox[1]], [s.bbox[2], s.bbox[3]]], { padding: [40, 40] });
-  if (act === "del") {
-    if (!confirm(`¿Eliminar «${s.name}» y su PR? No se puede deshacer.`)) return;
-    try { await api("DELETE", `/api/segments/${s.id}`); if (S.editing && S.editing.id === s.id) resetSelection(); await loadSegments(); toast("Segmento eliminado"); }
-    catch (err) { toast(err.message, true); }
-    return;
-  }
+  if (act === "info") return go(`segmentos/${s.id}`);
+  if (act === "del") return deleteSegment(s);
   editSegment(s.id);
 });
+
+async function deleteSegment(s) {
+  if (!confirm(`¿Eliminar «${s.name}», su PR y todas sus pasadas? No se puede deshacer.`)) return false;
+  try {
+    await api("DELETE", `/api/segments/${s.id}`);
+    if (S.editing && S.editing.id === s.id) resetSelection();
+    await App.loadSegments(); toast("Segmento eliminado");
+    return true;
+  } catch (err) { toast(err.message, true); return false; }
+}
 
 async function editSegment(id) {
   try {
@@ -499,65 +472,37 @@ function startEdit(seg, fit, src) {
   S.editing = seg;
   selLayer.clearLayers(); startMarker = endMarker = null;
   $("segTitle").textContent = `Editar «${seg.name}»`;
+  $("newSegBtn").hidden = false;
   $("saveBtn").textContent = "Guardar cambios";
   $("segName").value = seg.name;
   if (src) $("cpEvery").value = src.checkpoint_every_m == null ? "auto" : String(src.checkpoint_every_m);
   const start = src ? src.start_m : S.start, end = src ? src.end_m : S.end;
   S.editOrig = { track_id: S.track.track_id, start, end, cp: $("cpEvery").value };
   setRange(start, end);
-  if (fit) map.fitBounds([[seg.bbox[0], seg.bbox[1]], [seg.bbox[2], seg.bbox[3]]], { padding: [60, 60] });
+  if (fit) map.fitBounds(bboxBounds(seg.bbox), { padding: [60, 60] });
   renderSegList();
 }
 
-// ---------- buscar tiempos ------------------------------------------------------------------
-const EXT = /\.(gpx|tcx|fit)(\.gz)?$/i;
-async function scanUpload(fileList) {
-  const files = [...fileList].filter((f) => EXT.test(f.name));
-  if (!files.length) return toast("No hay ficheros GPX, TCX o FIT (ni .gz)", true);
-  const fd = new FormData(); files.forEach((f) => fd.append("files", f));
-  await runScan(() => api("POST", "/api/history/scan-files", fd), files.length);
-}
-async function runScan(fn, n) {
-  $("scanResult").innerHTML = `<span class="muted">Analizando ${n ?? ""} ficheros…</span>`;
-  try { renderScan(await fn()); await loadSegments(); }
-  catch (e) { $("scanResult").innerHTML = ""; toast(e.message, true); }
-}
-function renderScan(r) {
-  const rows = r.efforts.map((e) => `<tr>
-      <td>${e.started_at.slice(0, 10)}</td><td>${esc(e.segment)}<br><span class="muted">${esc(e.file)}</span></td>
-      <td class="t">${e.status === "completed" ? fmtTime(e.elapsed_s) + (e.new_record ? '<span class="prtag">PR</span>' : "")
-        : `<span class="ab">${ABORT[e.abort_reason] || e.abort_reason}</span>`}</td></tr>`).join("");
-  $("scanResult").innerHTML = `
-    <p><b>${r.files}</b> ficheros · <b>${r.completed}</b> tiempos · ${r.aborted} anulados
-      · ${r.added} ${r.added === 1 ? "pasada nueva" : "pasadas nuevas"} para Media 6
-      ${r.skipped_no_time.length ? `· ${r.skipped_no_time.length} sin tiempos` : ""}
-      ${r.errors.length ? `· <span class="ab">${r.errors.length} con error</span>` : ""}</p>
-    ${rows ? `<table><tr><th>Fecha</th><th>Segmento</th><th>Tiempo</th></tr>${rows}</table>`
-      : `<p class="muted">Ninguna actividad pasa por tus segmentos.</p>`}
-    ${r.errors.map((x) => `<div class="warn">${esc(x.file)}: ${esc(x.error)}</div>`).join("")}`;
-}
-$("scanDir").addEventListener("change", (e) => { scanUpload(e.target.files); e.target.value = ""; });
-$("scanFiles").addEventListener("change", (e) => { scanUpload(e.target.files); e.target.value = ""; });
-$("scanPathBtn").addEventListener("click", () => {
-  const path = $("scanPath").value.trim();
-  if (path) runScan(() => api("POST", "/api/history/scan-path", { path }));
-});
-
-// ---------- exportar ------------------------------------------------------------------------
-$("pkgBtn").addEventListener("click", async () => {
+// Una actividad guardada (desde la pestaña Ruta), abierta como ruta para marcar un segmento.
+async function openActivity(actId) {
+  $("trackInfo").textContent = "Abriendo la actividad…";
   try {
-    const r = await api("POST", "/api/package");
-    $("pkgResult").innerHTML = `${r.segment_count} segmentos en ${r.cells} celdas<br>${esc(r.path)}`;
-    toast("Paquete generado");
-  } catch (e) { toast(e.message, true); }
-});
+    showTrack(await api("POST", `/api/activities/${actId}/open`));
+    resetSelection(); // deja el hash en #crear
+    toast("Marca el inicio y el final del segmento en la ruta");
+  } catch (e) { $("trackInfo").textContent = ""; toast(e.message, true); }
+}
 
-// ---------- arranque ------------------------------------------------------------------------
-(async () => {
-  try {
-    const info = await api("GET", "/api/info");
-    $("libinfo").textContent = `v${info.version} · ${info.library}`;
-    await loadSegments();
-    if (S.segments.length) savedLayers.getLayers().length && map.fitBounds(L.featureGroup(savedLayers.getLayers()).getBounds(), { padding: [40, 40] });
-  } catch (e) { toast("No se pudo conectar con el servidor: " + e.message, true); }
-})();
+// ---------- pestaña ----------------------------------------------------------------------------
+let createFirstShow = true;
+App.tabs.crear = {
+  show(segId) {
+    map.invalidateSize(); drawProfile();
+    if (segId && segId.startsWith("act:")) openActivity(segId.slice(4));
+    else if (segId && !(S.editing && S.editing.id === segId)) editSegment(segId);
+    else if (!segId && createFirstShow && !S.track && savedLayers.getLayers().length) {
+      map.fitBounds(L.featureGroup(savedLayers.getLayers()).getBounds(), { padding: [40, 40] });
+    }
+    createFirstShow = false;
+  },
+};

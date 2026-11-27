@@ -50,9 +50,12 @@ def scan_files(lib: Library, files: list[Path], options: MatchOptions = MatchOpt
     return res
 
 
-def seed_reference(lib: Library, segment: dict, track: Track) -> ApplyResult:
+def seed_reference(lib: Library, segment: dict, track: Track, activity_id: str | None = None) -> ApplyResult:
     """Pasada de referencia: si la ruta con la que se crea el segmento es una actividad grabada,
     sus pasadas por el segmento son el PR inicial y el comienzo de Media 6."""
     if not track.has_time:
         return ApplyResult()
-    return lib.apply_efforts(find_efforts(track, segment), {segment["id"]: segment})
+    efforts = find_efforts(track, segment)
+    for e in efforts:
+        e.activity_id = activity_id
+    return lib.apply_efforts(efforts, {segment["id"]: segment})

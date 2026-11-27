@@ -1,0 +1,97 @@
+"use strict";
+// Pestaña 4: la ruta completa de una actividad, con su perfil y los segmentos por los que pasa.
+
+const RT = { id: null, data: null };
+const routeMap = makeMap("routeMap");
+const routeLayer = L.layerGroup().addTo(routeMap);
+const routeHover = L.circleMarker([0, 0], { radius: 6, color: "#fff", weight: 2, fillColor: "#e8542f", fillOpacity: 1, interactive: false });
+const SEG_COLORS = ["#e8542f", "#7b3fe4", "#1f8a3e", "#d4a017", "#c0392b", "#0f8fa8"];
+
+const routeChart = new ElevationChart($("routeProfile"), $("routeProfileTip"), (m) => {
+  if (m == null || !RT.data) return routeHover.remove();
+  routeHover.setLatLng(pointAtDist(RT.data.track.points, m)).addTo(routeMap);
+});
+
+async function openRoute(id) {
+  $("routeTabLink").hidden = false;
+  if (RT.id === id && RT.data) { routeMap.invalidateSize(); routeChart.draw(); return; }
+  $("routeSide").innerHTML = `<div class="empty muted">Cargando la ruta…</div>`;
+  let d;
+  try { d = await api("GET", `/api/activities/${id}`); }
+  catch (e) { $("routeSide").innerHTML = `<div class="empty"><span class="ab">${esc(e.message)}</span></div>`; return; }
+  RT.id = id; RT.data = d;
+  drawRoute(d); renderRouteSide(d);
+}
+
+function drawRoute(d) {
+  routeLayer.clearLayers(); routeHover.remove();
+  const P = d.track.points, ll = P.map((p) => [p[0], p[1]]);
+  L.polyline(ll, { color: "#fff", weight: 7, opacity: 0.8, interactive: false }).addTo(routeLayer);
+  const line = L.polyline(ll, { color: cssVar("--track") || "#2f6fdb", weight: 4 }).addTo(routeLayer);
+  line.on("mousemove", (e) => {
+    const m = nearestDist(P, e.latlng).m;
+    routeChart.setHover(m);
+    routeHover.setLatLng(pointAtDist(P, m)).addTo(routeMap);
+  });
+  line.on("mouseout", () => { routeChart.setHover(null); routeHover.remove(); });
+  d.efforts.forEach((e, i) => {
+    const pts = P.filter((p) => p[3] >= e.start_m && p[3] <= e.end_m).map((p) => [p[0], p[1]]);
+    pts.unshift(pointAtDist(P, e.start_m)); pts.push(pointAtDist(P, e.end_m));
+    L.polyline(pts, { color: SEG_COLORS[i % SEG_COLORS.length], weight: 7, opacity: 0.95 })
+      .bindTooltip(`${esc(e.name)} · ${fmtTime(e.time_s)}`, { sticky: true }).addTo(routeLayer);
+  });
+  L.marker(ll[0], { icon: pinIcon("start"), interactive: false }).addTo(routeLayer);
+  L.marker(ll[ll.length - 1], { icon: pinIcon("end"), interactive: false }).addTo(routeLayer);
+  routeMap.invalidateSize();
+  routeMap.fitBounds(line.getBounds(), { padding: [30, 30] });
+  routeChart.set(P.map((p) => [p[3], p[2]]), {
+    bands: d.efforts.map((e, i) => ({ a: e.start_m, b: e.end_m, color: SEG_COLORS[i % SEG_COLORS.length] + "cc" })),
+  });
+}
+
+function renderRouteSide(d) {
+  const a = d.activity, t = d.track;
+  const speed = a.elapsed_s ? (a.distance_m / a.elapsed_s) * 3.6 : 0;
+  const effs = d.efforts.map((e, i) => `
+    <div class="item" data-i="${i}">
+      <div class="top"><span class="name"><span class="dot" style="background:${SEG_COLORS[i % SEG_COLORS.length]}"></span>${esc(e.name)}</span>
+        <span class="pr">${fmtTime(e.time_s)}${e.is_pr ? '<span class="prtag">PR</span>' : ""}</span></div>
+      <div class="meta"><span>km ${(e.start_m / 1000).toFixed(1).replace(".", ",")} – ${(e.end_m / 1000).toFixed(1).replace(".", ",")}</span>
+        <span class="${e.delta_pr_s > 0 ? "ab" : "muted"}">${e.is_pr || e.delta_pr_s == null ? "" : fmtDelta(e.delta_pr_s) + " PR"}</span></div>
+    </div>`).join("");
+  $("routeSide").innerHTML = `
+    <section>
+      <h2 class="title">${esc(a.name)}</h2>
+      <p class="muted small">${fmtDateTime(a.started_at)} · ${esc(a.original_name)}</p>
+      <div class="buttons"><button class="primary" data-act="create" title="Abre esta salida en «Crear segmentos» para marcar un segmento en ella">✂ Crear un segmento en esta ruta</button></div>
+      <div class="stats">
+        ${[[fmtKm(a.distance_m), "distancia"], [fmtTime(a.elapsed_s), "duración"], [`+${Math.round(a.elev_gain_m)} m`, "desnivel"],
+           [`${speed.toFixed(1).replace(".", ",")} km/h`, "media"], [String(t.points.length), "puntos"], [String(d.efforts.length), "segmentos"]]
+          .map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join("")}
+      </div>
+    </section>
+    <section>
+      <h2>Segmentos en esta salida</h2>
+      ${effs ? `<p class="hint">Clic en uno para verlo en el mapa. Doble clic para abrir su ficha.</p><div class="list">${effs}</div>`
+        : `<p class="muted small">No pasa por ninguno de tus segmentos.</p>`}
+    </section>`;
+}
+$("routeSide").addEventListener("click", (e) => {
+  if (e.target.closest("[data-act=create]") && RT.id) return go(`crear/act:${RT.id}`);
+  const item = e.target.closest(".item"); if (!item || !RT.data) return;
+  const ef = RT.data.efforts[Number(item.dataset.i)], P = RT.data.track.points;
+  const pts = P.filter((p) => p[3] >= ef.start_m && p[3] <= ef.end_m).map((p) => [p[0], p[1]]);
+  if (pts.length) routeMap.fitBounds(L.latLngBounds(pts), { padding: [60, 60] });
+});
+$("routeSide").addEventListener("dblclick", (e) => {
+  const item = e.target.closest(".item"); if (!item || !RT.data) return;
+  go(`segmentos/${RT.data.efforts[Number(item.dataset.i)].segment_id}`);
+});
+
+App.tabs.ruta = {
+  show(id) {
+    routeMap.invalidateSize(); routeChart.draw();
+    if (id) openRoute(id);
+    else if (RT.id) history.replaceState(null, "", `#ruta/${RT.id}`);
+  },
+};

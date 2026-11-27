@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import hashlib
+import threading
+import time
+import uuid
 import io
 import shutil
 import tempfile
 import zipfile
 from collections import OrderedDict
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
@@ -16,16 +20,19 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .. import __version__
-from ..history import scan_files, seed_reference
+from .. import geo
+from ..activities import ActivityStore, ImportResult, near_start
+from ..history import seed_reference
 from ..io import SUPPORTED, is_supported, iter_activity_files, read_track
 from ..library import Library, media6, now_iso
-from ..matcher import iso
+from ..matcher import find_efforts, iso
 from ..model import Track
 from ..package import build_package
 from ..segments import SegmentError, SegmentOptions, build_segment, checkpoint_policy
 
 STATIC = Path(__file__).parent / "static"
 MAX_GRADE_WINDOW_M = 100.0
+CONTEXT_M = 250.0  # trozo de ruta antes y después del segmento, para ver el sentido
 
 
 class SegmentRequest(BaseModel):
@@ -45,6 +52,8 @@ class ScanPathRequest(BaseModel):
 def create_app(library: Library) -> FastAPI:
     app = FastAPI(title="Sk-kST", version=__version__)
     sources_dir = library.root / "sources"
+    store = ActivityStore(library)
+    import_lock = threading.Lock()  # una sola importación de actividades a la vez
     tracks: OrderedDict[str, Track] = OrderedDict()  # caché de rutas cargadas (id = hash)
 
     def remember(track_id: str, track: Track) -> None:
@@ -67,7 +76,7 @@ def create_app(library: Library) -> FastAPI:
         cum = t.distances()
         return {
             "track_id": track_id,
-            "name": t.name,
+            "name": t.name.removeprefix(f"{track_id}_"),  # sin la huella de la copia en sources/
             "filename": filename,
             "length_m": round(t.length_m, 1),
             "has_time": t.has_time,
@@ -198,13 +207,27 @@ def create_app(library: Library) -> FastAPI:
             # Si cambia la geometría, sube la versión: el PR anterior deja de ser comparable.
             seg["version"] = o_seg["version"] if same_geometry else o_seg["version"] + 1
         library.save_segment(seg, meta)
+        # Si la ruta es una actividad grabada, se guarda también en la carpeta de actividades.
+        act_id = None
+        src = Path(meta["source"]) if meta["source"] else None
+        # (Durante una importación no: se guardará la próxima vez que actualices tus actividades.)
+        if t.has_time and src is not None and src.is_file() and not import_lock.locked():
+            act_id = activity_id_of(store.import_files([src], scan=False))
         # Pasada de referencia (si la ruta es una actividad grabada): PR inicial y primera de Media 6.
         # En un segmento ya existente con la misma versión no añade nada (se ignoran duplicados).
-        seeded = seed_reference(library, seg, t)
+        seeded = seed_reference(library, seg, t, act_id)
         if t.has_time and not seeded.added and old is None:
             warnings.append("No se detectó una pasada completa en esta actividad (¿empieza justo en el inicio?)")
+        # El resto de pasadas, en las actividades ya guardadas: en segundo plano y con progreso,
+        # porque con cientos de actividades tarda (la página lo sigue con /api/jobs/<id>).
+        job = None
+        try:
+            job = start_job([], label=seg["name"], kind="segment",
+                            run=lambda r: store.scan_segment(seg, r))["job"]
+        except HTTPException:
+            warnings.append("Hay otra búsqueda en marcha: busca sus pasadas luego con «Buscar pasadas»")
         return {"segment": segment_view(seg, library.records()), "warnings": warnings, "checkpoints": cp,
-                "seeded": seeded.added}
+                "seeded": seeded.added, "job": job}
 
     @app.get("/api/segments")
     def list_segments():
@@ -238,60 +261,251 @@ def create_app(library: Library) -> FastAPI:
             raise HTTPException(404, "Segmento no encontrado") from exc
         return {"ok": True}
 
-    # --- histórico -----------------------------------------------------------------------------
-    def scan_payload(files: list[Path]) -> dict:
+    # --- detalle de un segmento ----------------------------------------------------------------
+    def load_doc(seg_id: str) -> dict:
+        try:
+            return library.load_segment(seg_id)
+        except KeyError as exc:
+            raise HTTPException(404, "Segmento no encontrado") from exc
+
+    def context(meta: dict) -> dict:
+        """Hasta 250 m de la ruta original antes y después del segmento, para ver el sentido."""
+        empty: dict = {"before": [], "after": []}
+        track_id = meta.get("track_id")
+        if not track_id or not Path(meta.get("source", "")).is_file():
+            return empty
+        try:
+            t = get_track(track_id)
+        except HTTPException:
+            return empty
+        cum = t.distances()
+        latlons = [(p.lat, p.lon) for p in t.points]
+
+        def piece(a: float, b: float) -> list[list[float]]:
+            a, b = max(0.0, a), min(t.length_m, b)
+            if b - a < 1:
+                return []
+            inner = [latlons[i] for i, d in enumerate(cum) if a < d < b]
+            pts = [geo.point_along(latlons, cum, a), *inner, geo.point_along(latlons, cum, b)]
+            return [[round(x, 6), round(y, 6)] for x, y in pts]
+
+        return {"before": piece(meta["start_m"] - CONTEXT_M, meta["start_m"]),
+                "after": piece(meta["end_m"], meta["end_m"] + CONTEXT_M)}
+
+    @app.get("/api/segments/{seg_id}/detail")
+    def segment_detail(seg_id: str):
+        doc = load_doc(seg_id)
+        seg = doc["segment"]
+        view = segment_view(seg, library.records())
+        known = {a["id"] for a in store.all()}
+        passes = library.passes(seg_id, seg["version"])
+        recent = {p["achieved_at"] for p in passes[-6:]}  # las que forman la Media 6
+        pr = view["record"]
+        out = [{
+            "achieved_at": p["achieved_at"],
+            "time_s": p["time_s"],
+            "source": p.get("source", ""),
+            "activity_id": p.get("activity_id") if p.get("activity_id") in known else None,
+            "is_pr": pr is not None and p["achieved_at"] == pr["achieved_at"],
+            "in_average": p["achieved_at"] in recent,
+            "delta_pr_s": None if pr is None else round(p["time_s"] - pr["time_s"], 1),
+        } for p in passes]
+        return {"segment": view, "passes": out, "context": context(doc["meta"])}
+
+    @app.post("/api/segments/{seg_id}/rescan")
+    def segment_rescan(seg_id: str):
+        seg = load_doc(seg_id)["segment"]
+        return start_job([], label=seg["name"], kind="segment", run=lambda r: store.scan_segment(seg, r))
+
+    # --- actividades ---------------------------------------------------------------------------
+    def activity_view(a: dict, counts: dict[str, int]) -> dict:
+        keys = ("id", "name", "original_name", "started_at", "elapsed_s", "distance_m", "elev_gain_m", "file")
+        return {k: a[k] for k in keys} | {"passes": counts.get(a["id"], 0)}
+
+    def import_payload(res: ImportResult) -> dict:
         segs = {s["id"]: s for s in library.segments()}
-        res = scan_files(library, files)
         new_ids = {(e.segment_id, e.started_at) for e in res.new_records}
-
-        def label(src: str) -> str:
-            return Path(src).name
-
+        counts = library.activity_pass_counts()
         return {
             "files": res.files,
-            "completed": res.completed,
-            "aborted": res.aborted,
-            "added": res.added,
-            "skipped_no_time": [label(n) for n in res.skipped_no_time],
-            "errors": [{"file": label(n), "error": e} for n, e in res.errors],
+            "known": res.known,
+            "added": [activity_view(a, counts) for a in res.added],
+            "replaced": [activity_view(a, counts) for a in res.replaced],
+            "duplicates": [{"file": f, "same_as": a["name"], "started_at": a["started_at"]}
+                           for f, a in res.duplicates],
+            "no_time": res.no_time,
+            "errors": [{"file": f, "error": e} for f, e in res.errors],
+            "completed": sum(1 for e in res.efforts if e.status == "completed"),
+            "passes_added": res.passes_added,
             "efforts": [
-                {
-                    "file": label(e.source),
-                    "segment_id": e.segment_id,
-                    "segment": segs[e.segment_id]["name"] if e.segment_id in segs else e.segment_id,
-                    "started_at": iso(e.started_at),
-                    "status": e.status,
-                    "elapsed_s": round(e.elapsed_s, 1),
-                    "abort_reason": e.abort_reason,
-                    "new_record": (e.segment_id, e.started_at) in new_ids,
-                }
-                for e in sorted(res.efforts, key=lambda e: e.started_at)
+                {"segment": segs[e.segment_id]["name"] if e.segment_id in segs else e.segment_id,
+                 "started_at": iso(e.started_at), "elapsed_s": round(e.elapsed_s, 1),
+                 "new_record": (e.segment_id, e.started_at) in new_ids, "activity_id": e.activity_id}
+                for e in sorted(res.efforts, key=lambda e: e.started_at) if e.status == "completed"
             ],
         }
 
-    @app.post("/api/history/scan-path")
-    def scan_path(req: ScanPathRequest):
+    @app.get("/api/activities")
+    def list_activities():
+        counts = library.activity_pass_counts()
+        return {"folder": str(store.root.resolve()), "folders": store.folders(),
+                "activities": [activity_view(a, counts) for a in store.all()]}
+
+    # Las importaciones van en segundo plano: la página consulta el progreso cada medio segundo.
+    jobs: dict[str, dict] = {}
+
+    def start_job(files: list[Path], cleanup: Path | None = None, label: str = "", kind: str = "import",
+                  run=None) -> dict:
+        if not import_lock.acquire(blocking=False):
+            if cleanup:
+                shutil.rmtree(cleanup, ignore_errors=True)
+            raise HTTPException(409, "Ya hay una importación o búsqueda en marcha: espera a que termine")
+        job_id = uuid.uuid4().hex[:12]
+        res = ImportResult(files=len(files))
+        job = {"id": job_id, "state": "running", "label": label, "kind": kind, "res": res, "result": None, "error": None,
+               "t0": time.monotonic(), "t1": None}
+        jobs.clear()  # solo interesa la última
+        jobs[job_id] = job
+
+        def work() -> None:
+            try:
+                (run or (lambda r: store.import_files(files, res=r)))(res)
+                job["result"] = import_payload(res)
+                job["state"] = "done"
+            except Exception as exc:  # se muestra en la página en vez de quedarse colgada
+                job["error"] = str(exc)
+                job["state"] = "error"
+            finally:
+                job["t1"] = time.monotonic()
+                import_lock.release()
+                if cleanup:
+                    shutil.rmtree(cleanup, ignore_errors=True)
+
+        threading.Thread(target=work, daemon=True, name=f"import-{job_id}").start()
+        return {"job": job_id, "files": len(files)}
+
+    @app.get("/api/jobs/current")
+    def job_current():
+        """La importación en marcha, si la hay (para que la página la siga tras recargarse)."""
+        running = [j for j in jobs.values() if j["state"] == "running"]
+        return {"job": running[0]["id"] if running else None, "kind": running[0]["kind"] if running else None}
+
+    @app.get("/api/jobs/{job_id}")
+    def job_status(job_id: str):
+        job = jobs.get(job_id)
+        if job is None:
+            raise HTTPException(404, "Importación no encontrada (¿se reinició el servidor?)")
+        res: ImportResult = job["res"]
+        return {
+            "state": job["state"], "label": job["label"], "kind": job["kind"], "error": job["error"], "result": job["result"],
+            "elapsed_s": round((job["t1"] or time.monotonic()) - job["t0"], 1),
+            "files": res.files, "done": res.done, "current": res.current, "added": len(res.added),
+            "replaced": len(res.replaced), "known": res.known, "duplicates": len(res.duplicates),
+            "no_time": len(res.no_time), "errors": len(res.errors),
+        }
+
+    @app.post("/api/segments/rescan-all")
+    def rescan_all():
+        """Busca otra vez las pasadas de todos los segmentos en todas las actividades guardadas."""
+        return start_job([], label="todos los segmentos", kind="rescan", run=lambda r: store.rescan_all(r))
+
+    @app.post("/api/activities/{act_id}/open")
+    def open_activity_as_track(act_id: str):
+        """Abre una actividad guardada en «Crear segmentos», como si se hubiera subido el fichero."""
+        try:
+            act = store.get(act_id)
+        except KeyError as exc:
+            raise HTTPException(404, "Actividad no encontrada") from exc
+        src = store.path(act)
+        data = src.read_bytes()
+        track_id = hashlib.sha1(data).hexdigest()[:12]
+        sources_dir.mkdir(parents=True, exist_ok=True)
+        dest = sources_dir / f"{track_id}_{act['original_name']}"
+        if not dest.exists():
+            dest.write_bytes(data)
+        t = read_track(dest)
+        remember(track_id, t)
+        out = track_payload(track_id, t, act["original_name"])
+        out["name"] = f"{act['name']} · {act['started_at'][:10]}"
+        return out
+
+    @app.post("/api/activities/import-path")
+    def import_path(req: ScanPathRequest):
         p = Path(req.path.strip().strip('"'))
         if not p.exists():
             raise HTTPException(400, f"No existe: {p}")
-        return scan_payload(iter_activity_files([p]))
+        files = iter_activity_files([p])
+        if p.is_dir():
+            store.remember_folder(p)  # para poder pulsar «Actualizar» más adelante
+        return start_job(files, label=str(p))
 
-    @app.post("/api/history/scan-files")
-    async def scan_uploaded(files: list[UploadFile] = File(...)):
-        tmp = Path(tempfile.mkdtemp(prefix="skkst-scan-"))
+    @app.post("/api/activities/refresh")
+    def refresh_folders():
+        folders = [Path(f) for f in store.folders()]
+        missing = [str(f) for f in folders if not f.is_dir()]
+        files = iter_activity_files([f for f in folders if f.is_dir()])
+        if not folders:
+            raise HTTPException(400, "No hay carpetas recordadas: añade una escribiendo su ruta")
+        out = start_job(files, label=" · ".join(str(f) for f in folders))
+        return out | {"missing": missing}
+
+    @app.post("/api/activities/folders/forget")
+    def forget_folder(req: ScanPathRequest):
+        store.forget_folder(req.path)
+        return {"folders": store.folders()}
+
+    @app.post("/api/activities/import-files")
+    async def import_uploaded(files: list[UploadFile] = File(...)):
+        tmp = Path(tempfile.mkdtemp(prefix="skkst-import-"))
+        paths = []
+        for i, f in enumerate(files):
+            name = Path(f.filename or f"f{i}").name
+            if not is_supported(name):
+                continue
+            d = tmp / f"{i:05d}"  # una subcarpeta por fichero: evita colisiones de nombres
+            d.mkdir()
+            (d / name).write_bytes(await f.read())
+            paths.append(d / name)
+        return start_job(paths, cleanup=tmp, label=f"{len(paths)} ficheros")
+
+    @app.get("/api/activities/{act_id}")
+    def activity_detail(act_id: str):
         try:
-            paths = []
-            for i, f in enumerate(files):
-                name = Path(f.filename or f"f{i}").name
-                if not is_supported(name):
+            act = store.get(act_id)
+        except KeyError as exc:
+            raise HTTPException(404, "Actividad no encontrada") from exc
+        try:
+            t = store.track(act_id)
+        except Exception as exc:
+            raise HTTPException(400, f"No se pudo leer la actividad: {exc}") from exc
+        cum = t.distances()
+        t0 = t.points[0].time
+        secs = [(p.time - t0).total_seconds() for p in t.points]
+        records = library.records()
+
+        def dist_at(when: datetime) -> float:
+            return round(geo.interp(secs, cum, (when - t0).total_seconds()), 1)
+
+        efforts = []
+        for s in library.segments():
+            if not near_start(act["bbox"], s):
+                continue
+            rec = records.get(s["id"])
+            rec = rec if rec and rec["segment_version"] == s["version"] else None
+            for e in find_efforts(t, s):
+                if e.status != "completed":
                     continue
-                d = tmp / f"{i:05d}"  # una subcarpeta por fichero: evita colisiones de nombres
-                d.mkdir()
-                (d / name).write_bytes(await f.read())
-                paths.append(d / name)
-            return scan_payload(paths)
-        finally:
-            shutil.rmtree(tmp, ignore_errors=True)
+                efforts.append({
+                    "segment_id": s["id"], "name": s["name"], "time_s": round(e.elapsed_s, 1),
+                    "started_at": iso(e.started_at),
+                    "start_m": dist_at(e.started_at),
+                    "end_m": dist_at(e.started_at + timedelta(seconds=e.elapsed_s)),
+                    "is_pr": bool(rec and rec["achieved_at"] == iso(e.started_at)),
+                    "delta_pr_s": round(e.elapsed_s - rec["time_s"], 1) if rec else None,
+                })
+        efforts.sort(key=lambda e: e["start_m"])
+        return {"activity": activity_view(act, library.activity_pass_counts()),
+                "track": track_payload(act_id, t, act["original_name"]), "efforts": efforts}
 
     # --- paquete -------------------------------------------------------------------------------
     package_dir = library.root / "package"
@@ -315,9 +529,28 @@ def create_app(library: Library) -> FastAPI:
         return StreamingResponse(buf, media_type="application/zip",
                                  headers={"Content-Disposition": 'attachment; filename="sk-kst-package.zip"'})
 
+    @app.post("/api/karoo/push")
+    def karoo_push():
+        from ..karoo import KarooError, push
+
+        try:
+            r = push(library)
+        except KarooError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        return {"serial": r.serial, "segment_count": r.segment_count, "cells": r.cells}
+
     @app.get("/api/info")
     def info():
         return {"version": __version__, "library": str(library.root.resolve())}
+
+    # El navegador debe comprobar siempre si la página o los scripts han cambiado (con una
+    # actualización de Sk-kST, si no, seguiría usando la versión anterior de su caché).
+    @app.middleware("http")
+    async def no_stale_cache(request, call_next):
+        response = await call_next(request)
+        if request.url.path == "/" or request.url.path.startswith("/static/"):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
 
     @app.get("/")
     def index():
@@ -325,6 +558,15 @@ def create_app(library: Library) -> FastAPI:
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app
+
+
+def activity_id_of(res: ImportResult) -> str | None:
+    """Id con el que queda guardada la actividad al importar un solo fichero."""
+    if res.added or res.replaced:
+        return (res.added or res.replaced)[0]["id"]
+    if res.duplicates:
+        return res.duplicates[0][1]["id"]
+    return None
 
 
 def run(library: Library, host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True) -> None:

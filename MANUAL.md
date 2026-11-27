@@ -75,13 +75,33 @@ sk-kst ui
 
 Se abre el navegador en `http://127.0.0.1:8765`. Para cerrarlo, pulsa **Ctrl+C** en la terminal.
 
-| Sección | Para qué |
+El editor tiene cinco pestañas:
+
+| Pestaña | Para qué |
 |---|---|
-| **1 · Ruta** | Abrir o arrastrar un GPX, TCX o FIT, también comprimidos (`.gpx.gz`, `.tcx.gz`, `.fit.gz`, como los del archivo de Strava). Se dibuja en el mapa con su perfil debajo |
-| **2 · Segmento** | Clic en la ruta para marcar el inicio y luego el final, o arrastrar sobre el perfil. Los marcadores se pueden mover. Ponle nombre y pulsa **Guardar** |
-| **3 · Mis segmentos** | Lista con el PR y la **Media 6** de cada uno. Clic para editar, **Ver** para centrar el mapa, **Borrar** para eliminar |
-| **4 · Buscar mis tiempos** | Elegir una carpeta o varios ficheros de actividades grabadas. Calcula los tiempos, guarda el mejor como PR y añade las pasadas a la Media 6 |
-| **5 · Exportar** | **Generar paquete** para el Karoo, o **Descargar .zip** |
+| **Crear segmentos** | **1 · Abrir una ruta**: GPX, TCX o FIT, también comprimidos (`.gpx.gz`, `.tcx.gz`, `.fit.gz`, como los del archivo de Strava). Se dibuja con su perfil debajo. **2 · Nuevo segmento**: clic en la ruta para marcar el inicio y luego el final, o arrastrar sobre el perfil; ponle nombre y **Guardar**. Mientras editas uno existente, **＋ Nuevo segmento** empieza otro sobre la misma ruta. **3 · Editar uno existente**: clic en un segmento de la lista (o del mapa) para cambiarlo |
+| **Mis segmentos** | Todos los segmentos en el mapa. Al elegir uno se ve **solo ese tramo**, coloreado por pendiente, con flechas del sentido y hasta 250 m de la ruta antes y después (línea discontinua). A la derecha: datos, **PR**, **Media 6** y **todas las pasadas**, las más recientes arriba, con su fecha, la diferencia con el PR y la marca **AVG** en las 6 que forman la Media 6. **Ver ruta** abre la salida completa de esa pasada. **Buscar pasadas** lo busca de nuevo en todas tus actividades. Arriba de la lista, **↻ Buscar pasadas en todas mis actividades** repasa todos los segmentos de una vez, con progreso |
+| **Actividades** | **Mis carpetas**: escribe la ruta de la carpeta donde guardas tus salidas y pulsa **Añadir**; se recuerda, y cuando tengas salidas nuevas basta con **Actualizar mis carpetas**. También puedes elegir ficheros sueltos. Arriba se ve el progreso (fichero N de M, tiempo que queda, nuevas, ya guardadas, repetidas y errores). Debajo, la lista de todas las actividades con distancia, duración, desnivel y cuántas pasadas tienen, con filtro por nombre o fecha (`2026-11`) |
+| **Ruta** | Aparece al abrir una salida (desde una pasada o desde Actividades): mapa, perfil completo, datos y los segmentos por los que pasa, resaltados en mapa y perfil. Doble clic en un segmento abre su ficha. **✂ Crear un segmento en esta ruta** la abre en Crear segmentos para marcar uno nuevo sobre ella |
+| **Exportar al Karoo** | **Enviar al Karoo por cable** (lo mismo que `sk-kst karoo push`), **Solo generar el paquete** o **Descargar .zip** |
+
+**Carpeta de actividades** (`C:\Users\Sasker\.sk-kst\activities`):
+
+- Al añadir actividades se guarda una **copia** de cada salida grabada, en carpetas por año y con
+  nombre `AAAA-MM-DD_HHMM_nombre.fit`. Así siempre puedes volver a abrir la ruta de una pasada,
+  aunque borres el fichero original.
+- **Actualizar es rápido**: los ficheros ya vistos se reconocen por su huella sin volver a leerlos,
+  así que solo se procesan los nuevos. Con 600 salidas, la primera vez tarda unos minutos; después,
+  segundos.
+- La importación sigue en segundo plano aunque cambies de pestaña o recargues la página.
+- **Sin duplicados**: la misma salida (igual fichero, o misma hora de inicio ±1 min y distancia
+  parecida) se guarda una sola vez. Si llega como GPX y luego como FIT, se queda el FIT.
+- Las rutas planificadas (sin hora en cada punto) no se guardan.
+- Al guardar un segmento nuevo o modificado se buscan sus pasadas en **todas** las actividades
+  guardadas. Solo se leen las que pasan cerca de su inicio. El segmento se guarda al momento y debajo
+  del botón se ve el progreso de esa búsqueda («Buscando pasadas: N de M») y, al acabar, un resumen
+  con las pasadas encontradas, el PR y la Media 6.
+- Si creas el segmento desde una actividad grabada, esa actividad también se guarda en la carpeta.
 
 Detalles que conviene recordar:
 
@@ -89,7 +109,7 @@ Detalles que conviene recordar:
 - Si cambias el inicio, el final o los checkpoints de un segmento ya guardado, se crea una **versión nueva**: el PR y la Media 6 anteriores dejan de contar.
 - **Media 6**: la media de tus **últimas 6 pasadas completadas, por fecha** (no las 6 mejores).
   - Si creas el segmento desde una **actividad grabada**, esa pasada es el PR inicial y la primera de la Media 6.
-  - Volver a escanear la misma carpeta no duplica pasadas.
+  - Volver a añadir la misma carpeta no duplica actividades ni pasadas.
   - Las pasadas anuladas no cuentan.
 - Las **rutas planificadas** (sin hora en cada punto) sirven para crear segmentos, pero no para sacar tiempos.
 - Opciones: `sk-kst ui --port 8800` usa otro puerto y `sk-kst ui --no-browser` no abre el navegador.
@@ -355,14 +375,21 @@ está compilado.
 
 ### Crear segmentos nuevos y llevarlos al Karoo
 
-1. `sk-kst ui`, abre la ruta, marca el segmento y guárdalo.
-2. **Buscar mis tiempos** con tus actividades, para tener PR desde el principio.
-3. Con el Karoo conectado: `sk-kst karoo push`. Hasta la fase 4 (WiFi) será por cable.
+1. `sk-kst ui`. La primera vez, en **Actividades** escribe la ruta de la carpeta con tus salidas y
+   pulsa **Añadir**, para tener PR y Media 6 desde el principio.
+2. En **Crear segmentos**, abre la ruta, marca el segmento y guárdalo. Sus pasadas se buscan solas en
+   tus actividades.
+3. Revisa el resultado en **Mis segmentos**.
+4. Con el Karoo conectado: **Exportar al Karoo → Enviar al Karoo por cable** (o `sk-kst karoo push`).
+   Hasta la fase 4 (WiFi) será por cable.
 
 ### Después de una salida
 
-1. Conecta el Karoo.
-2. Ejecuta `sk-kst karoo pull`. Tus pasadas entran en el PR y en la Media 6 del PC.
+1. Copia la salida a tu carpeta de actividades (o descárgala de Strava allí).
+2. En `sk-kst ui` → **Actividades** → **Actualizar mis carpetas**. Solo se lee lo nuevo, se guarda una
+   copia y se buscan sus pasadas por tus segmentos.
+3. Con el Karoo conectado, `sk-kst karoo pull` recoge también las pasadas que midió el Karoo en ruta
+   (si la misma pasada llega por los dos caminos, cuenta una sola vez).
 
 ### Probar un cambio en la extensión
 

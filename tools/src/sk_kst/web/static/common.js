@@ -1,0 +1,250 @@
+"use strict";
+// Utilidades compartidas por todas las pestañas.
+
+const $ = (id) => document.getElementById(id);
+const R = 6371008.8, DEG = Math.PI / 180;
+
+function haversine(a, b) {
+  const p1 = a[0] * DEG, p2 = b[0] * DEG, dp = p2 - p1, dl = (b[1] - a[1]) * DEG;
+  const h = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function fmtTime(s) {
+  s = Math.round(s);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}` : `${m}:${String(sec).padStart(2, "0")}`;
+}
+function fmtDelta(s) {
+  if (s == null) return "";
+  const r = Math.round(s);
+  return r === 0 ? "0:00" : (r > 0 ? "+" : "-") + fmtTime(Math.abs(r));
+}
+const fmtKm = (m) => (m / 1000).toFixed(2).replace(".", ",") + " km";
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtDate = (iso) => new Date(iso).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
+const fmtDateTime = (iso) => new Date(iso).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+// Bandas "Turbo" de pendiente (las mismas que el campo de perfil del Karoo).
+const GRADE_BANDS = [[15, "#8E1201"], [12, "#BC2900"], [9, "#DD4700"], [6, "#FE932C"], [3, "#F1D749"],
+  [0, "#B0F94D"], [-3, "#30F0A9"], [-6, "#2BC7F0"], [-9, "#5783E9"], [-Infinity, "#401C4C"]];
+const gradeColor = (g) => GRADE_BANDS.find(([min]) => g >= min)[1];
+
+let toastTimer;
+function toast(msg, error = false) {
+  const t = $("toast");
+  t.textContent = msg; t.className = error ? "error" : ""; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), error ? 6000 : 3000);
+}
+
+async function api(method, url, body) {
+  const opts = { method };
+  if (body instanceof FormData) opts.body = body;
+  else if (body !== undefined) { opts.body = JSON.stringify(body); opts.headers = { "Content-Type": "application/json" }; }
+  const r = await fetch(url, opts);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : `Error ${r.status}`);
+  return data;
+}
+
+// Sigue un trabajo en segundo plano (importar, buscar pasadas) hasta que termina.
+// onTick(estado) se llama cada medio segundo; devuelve el estado final o lanza el error.
+async function pollJob(job, onTick) {
+  for (;;) {
+    const st = await api("GET", `/api/jobs/${job}`);
+    if (st.state === "error") throw new Error(st.error || "La tarea falló");
+    if (onTick) onTick(st);
+    if (st.state === "done") return st;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+}
+
+// ---------- mapas ---------------------------------------------------------------------------
+function makeMap(id) {
+  const map = L.map(id, { zoomControl: true }).setView([40.4, -3.7], 6);
+  const base = {
+    "OpenStreetMap": L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      { maxZoom: 19, attribution: "&copy; OpenStreetMap" }),
+    "OpenTopoMap": L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+      { maxZoom: 17, attribution: "&copy; OpenStreetMap, SRTM | &copy; OpenTopoMap (CC-BY-SA)" }),
+    "CyclOSM": L.tileLayer("https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png",
+      { maxZoom: 20, attribution: "&copy; OpenStreetMap | CyclOSM" }),
+  };
+  base["OpenStreetMap"].addTo(map);
+  map._layersControl = L.control.layers(base).addTo(map);
+  L.control.scale({ imperial: false }).addTo(map);
+  return map;
+}
+const pinIcon = (cls) => L.divIcon({ className: "", html: `<div class="pin ${cls}"></div>`, iconSize: [16, 16], iconAnchor: [8, 8] });
+const bboxBounds = (b) => [[b[0], b[1]], [b[2], b[3]]];
+
+// Polilínea coloreada por pendiente a partir del perfil del segmento (cada step_m metros).
+function drawGradeLine(layer, poly, profile, weight = 6) {
+  const cum = [0];
+  for (let i = 1; i < poly.length; i++) cum.push(cum[i - 1] + haversine(poly[i - 1], poly[i]));
+  const at = (s) => {
+    let i = 1; while (i < poly.length - 1 && cum[i] < s) i++;
+    const f = (s - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1);
+    return [poly[i - 1][0] + f * (poly[i][0] - poly[i - 1][0]), poly[i - 1][1] + f * (poly[i][1] - poly[i - 1][1])];
+  };
+  const { step_m, elev } = profile, L0 = cum[cum.length - 1];
+  L.polyline(poly, { color: "#000", weight: weight + 3, opacity: 0.35, interactive: false }).addTo(layer);
+  for (let k = 0; k < elev.length - 1; k++) {
+    const s0 = k * step_m, s1 = Math.min((k + 1) * step_m, L0);
+    const pts = [at(s0)];
+    for (let i = 1; i < poly.length - 1; i++) if (cum[i] > s0 && cum[i] < s1) pts.push(poly[i]);
+    pts.push(at(s1));
+    L.polyline(pts, { color: gradeColor(smoothGrade(elev, k, step_m)), weight, opacity: 1, interactive: false }).addTo(layer);
+  }
+  return cum;
+}
+function smoothGrade(elev, k, step_m) {
+  const a = Math.max(0, k - 1), b = Math.min(elev.length - 1, k + 2); // suavizado ±1 paso
+  return ((elev[b] - elev[a]) / ((b - a) * step_m)) * 100;
+}
+
+// ---------- perfil de elevación (solo lectura) ------------------------------------------------
+// pts: [[dist_m, ele|null], ...]. bands: [{a, b, color}] tramos rellenos de color.
+// grade: {step_m, elev} → colorea todo el perfil por pendiente (perfil de un segmento).
+function niceStep(raw) {
+  const p = 10 ** Math.floor(Math.log10(raw || 1)), n = raw / p;
+  return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * p;
+}
+class ElevationChart {
+  constructor(canvas, tip, onHover) {
+    this.cv = canvas; this.ctx = canvas.getContext("2d"); this.tip = tip; this.onHover = onHover;
+    this.pts = null; this.bands = []; this.grade = null; this.hover = null; this.markers = [];
+    canvas.addEventListener("mousemove", (e) => this.scale && this.setHover(this.mAt(e.offsetX), true));
+    canvas.addEventListener("mouseleave", () => this.setHover(null, true));
+    window.addEventListener("resize", () => this.draw());
+  }
+  set(pts, { bands = [], grade = null } = {}) { this.pts = pts; this.bands = bands; this.grade = grade; this.hover = null; this.draw(); }
+  mAt(px) { const s = this.scale; return Math.max(0, Math.min(s.L0, ((px - 44) / (s.W - 56)) * s.L0)); }
+  eleAt(m) {
+    const P = this.pts; let lo = 0, hi = P.length - 1;
+    if (m <= P[0][0]) return P[0][1];
+    if (m >= P[hi][0]) return P[hi][1];
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (P[mid][0] <= m) lo = mid; else hi = mid; }
+    const a = P[lo], b = P[hi]; if (a[1] == null || b[1] == null) return a[1] ?? b[1];
+    return a[1] + ((m - a[0]) / ((b[0] - a[0]) || 1)) * (b[1] - a[1]);
+  }
+  setHover(m, fromChart = false) {
+    this.hover = m; this.draw();
+    if (this.tip) {
+      if (m == null || !this.scale) this.tip.hidden = true;
+      else {
+        const e = this.eleAt(m);
+        this.tip.hidden = false;
+        this.tip.textContent = `${fmtKm(m)}${e != null ? " · " + Math.round(e) + " m" : ""}`;
+        this.tip.style.left = `${Math.min(this.scale.x(m) + 8, this.scale.W - 120)}px`;
+      }
+    }
+    if (fromChart && this.onHover) this.onHover(m);
+  }
+  draw() {
+    const cv = this.cv, ctx = this.ctx, dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+    if (!W || !H) return;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    if (!this.pts || this.pts.length < 2) { this.scale = null; return; }
+    const P = this.pts, L0 = P[P.length - 1][0] || 1, PAD = { l: 44, r: 12, t: 12, b: 22 };
+    const eles = P.map((p) => p[1]).filter((e) => e != null);
+    let lo = eles.length ? Math.min(...eles) : 0, hi = eles.length ? Math.max(...eles) : 1;
+    const span = Math.max(hi - lo, 20); lo -= span * 0.08; hi = lo + span * 1.2;
+    const x = (m) => PAD.l + (m / L0) * (W - PAD.l - PAD.r);
+    const y = (e) => H - PAD.b - (((e ?? lo) - lo) / (hi - lo)) * (H - PAD.t - PAD.b);
+    this.scale = { x, L0, W };
+    const muted = cssVar("--muted"), border = cssVar("--border");
+    ctx.font = "11px system-ui"; ctx.fillStyle = muted; ctx.strokeStyle = border; ctx.lineWidth = 1;
+    const stepE = niceStep((hi - lo) / 4);
+    for (let e = Math.ceil(lo / stepE) * stepE; e <= hi; e += stepE) {
+      ctx.beginPath(); ctx.moveTo(PAD.l, y(e)); ctx.lineTo(W - PAD.r, y(e)); ctx.stroke();
+      ctx.fillText(`${Math.round(e)} m`, 4, y(e) + 4);
+    }
+    const stepD = niceStep(L0 / Math.max(2, Math.floor((W - 56) / 60)));
+    for (let d = 0; d <= L0; d += stepD) ctx.fillText(`${(d / 1000).toFixed(stepD < 1000 ? 1 : 0)} km`, x(d) - 10, H - 6);
+
+    const area = (a, b, fill, stroke) => {
+      ctx.beginPath(); ctx.moveTo(x(a), y(lo)); ctx.lineTo(x(a), y(this.eleAt(a)));
+      const step = Math.max(1, Math.floor(P.length / (W * 2)));
+      for (let i = 0; i < P.length; i += step) if (P[i][0] > a && P[i][0] < b) ctx.lineTo(x(P[i][0]), y(P[i][1]));
+      ctx.lineTo(x(b), y(this.eleAt(b))); ctx.lineTo(x(b), y(lo)); ctx.closePath();
+      ctx.fillStyle = fill; ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
+    };
+    if (this.grade) {
+      const { step_m, elev } = this.grade;
+      for (let k = 0; k < elev.length - 1; k++) {
+        const a = k * step_m, b = Math.min((k + 1) * step_m, L0), c = gradeColor(smoothGrade(elev, k, step_m));
+        ctx.lineWidth = 1; area(a, b, c, c);
+      }
+    } else {
+      area(0, L0, "rgba(120,130,150,.25)", "rgba(120,130,150,.9)");
+      for (const bd of this.bands) area(bd.a, bd.b, bd.color, bd.color);
+    }
+    for (const mk of this.markers) {
+      ctx.strokeStyle = mk.color; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x(mk.m), PAD.t); ctx.lineTo(x(mk.m), H - PAD.b); ctx.stroke();
+    }
+    if (this.hover != null) {
+      ctx.strokeStyle = muted; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(x(this.hover), PAD.t); ctx.lineTo(x(this.hover), H - PAD.b); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+}
+
+// Punto (lat, lon) a una distancia m de una lista [[lat, lon, ele, dist], ...].
+function pointAtDist(P, m) {
+  if (m <= 0) return P[0];
+  if (m >= P[P.length - 1][3]) return P[P.length - 1];
+  let lo = 0, hi = P.length - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (P[mid][3] <= m) lo = mid; else hi = mid; }
+  const a = P[lo], b = P[hi], f = (m - a[3]) / ((b[3] - a[3]) || 1);
+  return [a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1])];
+}
+// Distancia a lo largo de la ruta del punto más cercano a latlng.
+function nearestDist(P, latlng) {
+  const kx = Math.cos(latlng.lat * DEG) * R * DEG, ky = R * DEG;
+  let best = { d: Infinity, m: 0 };
+  for (let i = 0; i < P.length - 1; i++) {
+    const ax = (P[i][1] - latlng.lng) * kx, ay = (P[i][0] - latlng.lat) * ky;
+    const bx = (P[i + 1][1] - latlng.lng) * kx, by = (P[i + 1][0] - latlng.lat) * ky;
+    const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+    const t = Math.max(0, Math.min(1, len2 ? -(ax * dx + ay * dy) / len2 : 0));
+    const d = Math.hypot(ax + t * dx, ay + t * dy);
+    if (d < best.d) best = { d, m: P[i][3] + t * (P[i + 1][3] - P[i][3]) };
+  }
+  return best;
+}
+
+// ---------- datos compartidos y pestañas -------------------------------------------------------
+const App = {
+  segments: [],
+  listeners: [],
+  onSegments(fn) { this.listeners.push(fn); },
+  async loadSegments() {
+    this.segments = await api("GET", "/api/segments");
+    $("segCountTab").textContent = this.segments.length || "";
+    for (const fn of this.listeners) fn(this.segments);
+    return this.segments;
+  },
+  tabs: {}, // nombre → {show(arg)}
+  current: null,
+};
+
+function route() {
+  const [name, arg] = decodeURIComponent(location.hash.slice(1) || "crear").split("/");
+  const tab = App.tabs[name] ? name : "crear";
+  for (const el of document.querySelectorAll("main.tab")) el.hidden = el.id !== `tab-${tab}`;
+  for (const a of document.querySelectorAll("#tabs a")) a.classList.toggle("active", a.dataset.tab === tab);
+  App.current = tab;
+  App.tabs[tab].show(arg || null);
+}
+window.addEventListener("hashchange", route);
+const go = (hash) => { if (location.hash === "#" + hash) route(); else location.hash = hash; };
+
+window.addEventListener("load", async () => {
+  try {
+    const info = await api("GET", "/api/info");
+    $("libinfo").textContent = `v${info.version} · ${info.library}`;
+    await App.loadSegments();
+  } catch (e) { toast("No se pudo conectar con el servidor: " + e.message, true); }
+  route();
+});

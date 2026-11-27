@@ -43,6 +43,7 @@ class Effort:
     time_profile: list[float] | None = None
     profile_step_m: float = 25.0
     source: str = ""
+    activity_id: str | None = None  # actividad guardada en el PC de la que sale (si la hay)
 
     def to_json(self) -> dict:
         out: dict = {

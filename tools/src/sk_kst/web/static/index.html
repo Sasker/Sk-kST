@@ -3,21 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sk-kST · Editor de segmentos</title>
+  <title>Sk-kST · Segmentos</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
 <header>
-  <div class="brand"><span class="logo">Sk</span>-kST <small>Karoo Segment Tracker</small></div>
+  <div class="brand"><span class="logo">Sk</span>-kST</div>
+  <nav id="tabs">
+    <a href="#crear" data-tab="crear">Crear segmentos</a>
+    <a href="#segmentos" data-tab="segmentos">Mis segmentos <span id="segCountTab" class="badge"></span></a>
+    <a href="#actividades" data-tab="actividades">Actividades <span id="actCountTab" class="badge"></span></a>
+    <a href="#ruta" data-tab="ruta" id="routeTabLink" hidden>Ruta</a>
+    <a href="#exportar" data-tab="exportar">Exportar al Karoo</a>
+  </nav>
   <div id="libinfo" class="muted"></div>
 </header>
 
-<main>
-  <aside id="side">
+<!-- 1. Crear segmentos ------------------------------------------------------------------------>
+<main class="tab" id="tab-crear">
+  <aside>
     <section>
-      <h2><span class="num">1</span> Ruta</h2>
+      <h2><span class="num">1</span> Abrir una ruta</h2>
       <label id="drop" class="drop">
         <input id="trackFile" type="file" accept=".gpx,.tcx,.fit,.gz" hidden>
         <strong>Abrir GPX, TCX o FIT</strong>
@@ -28,7 +36,8 @@
     </section>
 
     <section id="segSection" class="disabled">
-      <h2><span class="num">2</span> <span id="segTitle">Nuevo segmento</span></h2>
+      <h2><span class="num">2</span> <span id="segTitle">Nuevo segmento</span>
+        <button id="newSegBtn" class="icon push" hidden title="Empezar otro segmento sobre la misma ruta">＋ Nuevo segmento</button></h2>
       <p class="hint" id="hint">Haz clic en la ruta (mapa o perfil) para marcar el <b>inicio</b> y después el <b>final</b>.
         También puedes arrastrar sobre el perfil. Los marcadores se pueden mover.</p>
       <div class="row">
@@ -54,45 +63,138 @@
         <button id="saveBtn" class="primary" disabled>Guardar segmento</button>
         <button id="resetBtn">Limpiar</button>
       </div>
+      <div id="saveProgress" class="saveProgress" hidden>
+        <div class="progress"><div id="saveBar"></div></div>
+        <div id="saveText" class="small"></div>
+      </div>
     </section>
 
     <section>
-      <h2><span class="num">3</span> Mis segmentos <span id="segCount" class="badge"></span></h2>
+      <h2><span class="num">3</span> Editar uno existente <span id="segCount" class="badge"></span></h2>
+      <p class="hint">Haz clic en uno para cambiar su inicio, final o nombre. Se abre con la ruta con la que se creó.</p>
       <div id="segList" class="list"></div>
-    </section>
-
-    <section>
-      <h2><span class="num">4</span> Buscar mis tiempos</h2>
-      <p class="hint">Analiza actividades grabadas (con hora en cada punto) para calcular tus PR.
-        Las rutas planificadas sin tiempos se ignoran.</p>
-      <div class="buttons">
-        <label class="button">Elegir carpeta<input id="scanDir" type="file" webkitdirectory multiple hidden></label>
-        <label class="button">Elegir ficheros<input id="scanFiles" type="file" multiple accept=".gpx,.tcx,.fit,.gz" hidden></label>
-      </div>
-      <div class="row path">
-        <input id="scanPath" type="text" placeholder="o ruta de carpeta: D:\Actividades">
-        <button id="scanPathBtn">Analizar</button>
-      </div>
-      <div id="scanResult" class="small"></div>
-    </section>
-
-    <section>
-      <h2><span class="num">5</span> Exportar para el Karoo</h2>
-      <div class="buttons">
-        <button id="pkgBtn">Generar paquete</button>
-        <a id="zipLink" class="button" href="/api/package.zip">Descargar .zip</a>
-      </div>
-      <div id="pkgResult" class="small muted"></div>
     </section>
   </aside>
 
-  <div id="mainArea">
-    <div id="map"></div>
-    <div id="profileWrap">
-      <canvas id="profile"></canvas>
-      <div id="profileTip" hidden></div>
-      <div id="profileEmpty" class="muted">Abre una ruta para ver su perfil</div>
+  <div class="mainArea">
+    <div id="map" class="map"></div>
+    <div class="profileWrap">
+      <canvas id="profile" class="interactive"></canvas>
+      <div id="profileTip" class="profileTip" hidden></div>
+      <div id="profileEmpty" class="profileEmpty muted">Abre una ruta para ver su perfil</div>
     </div>
+  </div>
+</main>
+
+<!-- 2. Mis segmentos --------------------------------------------------------------------------->
+<main class="tab" id="tab-segmentos" hidden>
+  <aside class="narrow">
+    <section>
+      <h2>Mis segmentos <span id="segCount2" class="badge"></span></h2>
+      <div class="buttons"><button id="rescanAllBtn" title="Recalcula las pasadas, PR y Media 6 de todos los segmentos con todas tus actividades guardadas">↻ Buscar pasadas en todas mis actividades</button></div>
+      <div id="rescanAll" class="small" hidden>
+        <div class="progress"><div id="rescanBar"></div></div>
+        <div id="rescanText"></div>
+      </div>
+      <p class="hint">Al guardar un segmento, sus pasadas ya se buscan solas. Este botón repasa todos de una vez.</p>
+      <div id="segBrowse" class="list"></div>
+    </section>
+  </aside>
+  <div class="mainArea">
+    <div id="segMap" class="map"></div>
+    <div class="profileWrap">
+      <canvas id="segProfile"></canvas>
+      <div id="segProfileTip" class="profileTip" hidden></div>
+      <div id="segProfileEmpty" class="profileEmpty muted">Elige un segmento para ver su perfil</div>
+    </div>
+  </div>
+  <aside class="detail" id="segDetail">
+    <div class="empty muted">Elige un segmento de la lista o del mapa.</div>
+  </aside>
+</main>
+
+<!-- 3. Actividades ----------------------------------------------------------------------------->
+<main class="tab" id="tab-actividades" hidden>
+  <aside>
+    <section id="importBox" class="importBox" hidden>
+      <h2>Importación</h2>
+      <div class="progress"><div id="progBar"></div></div>
+      <div id="progText" class="small"></div>
+      <div id="progCounts" class="small muted"></div>
+      <div id="scanResult" class="small"></div>
+    </section>
+    <section>
+      <h2>Mis carpetas</h2>
+      <p class="hint">Escribe la ruta de la carpeta donde guardas tus salidas. Se recuerda, y cuando
+        añadas salidas nuevas basta con pulsar <b>Actualizar</b>: solo se leen los ficheros nuevos.</p>
+      <div class="row path">
+        <input id="scanPath" type="text" placeholder="D:\Actividades">
+        <button id="scanPathBtn" class="primary">Añadir</button>
+      </div>
+      <div id="folderList" class="list folders"></div>
+      <div class="buttons"><button id="refreshBtn" hidden>Actualizar mis carpetas</button></div>
+    </section>
+    <section>
+      <h2>Ficheros sueltos</h2>
+      <p class="hint">También puedes elegir ficheros o una carpeta desde el navegador. Así no se recuerda la
+        carpeta y hay que subir todos los ficheros (los ya guardados se reconocen y se saltan).</p>
+      <div class="buttons">
+        <label class="button">Elegir ficheros<input id="scanFiles" type="file" multiple accept=".gpx,.tcx,.fit,.gz" hidden></label>
+        <label class="button">Elegir carpeta<input id="scanDir" type="file" webkitdirectory multiple hidden></label>
+      </div>
+    </section>
+    <section>
+      <p class="hint">Se descartan las repetidas (misma hora de inicio ±1 min y distancia parecida). Si la
+        misma salida llega como FIT, se queda el FIT.</p>
+      <div id="actFolder" class="small muted"></div>
+    </section>
+  </aside>
+  <div class="mainArea scroll">
+    <div class="tableHead">
+      <h2>Todas las actividades <span id="actCount" class="badge"></span></h2>
+      <input id="actFilter" type="search" placeholder="Filtrar por nombre o fecha (2026-11)">
+      <label class="check inline"><input id="actOnlyPasses" type="checkbox"> Solo con pasadas</label>
+    </div>
+    <table class="acts">
+      <thead><tr><th>Fecha</th><th>Nombre</th><th class="n">Distancia</th><th class="n">Duración</th>
+        <th class="n">Desnivel</th><th class="n">Pasadas</th><th></th></tr></thead>
+      <tbody id="actRows"></tbody>
+    </table>
+    <div id="actEmpty" class="muted empty" hidden>No hay actividades guardadas. Añádelas desde la izquierda.</div>
+  </div>
+</main>
+
+<!-- 4. Ruta completa ---------------------------------------------------------------------------->
+<main class="tab" id="tab-ruta" hidden>
+  <aside id="routeSide">
+    <div class="empty muted">Abre una ruta desde una pasada de <a href="#segmentos">Mis segmentos</a>
+      o desde <a href="#actividades">Actividades</a>.</div>
+  </aside>
+  <div class="mainArea">
+    <div id="routeMap" class="map"></div>
+    <div class="profileWrap">
+      <canvas id="routeProfile"></canvas>
+      <div id="routeProfileTip" class="profileTip" hidden></div>
+    </div>
+  </div>
+</main>
+
+<!-- 5. Exportar -------------------------------------------------------------------------------->
+<main class="tab" id="tab-exportar" hidden>
+  <div class="page">
+    <section class="card">
+      <h2>Paquete para el Karoo</h2>
+      <p class="hint">Reúne tus segmentos, PR y Media 6 en el formato que lee la extensión Sk-kST.</p>
+      <div id="pkgSummary" class="stats"></div>
+      <div class="buttons">
+        <button id="pushBtn" class="primary">Enviar al Karoo por cable</button>
+        <button id="pkgBtn">Solo generar el paquete</button>
+        <a id="zipLink" class="button" href="/api/package.zip">Descargar .zip</a>
+      </div>
+      <p class="hint">Para enviarlo, conecta el Karoo por USB con la depuración activada (es lo mismo que
+        <code>sk-kst karoo push</code>).</p>
+      <div id="pkgResult" class="small"></div>
+    </section>
   </div>
 </main>
 
@@ -100,6 +202,11 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="/static/app.js"></script>
+<script src="/static/common.js"></script>
+<script src="/static/create.js"></script>
+<script src="/static/segments.js"></script>
+<script src="/static/activities.js"></script>
+<script src="/static/route.js"></script>
+<script src="/static/export.js"></script>
 </body>
 </html>

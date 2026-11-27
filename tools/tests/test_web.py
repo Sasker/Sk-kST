@@ -34,6 +34,43 @@ def client(tmp_path):
     return TestClient(create_app(lib)), lib
 
 
+def run_job(c, r):
+    """Las importaciones van en segundo plano: espera a que termine y devuelve su resultado."""
+    import time
+
+    assert r.status_code == 200, r.text
+    job = r.json()["job"]
+    for _ in range(400):
+        st = c.get(f"/api/jobs/{job}").json()
+        if st["state"] != "running":
+            assert st["state"] == "done", st["error"]
+            assert st["done"] == st["files"], st
+            return st["result"]
+        time.sleep(0.02)
+    raise AssertionError("la importación no terminó")
+
+
+class FakeResp:
+    """Respuesta ya leída que lleva un trabajo en segundo plano (p. ej. al guardar un segmento)."""
+
+    status_code = 200
+
+    def __init__(self, data):
+        self.data = data
+        self.text = str(data)
+
+    def json(self):
+        return self.data
+
+
+def wait_save(c, r):
+    """Guardar un segmento lanza la búsqueda de sus pasadas: esperar a que acabe."""
+    data = r.json()
+    if r.status_code == 200 and data.get("job"):
+        run_job(c, FakeResp(data))
+    return data
+
+
 def upload(c, name="ruta.gpx", data=None):
     data = data or gpx_bytes(make_track(ROUTE, 8.0, ele=grade_6pct, name="Ruta U"), with_time=False)
     r = c.post("/api/tracks", files={"file": (name, data, "application/gpx+xml")})
@@ -45,7 +82,8 @@ def test_index_served(client):
     c, _ = client
     r = c.get("/")
     assert r.status_code == 200 and "Sk-kST" in r.text
-    assert c.get("/static/app.js").status_code == 200
+    for js in ("common", "create", "segments", "activities", "route", "export"):
+        assert c.get(f"/static/{js}.js").status_code == 200
 
 
 def test_upload_and_preview(client):
@@ -78,8 +116,11 @@ def test_upload_and_scan_gzipped(client):
     with tempfile.TemporaryDirectory() as tmp:
         fit = write_fit(make_track(ROUTE, 10.0, start_time=day(3)), Path(tmp) / "a.fit")
         data = gzip.compress(fit.read_bytes())
-    r = c.post("/api/history/scan-files", files=[("files", ("987654321.fit.gz", data))]).json()
-    assert r["completed"] == 1 and r["efforts"][0]["file"] == "987654321.fit.gz"
+    r = run_job(c, c.post("/api/activities/import-files", files=[("files", ("987654321.fit.gz", data))]))
+    assert r["completed"] == 1 and len(r["added"]) == 1
+    # Un nombre de fichero sin sentido (id de Strava) se cambia por "Salida"; se conserva la extensión.
+    act = r["added"][0]
+    assert act["name"] == "Salida" and act["file"].endswith(".fit.gz") and act["passes"] == 1
 
 
 def test_reject_bad_upload(client):
@@ -173,29 +214,38 @@ def test_short_segment_needs_force(client):
     assert c.post("/api/segments", json={**body, "force": True}).status_code == 200
 
 
-def test_scan_files_and_package(client):
+def test_import_activities_and_package(client):
     c, lib = client
     t = upload(c)
     c.post("/api/segments", json={"track_id": t["track_id"], "start_m": 500, "end_m": 2500, "name": "Esquina"})
 
     acts = [
-        ("lenta.gpx", gpx_bytes(make_track(ROUTE, 7.0, ele=grade_6pct, start_time=day(1)))),
-        ("rapida.gpx", gpx_bytes(make_track(ROUTE, 10.0, ele=grade_6pct, start_time=day(2)))),
+        ("lenta.gpx", gpx_bytes(make_track(ROUTE, 7.0, ele=grade_6pct, start_time=day(1), name="Lenta"))),
+        ("rapida.gpx", gpx_bytes(make_track(ROUTE, 10.0, ele=grade_6pct, start_time=day(2), name="Rápida"))),
         ("plan.gpx", gpx_bytes(make_track(ROUTE, 8.0), with_time=False)),
         ("roto.fit", b"basura"),
     ]
-    r = c.post("/api/history/scan-files", files=[("files", (n, d)) for n, d in acts])
-    assert r.status_code == 200, r.text
-    res = r.json()
-    assert res["completed"] == 2 and res["skipped_no_time"] == ["plan.gpx"]
+    res = run_job(c, c.post("/api/activities/import-files", files=[("files", (n, d)) for n, d in acts]))
+    assert res["completed"] == 2 and res["no_time"] == ["plan.gpx"] and len(res["added"]) == 2
     assert [e["file"] for e in res["errors"]] == ["roto.fit"]
     prs = [e for e in res["efforts"] if e["new_record"]]
-    assert len(prs) == 1 and prs[0]["file"] == "rapida.gpx" and abs(prs[0]["elapsed_s"] - 200) < 1
+    assert len(prs) == 1 and abs(prs[0]["elapsed_s"] - 200) < 1
 
-    assert res["added"] == 2
+    assert res["passes_added"] == 2
     seg = c.get("/api/segments").json()[0]
     assert abs(seg["record"]["time_s"] - 200) < 1 and seg["record"]["source"] == "rapida.gpx"
     assert seg["average"]["count"] == 2 and abs(seg["average"]["time_s"] - (2000 / 7 + 200) / 2) < 1.5
+
+    # Las copias quedan en la carpeta de actividades, por año y con fecha en el nombre.
+    listing = c.get("/api/activities").json()
+    assert [a["name"] for a in listing["activities"]] == ["Rápida", "Lenta"]  # la más reciente primero
+    assert all((lib.activities_dir / a["file"]).is_file() for a in listing["activities"])
+    assert all(a["passes"] == 1 for a in listing["activities"])
+
+    # Volver a importar lo mismo (o con otro nombre) no duplica nada.
+    again = run_job(c, c.post("/api/activities/import-files",
+                   files=[("files", ("otro_nombre.gpx", acts[0][1])), ("files", acts[1])]))
+    assert again["added"] == [] and again["known"] == 2 and again["passes_added"] == 0
 
     p = c.post("/api/package").json()
     assert p["segment_count"] == 1
@@ -204,13 +254,121 @@ def test_scan_files_and_package(client):
     assert {"index.json", "records.json"} <= set(z.namelist())
 
 
-def test_scan_path(client, tmp_path):
+def test_duplicate_by_start_time_prefers_fit(client, tmp_path):
+    from sk_kst.io.fitwrite import write_fit
+
+    c, lib = client
+    t = upload(c)
+    seg = c.post("/api/segments", json={"track_id": t["track_id"], "start_m": 500, "end_m": 2500,
+                                        "name": "Esquina"}).json()["segment"]
+    track = make_track(ROUTE, 8.0, ele=grade_6pct, start_time=day(1), name="Misma")
+    r1 = run_job(c, c.post("/api/activities/import-files", files=[("files", ("de_strava.gpx", gpx_bytes(track)))]))
+    gpx_id = r1["added"][0]["id"]
+    fit = write_fit(track, tmp_path / "karoo.fit")
+    r2 = run_job(c, c.post("/api/activities/import-files", files=[("files", ("karoo.fit", fit.read_bytes()))]))
+    assert r2["added"] == [] and len(r2["replaced"]) == 1
+    acts = c.get("/api/activities").json()["activities"]
+    assert len(acts) == 1 and acts[0]["file"].endswith(".fit") and acts[0]["id"] != gpx_id
+    # La pasada sigue enlazada a la actividad, ahora la copia FIT.
+    passes = c.get(f"/api/segments/{seg['id']}/detail").json()["passes"]
+    assert len(passes) == 1 and passes[0]["activity_id"] == acts[0]["id"]
+
+
+def test_segment_detail_and_activity(client):
+    c, lib = client
+    # Primero las actividades, después el segmento: al guardarlo se buscan sus pasadas en ellas.
+    files = [(f"s{i}.gpx", gpx_bytes(make_track(ROUTE, v, ele=grade_6pct, start_time=day(i), name=f"S{i}")))
+             for i, v in enumerate([7.0, 9.0, 8.0, 7.5, 8.5, 6.5, 10.0], start=1)]
+    run_job(c, c.post("/api/activities/import-files", files=[("files", f) for f in files]))
+    t = upload(c)
+    r = c.post("/api/segments", json={"track_id": t["track_id"], "start_m": 500, "end_m": 2500,
+                                      "name": "Esquina"}).json()
+    assert run_job(c, FakeResp(r))["passes_added"] == 7
+    d = c.get(f"/api/segments/{r['segment']['id']}/detail").json()
+    passes = d["passes"]
+    assert len(passes) == 7  # todas, no solo las 6 de la Media 6
+    assert [p["achieved_at"] for p in passes] == sorted(p["achieved_at"] for p in passes)
+    assert [p["in_average"] for p in passes] == [False] + [True] * 6
+    assert [p["is_pr"] for p in passes] == [False] * 6 + [True] and passes[-1]["delta_pr_s"] == 0
+    assert all(p["activity_id"] for p in passes)
+    # Contexto: hasta 250 m de la ruta original antes y después del segmento.
+    ctx = d["context"]
+    assert ctx["before"] and ctx["after"]
+
+    # La ruta completa de una pasada, con sus segmentos situados en ella.
+    a = c.get(f"/api/activities/{passes[-1]['activity_id']}").json()
+    assert a["activity"]["name"] == "S7" and len(a["track"]["points"]) > 10
+    (e,) = a["efforts"]
+    assert e["is_pr"] and abs(e["start_m"] - 500) < 15 and abs(e["end_m"] - 2500) < 15
+    assert c.get("/api/activities/nope").status_code == 404
+
+    # Buscar de nuevo no añade nada.
+    assert run_job(c, c.post(f"/api/segments/{r['segment']['id']}/rescan"))["passes_added"] == 0
+
+
+def test_import_path(client, tmp_path):
     c, _ = client
     t = upload(c)
     c.post("/api/segments", json={"track_id": t["track_id"], "start_m": 500, "end_m": 2500, "name": "Esquina"})
     d = tmp_path / "acts"
     d.mkdir()
     (d / "a.gpx").write_bytes(gpx_bytes(make_track(ROUTE, 8.0)))
-    r = c.post("/api/history/scan-path", json={"path": str(d)})
-    assert r.json()["completed"] == 1
-    assert c.post("/api/history/scan-path", json={"path": str(d / "nope")}).status_code == 400
+    r = run_job(c, c.post("/api/activities/import-path", json={"path": str(d)}))
+    assert r["completed"] == 1
+    # La carpeta queda recordada: «Actualizar» solo procesa lo nuevo.
+    assert c.get("/api/activities").json()["folders"] == [str(d.resolve())]
+    (d / "b.gpx").write_bytes(gpx_bytes(make_track(ROUTE, 9.0, start_time=day(5))))
+    r2 = run_job(c, c.post("/api/activities/refresh"))
+    assert r2["known"] == 1 and len(r2["added"]) == 1 and r2["completed"] == 1
+    c.post("/api/activities/folders/forget", json={"path": str(d.resolve())})
+    assert c.get("/api/activities").json()["folders"] == []
+    assert c.post("/api/activities/refresh").status_code == 400
+    assert c.get("/api/jobs/current").json()["job"] is None
+    assert c.post("/api/activities/import-path", json={"path": str(d / "nope")}).status_code == 400
+
+
+def test_page_and_scripts_are_revalidated(client):
+    c, _ = client
+    assert c.get("/").headers["cache-control"] == "no-cache"
+    assert c.get("/static/common.js").headers["cache-control"] == "no-cache"
+
+
+def test_large_import_keeps_every_activity(tmp_path):
+    """El índice se guarda cada 50 ficheros: no se debe perder nada de lo añadido después."""
+    from sk_kst.activities import ActivityStore
+
+    lib = Library(tmp_path / "lib")
+    d = tmp_path / "acts"
+    d.mkdir()
+    for i in range(120):
+        (d / f"a{i:03d}.gpx").write_bytes(gpx_bytes(make_track(ROUTE, 8.0, start_time=day(i))))
+    store = ActivityStore(lib)
+    r = store.import_files(sorted(d.iterdir()))
+    assert len(r.added) == 120 and len(store.all()) == 120
+    again = store.import_files(sorted(d.iterdir()))
+    assert again.known == 120 and again.added == []
+
+
+def test_rescan_all_and_open_activity_for_segment(client):
+    c, lib = client
+    files = [(f"s{i}.gpx", gpx_bytes(make_track(ROUTE, v, ele=grade_6pct, start_time=day(i), name=f"S{i}")))
+             for i, v in enumerate([7.0, 9.0], start=1)]
+    run_job(c, c.post("/api/activities/import-files", files=[("files", f) for f in files]))
+    act = c.get("/api/activities").json()["activities"][0]
+
+    # Abrir una actividad guardada como ruta para crear un segmento sobre ella.
+    t = c.post(f"/api/activities/{act['id']}/open").json()
+    assert t["has_time"] and len(t["points"]) > 10
+    r = c.post("/api/segments", json={"track_id": t["track_id"], "start_m": 500, "end_m": 2500,
+                                      "name": "Desde actividad"}).json()
+    assert r["segment"]["record"] is not None and r["job"]
+    run_job(c, FakeResp(r))
+    seg_id = r["segment"]["id"]
+    assert len(c.get(f"/api/segments/{seg_id}/detail").json()["passes"]) == 2
+    # El segmento se puede volver a editar con la misma ruta.
+    assert c.get(f"/api/segments/{seg_id}/source").status_code == 200
+
+    # Buscar en todo: nada nuevo, pero recorre las actividades que pasan cerca.
+    res = run_job(c, c.post("/api/segments/rescan-all"))
+    assert res["completed"] == 2 and res["passes_added"] == 0
+    assert c.post("/api/activities/nope/open").status_code == 404

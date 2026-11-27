@@ -1,0 +1,338 @@
+"""Carpeta personal de actividades: una copia de cada salida analizada, sin duplicados.
+
+    <activities>/
+      2026/2026-11-22_0807_Medio Bomberos.fit
+      index.json   {"format": 1, "activities": [{id, file, name, started_at, ...}]}
+
+Una misma salida puede llegar dos veces (de Strava y del Karoo, o con otro nombre): se reconoce por la
+hora de inicio (±60 s) y la distancia, y se guarda una sola copia, con preferencia por el FIT.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Callable
+
+from .io import base_name, read_track, track_format
+from .library import Library, _locked, now_iso
+from .matcher import Effort, find_efforts, iso
+from .model import Track
+
+SAME_START_S = 60.0
+SAME_DISTANCE = 0.10  # ±10 %
+_UNNAMED = re.compile(r"^[0-9a-f-]{16,}$|^\d+$", re.I)  # nombres de fichero sin sentido (uuid del Karoo, id de Strava)
+
+
+@dataclass
+class ImportResult:
+    files: int = 0
+    added: list[dict] = field(default_factory=list)
+    replaced: list[dict] = field(default_factory=list)  # duplicados que sustituyen a una copia peor
+    duplicates: list[tuple[str, dict]] = field(default_factory=list)  # (fichero, actividad que ya estaba)
+    no_time: list[str] = field(default_factory=list)
+    errors: list[tuple[str, str]] = field(default_factory=list)
+    efforts: list[Effort] = field(default_factory=list)
+    new_records: list[Effort] = field(default_factory=list)
+    passes_added: int = 0
+    known: int = 0  # ya guardadas o ya descartadas antes: se reconocen por su huella sin leerlas
+    done: int = 0  # ficheros procesados (para el progreso)
+    current: str = ""
+
+
+Progress = Callable[[ImportResult], None]
+
+
+def _parse(ts: str) -> datetime:
+    return datetime.strptime(ts, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+
+
+def _safe(name: str) -> str:
+    name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", name).strip(" .")
+    return name[:60] or "Salida"
+
+
+def display_name(track: Track, original: str) -> str:
+    name = (track.name or "").strip()
+    if not name or _UNNAMED.match(name):
+        name = base_name(original)
+    return "Salida" if _UNNAMED.match(name) else name
+
+
+def _bbox(track: Track) -> list[float]:
+    lats = [p.lat for p in track.points]
+    lons = [p.lon for p in track.points]
+    return [round(min(lats), 5), round(min(lons), 5), round(max(lats), 5), round(max(lons), 5)]
+
+
+class ActivityStore:
+    def __init__(self, library: Library) -> None:
+        self.library = library
+        self.root = library.activities_dir
+        self.index_path = self.root / "index.json"
+
+    # --- índice ------------------------------------------------------------------------------
+    # index.json: {"format": 1, "activities": [...], "skipped": {huella: motivo}, "folders": [...]}
+    @_locked
+    def _load(self) -> dict:
+        if not self.index_path.exists():
+            return {"format": 1, "activities": [], "skipped": {}, "folders": []}
+        doc = json.loads(self.index_path.read_text(encoding="utf-8"))
+        doc.setdefault("skipped", {})
+        doc.setdefault("folders", [])
+        return doc
+
+    @_locked
+    def _write(self, doc: dict) -> None:
+        self.root.mkdir(parents=True, exist_ok=True)
+        if self.index_path.exists():  # las carpetas se pueden cambiar mientras dura una importación
+            doc["folders"] = json.loads(self.index_path.read_text(encoding="utf-8")).get("folders", doc["folders"])
+        # Copia ordenada para escribir: no se cambia la lista de `doc`, que el importador sigue usando.
+        out = doc | {"activities": sorted(doc["activities"], key=lambda a: a["started_at"])}
+        tmp = self.index_path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+        tmp.replace(self.index_path)
+
+    def all(self) -> list[dict]:
+        return sorted(self._load()["activities"], key=lambda a: a["started_at"], reverse=True)
+
+    def _save(self, acts: list[dict]) -> None:
+        doc = self._load()
+        doc["activities"] = acts
+        self._write(doc)
+
+    # --- carpetas recordadas (para «Actualizar») ----------------------------------------------
+    def folders(self) -> list[str]:
+        return self._load()["folders"]
+
+    def remember_folder(self, folder: Path) -> None:
+        doc = self._load()
+        f = str(Path(folder).resolve())
+        if f not in doc["folders"]:
+            doc["folders"].append(f)
+            self._write_folders(doc["folders"])
+
+    def forget_folder(self, folder: str) -> None:
+        doc = self._load()
+        if folder in doc["folders"]:
+            doc["folders"].remove(folder)
+            self._write_folders(doc["folders"])
+
+    @_locked
+    def _write_folders(self, folders: list[str]) -> None:
+        doc = self._load()
+        self.index_path.parent.mkdir(parents=True, exist_ok=True)
+        doc["folders"] = folders
+        tmp = self.index_path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+        tmp.replace(self.index_path)
+
+    def get(self, act_id: str) -> dict:
+        for a in self.all():
+            if a["id"] == act_id:
+                return a
+        raise KeyError(act_id)
+
+    def path(self, act: dict) -> Path:
+        return self.root / act["file"]
+
+    def track(self, act_id: str) -> Track:
+        return read_track(self.path(self.get(act_id)))
+
+    # --- importar ----------------------------------------------------------------------------
+    def _find_duplicate(self, acts: list[dict], started: datetime, distance: float) -> dict | None:
+        for a in acts:
+            if abs((_parse(a["started_at"]) - started).total_seconds()) > SAME_START_S:
+                continue
+            ref = max(a["distance_m"], distance, 1.0)
+            if abs(a["distance_m"] - distance) / ref <= SAME_DISTANCE:
+                return a
+        return None
+
+    def import_files(self, files: list[Path], scan: bool = True, progress: Progress | None = None,
+                     res: ImportResult | None = None) -> ImportResult:
+        """Copia las actividades nuevas y busca en ellas pasadas por todos los segmentos.
+
+        Los ficheros ya vistos (guardados, sin tiempos o repetidos) se reconocen por su huella sin
+        volver a leerlos, así que añadir otra vez la misma carpeta solo procesa lo nuevo."""
+        res = res or ImportResult()
+        res.files = len(files)
+        doc = self._load()
+        acts: list[dict] = doc["activities"]
+        skipped: dict[str, str] = doc["skipped"]
+        by_id = {a["id"]: a for a in acts}
+        segments = self.library.segments() if scan else []
+        dirty = False
+        for n, f in enumerate(files, start=1):
+            res.current = f.name
+            try:
+                data = f.read_bytes()
+            except OSError as exc:
+                res.errors.append((f.name, str(exc)))
+                res.done = n
+                continue
+            act_id = hashlib.sha1(data).hexdigest()[:12]
+            if act_id in by_id or act_id in skipped:
+                res.known += 1
+                res.done = n
+                if progress:
+                    progress(res)
+                continue
+            try:
+                t = read_track(f)
+            except Exception as exc:  # fichero dañado o no soportado: seguir con el resto
+                res.errors.append((f.name, str(exc)))
+                res.done = n
+                continue
+            if not t.has_time or len(t.points) < 2:
+                res.no_time.append(f.name)
+                skipped[act_id] = "no_time"
+                dirty = True
+                res.done = n
+                continue
+            dup = self._find_duplicate(acts, t.points[0].time, t.length_m)
+            if dup is not None:
+                better = track_format(f) == ".fit" and track_format(dup["file"]) != ".fit"
+                if not better:
+                    res.duplicates.append((f.name, dup))
+                    skipped[act_id] = "duplicate"
+                    dirty = True
+                    res.done = n
+                    continue
+                acts.remove(dup)
+                by_id.pop(dup["id"], None)
+                self.path(dup).unlink(missing_ok=True)
+                skipped[dup["id"]] = "duplicate"  # si vuelve a aparecer la copia peor, se ignora
+            entry = self._store(f, data, act_id, t)
+            acts.append(entry)
+            by_id[act_id] = entry
+            dirty = True
+            if dup is not None:
+                self.library.relink_activity(dup["id"], act_id)
+                res.replaced.append(entry)
+            else:
+                res.added.append(entry)
+            # Se busca ya, para no tener cientos de rutas en memoria a la vez.
+            self._find_in(entry, t, segments, res)
+            res.done = n
+            if progress:
+                progress(res)
+            if dirty and n % 50 == 0:  # guardar de vez en cuando: si se corta, no se pierde todo
+                self._write(doc)
+                dirty = False
+        res.current = ""
+        self._write(doc)
+        if segments:
+            self._apply(segments, res)
+        return res
+
+    def _store(self, src: Path, data: bytes, act_id: str, t: Track) -> dict:
+        started = t.points[0].time
+        local = started.astimezone()  # nombre con la hora local, como la ves en el Karoo o Strava
+        name = display_name(t, src.name)
+        ext = src.name[len(base_name(src.name)):]  # conserva .fit, .gpx.gz…
+        rel = Path(f"{local:%Y}") / f"{local:%Y-%m-%d_%H%M}_{_safe(name)}{ext.lower()}"
+        dest = self.root / rel
+        if dest.exists():
+            rel = rel.with_name(f"{rel.name[: -len(ext)]}_{act_id[:6]}{ext.lower()}")
+            dest = self.root / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+        return {
+            "id": act_id,
+            "file": rel.as_posix(),
+            "name": name,
+            "original_name": src.name,
+            "started_at": iso(started),
+            "elapsed_s": round((t.points[-1].time - started).total_seconds()),
+            "distance_m": round(t.length_m, 1),
+            "elev_gain_m": _gain(t),
+            "bbox": _bbox(t),
+            "imported_at": now_iso(),
+        }
+
+    @staticmethod
+    def _find_in(act: dict, t: Track, segments: list[dict], res: ImportResult) -> None:
+        for s in segments:
+            if not near_start(act["bbox"], s):
+                continue
+            for e in find_efforts(t, s):
+                e.activity_id = act["id"]
+                res.efforts.append(e)
+
+    def _scan(self, items: list[tuple[dict, Track]], segments: list[dict], res: ImportResult) -> None:
+        for act, t in items:
+            self._find_in(act, t, segments, res)
+        self._apply(segments, res)
+
+    def _apply(self, segments: list[dict], res: ImportResult) -> None:
+        applied = self.library.apply_efforts(res.efforts, {s["id"]: s for s in segments})
+        res.new_records = applied.new_records
+        res.passes_added = applied.added
+
+    def scan_segment(self, segment: dict, res: ImportResult | None = None) -> ImportResult:
+        """Busca pasadas por un segmento (nuevo o modificado) en todas las actividades guardadas.
+        Solo se leen las que pasan cerca de su inicio, de una en una (con progreso en `res`)."""
+        res = res or ImportResult()
+        acts = [a for a in self.all() if near_start(a["bbox"], segment)]
+        res.files = len(acts)
+        for n, a in enumerate(acts, start=1):
+            res.current = a["name"] + " · " + a["started_at"][:10]
+            try:
+                self._find_in(a, read_track(self.path(a)), [segment], res)
+            except Exception as exc:
+                res.errors.append((a["file"], str(exc)))
+            res.done = n
+        res.current = ""
+        self._apply([segment], res)
+        return res
+
+    def rescan_all(self, res: ImportResult | None = None) -> ImportResult:
+        """Busca pasadas de todos los segmentos en todas las actividades guardadas, leyendo cada
+        actividad una sola vez (y solo las que pasan cerca del inicio de algún segmento)."""
+        res = res or ImportResult()
+        segments = self.library.segments()
+        acts = [a for a in self.all() if any(near_start(a["bbox"], s) for s in segments)]
+        res.files = len(acts)
+        for n, a in enumerate(acts, start=1):
+            res.current = a["name"] + " · " + a["started_at"][:10]
+            try:
+                self._find_in(a, read_track(self.path(a)), segments, res)
+            except Exception as exc:
+                res.errors.append((a["file"], str(exc)))
+            res.done = n
+        res.current = ""
+        self._apply(segments, res)
+        return res
+
+    def remove_copy(self, act_id: str) -> None:
+        acts = self.all()
+        act = next(a for a in acts if a["id"] == act_id)
+        self.path(act).unlink(missing_ok=True)
+        acts.remove(act)
+        self._save(acts)
+
+
+def _gain(t: Track) -> float:
+    eles = [p.ele for p in t.points if p.ele is not None]
+    if len(eles) < 2:
+        return 0.0
+    # Umbral de 2 m para no sumar el ruido de la altitud.
+    gain, ref = 0.0, eles[0]
+    for e in eles[1:]:
+        if e > ref + 2:
+            gain += e - ref
+            ref = e
+        elif e < ref - 2:
+            ref = e
+    return round(gain)
+
+
+def near_start(bbox: list[float], segment: dict, margin_deg: float = 0.003) -> bool:
+    """¿Puede la actividad pasar por el inicio del segmento? (margen ~300 m)."""
+    lat, lon = segment["start"]["lat"], segment["start"]["lon"]
+    return (bbox[0] - margin_deg <= lat <= bbox[2] + margin_deg) and (bbox[1] - margin_deg <= lon <= bbox[3] + margin_deg)

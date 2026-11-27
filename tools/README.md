@@ -20,18 +20,22 @@ sk-kst ui
 
 El editor se abre en el navegador (`http://127.0.0.1:8765`) y solo es accesible desde tu PC.
 
-1. **Ruta.** Abre o arrastra un GPX, TCX o FIT. Se dibuja en el mapa con su perfil debajo.
-2. **Segmento.** Haz clic en la ruta para marcar el inicio y el final, o arrastra sobre el perfil
-   para seleccionar un tramo. Los marcadores se pueden mover y se ajustan a la traza. Verás el
-   tramo coloreado por pendiente, los checkpoints y las estadísticas. Ponle nombre y guárdalo.
-3. **Mis segmentos.** Lista con el PR de cada uno. Al hacer clic se edita. Si cambias el inicio,
-   el final o los checkpoints, se crea una versión nueva y el PR anterior deja de contar.
-4. **Buscar mis tiempos.** Elige una carpeta o varios ficheros de actividades grabadas (con hora en
-   cada punto). Calcula tus tiempos en cada segmento y guarda el mejor como PR.
-5. **Exportar.** Genera el paquete para el Karoo o descárgalo en `.zip`.
+| Pestaña | Para qué |
+|---|---|
+| **Crear segmentos** | Abrir una ruta, marcar inicio y final (en el mapa o arrastrando sobre el perfil), nombrar y guardar. **＋ Nuevo segmento** empieza otro; la lista de abajo sirve para editar uno existente. Si cambias el inicio, el final o los checkpoints, se crea una versión nueva y el PR anterior deja de contar |
+| **Mis segmentos** | Todos en el mapa. Al elegir uno: solo ese tramo (con 250 m de contexto antes y después), su perfil, PR, Media 6 y todas sus pasadas (las más recientes arriba), cada una con **Ver ruta**. **↻ Buscar pasadas en todas mis actividades** recalcula todos los segmentos |
+| **Actividades** | Añadir la carpeta de tus salidas (se recuerda: **Actualizar** solo procesa los ficheros nuevos) o ficheros sueltos, con progreso en vivo. Se copian sin duplicados y se buscan las pasadas por todos los segmentos |
+| **Ruta** | La salida completa de una pasada: mapa, perfil y segmentos por los que pasa. **✂ Crear un segmento en esta ruta** la abre en Crear segmentos |
+| **Exportar al Karoo** | Enviar por cable, generar el paquete o descargarlo en `.zip` |
 
-La herramienta guarda una copia de cada ruta abierta en `<biblioteca>/sources`, para poder
-editar el segmento más adelante.
+Dónde guarda las cosas:
+
+| Qué | Dónde |
+|---|---|
+| Segmentos, PR y Media 6 | `~/.sk-kst/library` (`segments/`, `records.json`) |
+| Historial completo de pasadas | `~/.sk-kst/library/passes.json` (no va al Karoo) |
+| Rutas abiertas, para poder editar el segmento más tarde | `~/.sk-kst/library/sources` |
+| Copias de las actividades | `~/.sk-kst/activities/AAAA/AAAA-MM-DD_HHMM_nombre.fit` e `index.json` (otra carpeta con la variable `SK_KST_ACTIVITIES`) |
 
 ## Línea de comandos
 

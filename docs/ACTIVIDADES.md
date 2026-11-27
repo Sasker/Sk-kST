@@ -1,6 +1,15 @@
 # Importar actividades: propuesta
 
-Estado: **propuesta pendiente de decisiones**. La fase 3 ya está hecha; esto es lo siguiente. No hay nada implementado todavía.
+Estado: **en parte hecho** (2026-11-27). Ya existe la **carpeta de actividades** con copias sin
+duplicados, la pestaña **Actividades** del editor (añadir carpeta o ficheros) y el historial completo
+de pasadas. Falta importar el archivo de Strava (`activities.csv`), descargar del Karoo por cable y la
+API de Strava.
+
+Decidido:
+
+- Carpeta: `~/.sk-kst/activities` (copia de cada salida; se puede cambiar con `SK_KST_ACTIVITIES`).
+- Duplicados: misma hora de inicio (±60 s) y distancia (±10 %), o el mismo fichero. Gana el FIT.
+- Las pasadas anuladas no se guardan en el historial.
 
 ## Objetivo
 
@@ -50,7 +59,7 @@ Qué hará:
 
 Opciones: `--all-types` (todas las actividades) y `--dry-run` (enseñar qué haría sin copiar nada).
 
-En el editor visual: un botón **Importar archivo de Strava** en la sección 4.
+En el editor visual: un botón **Importar archivo de Strava** en la pestaña Actividades.
 
 > Los ficheros `.gz` ya se leen directamente (desde el 2026-11-25), igual que los TCX de Strava con
 > espacios antes de la cabecera XML.
