@@ -35,7 +35,7 @@ object Previews {
             offCourse = off,
         ))
 
-    private val approach = Display.Approach(SEGMENT, 450.0, RefSummary(420.0, 445.0, 6))
+    private val approach = Display.Approach(SEGMENT, 180.0, RefSummary(420.0, 445.0, 6))
 
     private val newPr = Display.Result(
         SEGMENT, completed = true, elapsedS = 405.0, abortReason = null, prBeforeS = 420.0, averageBeforeS = 445.0,

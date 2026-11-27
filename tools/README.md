@@ -52,7 +52,18 @@ sk-kst history scan D:\Actividades -v
 # Generar y validar el paquete para el Karoo
 sk-kst build --out out/package
 sk-kst validate out/package
+
+# Enviar segmentos y récords al Karoo por cable (adb) y recoger las pasadas nuevas
+sk-kst karoo push
+sk-kst karoo pull          # --keep para no borrarlas del Karoo
+
+# Probar sin bici: simular una ruta con el motor del Karoo, o convertirla en FIT para karoo-ride-replay
+sk-kst sim ruta.gpx --speed 25
+sk-kst fit ruta.gpx --speed 25 -o prueba.fit
 ```
+
+> Tras una salida simulada a 2× **no hagas `karoo pull`**: los tiempos salen a la mitad. Usa el
+> modo pruebas del Karoo, que no guarda las pasadas. Más detalles en el [manual](../MANUAL.md).
 
 La biblioteca se guarda en `~/.sk-kst/library`. Se puede cambiar con `--library` o con la
 variable de entorno `SK_KST_LIBRARY`.

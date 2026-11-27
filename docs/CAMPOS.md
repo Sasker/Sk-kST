@@ -1,6 +1,7 @@
 # Campos de datos de Sk-kST: especificación
 
-Referencia para implementar la fase 3. Acordada con el usuario el 2026-11-24.
+Especificación de los campos, avisos y ajustes de la extensión. Acordada el 2026-11-24 y
+actualizada con los cambios probados en el Karoo (2026-11-27).
 
 ## Criterios comunes
 
@@ -8,7 +9,8 @@ Referencia para implementar la fase 3. Acordada con el usuario el 2026-11-24.
   Todos aparecen en el editor de páginas dentro del grupo **Sk-kST**.
 - **Unidades**: las preferidas en el Karoo (`UserProfile.preferredUnit`), métricas o imperiales.
 - **Tiempos**: `m:ss`, y `h:mm:ss` a partir de una hora. Deltas con signo: `-0:12`, `+0:05`, `0:00`.
-- **Distancias**: `1,26 km`; por debajo de 1 km, `850 m`.
+- **Distancias**: siempre en km con 2 decimales. En el valor grande, **sin unidad** (`0,25` son 250 m;
+  `1,26`), para dejar sitio al número. En textos y líneas secundarias, con unidad (`en 0,45 km`).
 - **Colores de delta y proyección** (umbral configurable, por defecto 5 s):
 
   | Color | Cuándo |
@@ -25,8 +27,8 @@ Referencia para implementar la fase 3. Acordada con el usuario el 2026-11-24.
 
 | Momento | Cuándo |
 |---|---|
-| **Lejos** | No hay ningún segmento activo y ningún inicio a menos de 1 km |
-| **Aproximación** | El inicio de un segmento está a menos de 1 km. Los campos muestran ya sus datos (objetivo) |
+| **Lejos** | No hay ningún segmento activo y ningún inicio dentro del radio de aproximación (250 m por defecto) |
+| **Aproximación** | El inicio de un segmento está dentro del radio de aproximación (125, 250 o 500 m). Los campos muestran ya sus datos (objetivo) |
 | **Dentro** | Has cruzado la línea de salida y el segmento está activo |
 | **Resultado** | Tras terminar o anular, se mantiene el resultado final durante el tiempo configurado (30 s por defecto) |
 
@@ -68,8 +70,8 @@ guardado en el historial (PR y Media 6).
 ### 1. kST Segmento: nombre y estado
 | Momento | Muestra |
 |---|---|
-| Lejos | `Próximo: Togores v1 · 3,4 km`, o `Sin segmentos cerca` |
-| Aproximación | `Togores v1 · en 450 m` |
+| Lejos | `Togores v1` y debajo `próximo · 3,40 km`, o `Sin segmentos cerca` |
+| Aproximación | `Togores v1` y debajo `en 0,18 km` |
 | Dentro | `Togores v1`, y debajo `0,94 km · +58 m` |
 | Fuera del trazado | `⚠ Vuelve al trazado` durante los 15 s de gracia |
 | Resultado | `✔ 5:48 · +0:17 PR` (`✔ ¡NUEVO PR! 5:24` si lo es) o `✖ Anulado: fuera del trazado` |
@@ -107,9 +109,9 @@ guardado en el historial (PR y Media 6).
 | Momento | Muestra |
 |---|---|
 | Lejos | `--` |
-| Aproximación | Distancia **hasta el inicio**, con la etiqueta "AL INICIO" |
-| Dentro | Distancia hasta la meta |
-| Resultado | `0 m` |
+| Aproximación | Distancia **hasta el inicio**, con la etiqueta "AL INICIO" (`0,18`) |
+| Dentro | Distancia hasta la meta (`0,94`) |
+| Resultado | `0,00` |
 
 ### 7. kST Perfil (gráfico)
 - Perfil de elevación del segmento coloreado por pendiente con las bandas **Turbo** de Barberfish:
@@ -195,9 +197,9 @@ Sustituye a Segmento + Restante en una sola fila.
 
 | Momento | Muestra |
 |---|---|
-| Lejos | `PRÓXIMO · 3,4 km` y el nombre del próximo segmento |
-| Aproximación | `EN 450 M`, el nombre, longitud y desnivel, y la barra vacía |
-| Dentro | `SEGMENTO · 70 %`, el nombre, `quedan 950 m · +45 m` y la barra recorrida con tu posición (blanca) y la del fantasma (azul) |
+| Lejos | `PRÓXIMO` con `3,40 km` y el nombre del próximo segmento |
+| Aproximación | `EN 0,18 KM`, el nombre, longitud y desnivel, y la barra vacía |
+| Dentro | `SEGMENTO · 70 %`, el nombre, `quedan 0,95 km · +45 m` y la barra recorrida con tu posición (blanca) y la del fantasma (azul) |
 | Fuera del trazado | Fondo rojo y `⚠ Vuelve al trazado` |
 | Resultado | El mismo texto que el campo Segmento (`✔ ¡NUEVO PR! 6:45`…) con su color |
 
@@ -222,25 +224,40 @@ Todos se pueden desactivar en los ajustes.
 
 | Evento | Pitido | Aviso en pantalla (`InRideAlert`) |
 |---|---|---|
-| Empieza un segmento | Corto | `Togores v1 · PR 5:31 · Media 5:52` |
-| Termina | — | `5:48 · +0:17 PR · -0:04 Media` |
+| A 100 m del inicio | — | `En 100 m: Togores v1` y debajo `PR 5:31 · AVG 5:52`, durante 5 s |
+| Empieza un segmento | Corto | `▶ Togores v1` y debajo `PR 5:31 · AVG 5:52` |
+| Termina | — | `5:48 · +0:17 PR · -0:04 AVG` |
 | Nuevo PR | Especial (melodía corta) | `¡NUEVO PR! 5:24 (-0:07)` con fondo verde |
 | Anulado | Grave | `Anulado: fuera del trazado` / `checkpoint saltado` |
+
+**Aviso de los 100 m y altas velocidades.** El aviso previo y el de inicio usan el mismo hueco de
+aviso, así que el de inicio **sustituye** al previo en cuanto cruzas la salida: nunca queda debajo ni
+detrás. Si la primera posición dentro del radio ya está a menos de 40 m del inicio (vas muy rápido),
+no se muestra el previo y sale directamente el de inicio. Solo se avisa una vez por aproximación.
 
 ## Ajustes (pantalla de la app)
 
 | Ajuste | Valores | Por defecto |
 |---|---|---|
 | Refresco de los campos | 1, 2, 3, 5 s | 1 s |
-| Umbral de color | 2–15 s | 5 s |
-| Referencia de proyección y fantasma | PR, Media 6 | PR |
+| Umbral de color | 2, 3, 5, 8, 10, 15 s | 5 s |
+| Referencia de proyección y fantasma | PR, AVG (Media 6) | PR |
 | Duración del resultado tras terminar | 15, 30, 60, 120 s | 30 s |
+| Radio de aproximación | 125, 250, 500 m | 250 m |
+| Pitidos | sí/no (empezar, PR, anulado) | sí |
+| Avisos en pantalla (incluido el de 100 m) | sí/no | sí |
+| Inicio y meta de los segmentos en el mapa | sí/no | sí |
 | Modo pruebas (no guarda pasadas ni PR; para salidas simuladas) | sí/no | no |
 | Datos de cada casilla de los compuestos configurables | 7 datos posibles | ver «Campos compuestos» |
-| Pitidos | sí/no (empezar, PR, anulado) | sí |
-| Avisos en pantalla | sí/no | sí |
-| POI de inicios en el mapa | sí/no | sí |
-| Radio de aproximación | 0,5–2 km | 1 km |
+
+En la pantalla, cada campo compuesto aparece en su **propio recuadro** con el título, el número de
+casillas y su disposición en fila completa (p. ej. `6 casillas · 2×3 en fila completa`). Las casillas
+se nombran por su posición (`Arriba · izquierda`, `Abajo · centro`…), separadas por líneas.
+
+## Mapa
+
+Por cada segmento cargado alrededor (celda actual y vecinas) se ponen dos POI: `kST inicio · nombre`
+(tipo control) en la salida y `kST meta · nombre` en la llegada. Se actualizan al cambiar de celda.
 
 ## Página recomendada
 

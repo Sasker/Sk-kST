@@ -6,7 +6,8 @@ Necesita Karoo OS 1.634.2440 o posterior.
 | Módulo | Contenido |
 |---|---|
 | `core` | Kotlin puro, sin Android: geometría, celdas, máquina de estados, delta. Se prueba en el PC. |
-| `app` | La extensión: servicio, campos de datos (RemoteViews) y pantalla de la app. |
+| `core-sim` | Ejecutable de consola que pasa una ruta por el motor (lo usa `sk-kst sim`). |
+| `app` | La extensión: servicio, campos simples y compuestos (RemoteViews), avisos, POI de inicio y meta en el mapa, y pantalla de ajustes. |
 
 ## Configuración validada
 
@@ -42,6 +43,15 @@ Tras la primera instalación:
 1. Abre **Sk-kST** una vez desde el menú de apps del Karoo.
 2. Reinicia el Karoo (apagar y encender).
 3. Añade los campos a una página de datos del perfil de ruta.
+4. Envía los segmentos desde el PC con `sk-kst karoo push`.
+
+Los datos de la extensión en el Karoo:
+
+| Qué | Dónde |
+|---|---|
+| Paquete de segmentos (lo escribe `karoo push`) | `/sdcard/Android/data/io.github.sasker.skkst/files/package` |
+| Pasadas pendientes de recoger (`karoo pull`) | `/sdcard/Android/data/io.github.sasker.skkst/files/efforts` |
+| PR y Media 6 | interno de la app (`records.json`); se borra con `adb shell pm clear io.github.sasker.skkst` |
 
 Para ver los registros de la extensión:
 

@@ -59,7 +59,7 @@ class MainActivity : Activity() {
             store.update { it.copy(colorThresholdS = Settings.THRESHOLD[i]) }
         })
         col.addView(section("Referencia de proyección y fantasma"))
-        col.addView(choices(listOf("PR", "Media 6"), if (s.reference == Reference.PR) 0 else 1) { i ->
+        col.addView(choices(listOf("PR", "AVG (Media 6)"), if (s.reference == Reference.PR) 0 else 1) { i ->
             store.update { it.copy(reference = if (i == 0) Reference.PR else Reference.AVERAGE) }
         })
         col.addView(note("Se aplica a partir de la siguiente actividad."))
@@ -68,14 +68,14 @@ class MainActivity : Activity() {
             store.update { it.copy(resultHoldS = Settings.RESULT_HOLD[i]) }
         })
         col.addView(section("Radio de aproximación"))
-        col.addView(choices(listOf("500 m", "1 km", "2 km"), Settings.APPROACH.indexOf(s.approachRadiusM)) { i ->
+        col.addView(choices(Settings.APPROACH.map { "$it m" }, Settings.APPROACH.indexOf(s.approachRadiusM)) { i ->
             store.update { it.copy(approachRadiusM = Settings.APPROACH[i]) }
         })
 
         col.addView(section("Avisos"))
         col.addView(toggle("Pitidos (empezar, PR, anulado)", s.beeps) { v -> store.update { it.copy(beeps = v) } })
         col.addView(toggle("Avisos en pantalla", s.alerts) { v -> store.update { it.copy(alerts = v) } })
-        col.addView(toggle("Inicios de segmento en el mapa", s.mapPois) { v -> store.update { it.copy(mapPois = v) } })
+        col.addView(toggle("Inicio y meta de los segmentos en el mapa", s.mapPois) { v -> store.update { it.copy(mapPois = v) } })
 
         col.addView(section("Pruebas"))
         col.addView(toggle("Modo pruebas (no guarda pasadas ni PR)", s.testMode) { v ->
@@ -86,18 +86,9 @@ class MainActivity : Activity() {
             "Se aplica a partir de la siguiente actividad."))
 
         col.addView(section("Campos compuestos"))
-        col.addView(note("Qué dato muestra cada casilla. La disposición (fila, columna, 2×2…) se adapta sola al hueco de la página."))
-        for (m in MultiId.entries.filter { it.configurable }) {
-            col.addView(text("kST ${m.title}", 14f, bold = true).apply { setPadding(0, (10 * dp).toInt(), 0, (2 * dp).toInt()) })
-            store.current.slotsFor(m).forEachIndexed { i, current ->
-                col.addView(slotPicker("Casilla ${i + 1}", current) { picked ->
-                    store.update { s ->
-                        val slots = s.slotsFor(m).toMutableList().also { it[i] = picked }
-                        s.copy(slots = s.slots + (m.typeId to slots))
-                    }
-                })
-            }
-        }
+        col.addView(note("Elige qué dato va en cada casilla. Las posiciones son las de una fila completa; en media fila " +
+            "la rejilla se reorganiza sola."))
+        for (m in MultiId.entries.filter { it.configurable }) col.addView(compoundCard(m))
 
         col.addView(section("Segmentos"))
         col.addView(note("Desde el PC: «sk-kst karoo push» copia tus segmentos y récords; «sk-kst karoo pull» " +
@@ -180,16 +171,80 @@ class MainActivity : Activity() {
         return row
     }
 
+    /** Recuadro de un campo compuesto: título, disposición y sus casillas separadas por líneas. */
+    private fun compoundCard(m: MultiId): View {
+        val pad = (10 * dp).toInt()
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad, pad, pad / 2)
+            background = GradientDrawable().apply {
+                cornerRadius = 10 * dp
+                setColor(0x14FFFFFF)
+                setStroke((1 * dp).toInt(), 0xFF777777.toInt())
+            }
+        }
+        val rows = m.slots / m.wideCols
+        card.addView(text("kST ${m.title}", 16f, bold = true))
+        card.addView(note(if (m.withProgress) "Progreso del segmento arriba y ${m.slots} casillas debajo (${rows}×${m.wideCols})"
+            else "${m.slots} casillas · ${rows}×${m.wideCols} en fila completa"))
+        val names = slotNames(rows, m.wideCols)
+        store.current.slotsFor(m).forEachIndexed { i, current ->
+            card.addView(divider())
+            card.addView(slotPicker(names[i], current) { picked ->
+                store.update { s ->
+                    val slots = s.slotsFor(m).toMutableList().also { it[i] = picked }
+                    s.copy(slots = s.slots + (m.typeId to slots))
+                }
+            })
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, (12 * dp).toInt(), 0, 0)
+            addView(card)
+        }
+    }
+
+    /** Nombre de cada casilla según su posición en la rejilla de fila completa. */
+    private fun slotNames(rows: Int, cols: Int): List<String> {
+        val col = when (cols) {
+            2 -> listOf("izquierda", "derecha")
+            3 -> listOf("izquierda", "centro", "derecha")
+            4 -> listOf("1.ª izquierda", "2.ª", "3.ª", "4.ª derecha")
+            else -> (1..cols).map { "columna $it" }
+        }
+        val row = when (rows) {
+            1 -> listOf("")
+            2 -> listOf("Arriba", "Abajo")
+            else -> (1..rows).map { "Fila $it" }
+        }
+        return row.flatMap { r -> col.map { c -> if (r.isEmpty()) c.replaceFirstChar { it.uppercase() } else "$r · $c" } }
+    }
+
+    private fun divider() = View(this).apply {
+        setBackgroundColor(0x33FFFFFF)
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (1 * dp).toInt().coerceAtLeast(1))
+            .apply { topMargin = (4 * dp).toInt(); bottomMargin = (4 * dp).toInt() }
+    }
+
     /** Selector del dato de una casilla de un campo compuesto. */
     private fun slotPicker(label: String, current: FieldId, onPick: (FieldId) -> Unit): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        row.addView(text(label, 14f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(text(label, 14f).apply { alpha = 0.8f }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val choices = MultiId.SLOT_CHOICES
         val spinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, choices.map(MultiId::choiceName))
+            // Vista compacta para el valor elegido (cabe entero) y lista desplegable normal.
+            adapter = object : ArrayAdapter<String>(this@MainActivity, android.R.layout.simple_spinner_item,
+                choices.map(MultiId::choiceName)) {
+                // El valor elegido a 14 sp y sin márgenes extra: "Proyección" cabe entero en 480 px.
+                override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
+                    (super.getView(position, convertView, parent) as TextView).apply {
+                        textSize = 14f
+                        setPadding(0, paddingTop, 0, paddingBottom)
+                    }
+            }.apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
             setSelection(choices.indexOf(current).coerceAtLeast(0))
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
@@ -198,7 +253,7 @@ class MainActivity : Activity() {
                 override fun onNothingSelected(parent: AdapterView<*>?) = Unit
             }
         }
-        row.addView(spinner, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.4f))
+        row.addView(spinner, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.5f))
         return row
     }
 

@@ -182,6 +182,33 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
         handle(events, fix.timeS)
         m.settings = settingsStore.current.display(_metric.value)
         _display.value = m.current(fix, fix.timeS)
+        preAlert(_display.value)
+    }
+
+    /** Segmento ya avisado a 100 m (o ya empezado): no se repite hasta alejarse. */
+    private var preAlerted: String? = null
+
+    /**
+     * Aviso flotante a 100 m del inicio. Usa el mismo hueco de aviso que el de inicio, así que si
+     * se va muy rápido el de inicio lo sustituye y nunca queda tapado. A menos de 40 m no se lanza
+     * (el inicio llega en segundos).
+     */
+    private fun preAlert(d: Display) {
+        when (d) {
+            is Display.Approach -> {
+                if (d.distanceM > Limits.PRE_ALERT_M || d.distanceM < Limits.PRE_ALERT_MIN_M || preAlerted == d.segment.id) return
+                preAlerted = d.segment.id
+                val s = settingsStore.current
+                if (!s.alerts) return
+                val refs = listOfNotNull(
+                    d.refs.prS?.let { "PR ${TimeFormat.elapsed(it)}" },
+                    d.refs.averageS?.let { "AVG ${TimeFormat.elapsed(it)}" },
+                ).joinToString(" · ").ifEmpty { "Primera pasada" }
+                alert("segment", "En ${(d.distanceM / 10).toInt() * 10} m: ${d.segment.name}", refs, R.color.kst_alert_bg, 5_000)
+            }
+            is Display.Far -> preAlerted = null
+            else -> Unit
+        }
     }
 
     /** Sin fixes nuevos (parado en un semáforo) el resultado también debe caducar. */
@@ -204,14 +231,16 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
             when (e) {
                 is EngineEvent.Started -> {
                     Log.i(TAG, "Empieza «${e.segment.name}»")
+                    preAlerted = e.segment.id // ya no tiene sentido el aviso de los 100 m
                     if (s.beeps) beep(Tones.START_TONES)
                     if (s.alerts) {
                         val refs = model?.refs(e.segment)
                         val detail = listOfNotNull(
                             refs?.prS?.let { "PR ${TimeFormat.elapsed(it)}" },
-                            refs?.averageS?.let { "Media ${TimeFormat.elapsed(it)}" },
+                            refs?.averageS?.let { "AVG ${TimeFormat.elapsed(it)}" },
                         ).joinToString(" · ").ifEmpty { "Primera pasada" }
-                        alert("start", e.segment.name, detail, R.color.kst_alert_bg, 6_000)
+                        // Mismo hueco ("segment") que el aviso de los 100 m: lo sustituye si sigue en pantalla.
+                        alert("segment", "▶ ${e.segment.name}", detail, R.color.kst_alert_bg, 6_000)
                     }
                 }
                 is EngineEvent.Completed -> {
@@ -247,6 +276,11 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
 
     private fun alert(kind: String, title: String, detail: String, bgColor: Int, dismissMs: Long) {
         karoo.dispatch(InRideAlert("skkst-$kind", R.drawable.ic_skkst, title, detail, dismissMs, bgColor, R.color.kst_text_on_color))
+    }
+
+    private object Limits {
+        const val PRE_ALERT_M = 100.0
+        const val PRE_ALERT_MIN_M = 40.0
     }
 
     private object Tones {

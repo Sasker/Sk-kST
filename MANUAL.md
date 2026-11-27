@@ -33,7 +33,8 @@ E:\Users\Karoo\Sk-kST\
 |---|---|
 | 1. Contrato de datos y herramienta del PC (con editor visual) | Hecha |
 | 2. Motor en Kotlin, probado igual que el de Python, con simulador | Hecha |
-| 3. Campos reales en el Karoo, ajustes y POI en el mapa | En curso: hecho, falta probar en el Karoo |
+| 3. Campos reales en el Karoo, ajustes, avisos y POI en el mapa | Hecha y probada en el Karoo con una salida simulada. Falta la primera salida real con `karoo pull` |
+| — Importar actividades (Strava, Karoo) | Propuesta en [docs/ACTIVIDADES.md](docs/ACTIVIDADES.md), pendiente de decisiones |
 | 4. Sincronización por WiFi | Pendiente |
 | 5. Publicación en GitHub con actualizaciones automáticas | Pendiente |
 
@@ -229,15 +230,45 @@ Recoge las pasadas que ha registrado el Karoo (completadas y anuladas), las aña
 ### Campos en las páginas de datos
 
 En el Karoo: **Perfiles → (tu perfil) → Páginas → editar una página → añadir campo → Sk-kST**.
-Hay 9 campos simples (Segmento, Tiempo, PR, Δ PR, Proyección, Restante, Media 6, Δ Media 6 y Perfil)
-y campos compuestos que reúnen varios datos en un hueco, cada casilla con su color: **PR | AVG**,
-**Δ PR | Δ AVG**, **Triple**, **HUD**, **HUD referencias**, **Panel** y **Segmento + progreso**. Cada uno tiene
-una disposición para fila completa y otra para media fila (docs/CAMPOS.md), y en la app Sk-kST eliges qué dato va en cada casilla.
-Qué muestra cada uno: [docs/CAMPOS.md](docs/CAMPOS.md). En el editor de páginas muestran ejemplos que
-van cambiando.
+En el editor de páginas los campos muestran ejemplos que van cambiando (todos a la vez), para ver
+cada estado y color. El detalle de cada campo está en [docs/CAMPOS.md](docs/CAMPOS.md).
 
-Los **ajustes** (refresco, umbral de color, referencia PR/Media 6, duración del resultado, radio de
-aproximación, pitidos, avisos y POI del mapa) están en la app **Sk-kST** del menú del Karoo.
+| Tipo | Campos |
+|---|---|
+| Simples | Segmento, Tiempo, PR, Δ PR, Proyección, Restante, Media 6, Δ Media 6 y Perfil |
+| Dobles | PR \| AVG y Δ PR \| Δ AVG: apilados en media fila, lado a lado en fila completa |
+| Compuestos configurables | Triple (1×3), HUD (1×4), HUD referencias (1×4) y Panel (2×3) |
+| Especiales | Segmento + progreso (con barra) y **Segmento + panel**, pensado para páginas de 2 filas junto al Perfil |
+
+- **Distancias**: en km con 2 decimales y sin unidad (`0,25` son 250 m), para dejar sitio a los
+  números. En los textos ("quedan 1,50 km") sí se muestra la unidad.
+- **Tamaño del espacio**: lo decide el Karoo según la página, y una extensión no puede pedir más.
+  Los campos ajustan el texto al hueco que reciben.
+
+### Ajustes (app Sk-kST del menú del Karoo)
+
+| Ajuste | Opciones (por defecto en negrita) |
+|---|---|
+| Refresco de los campos | **1 s**, 2, 3, 5 s |
+| Umbral de color (gris si la diferencia es menor) | 2, 3, **5**, 8, 10, 15 s |
+| Referencia de proyección y fantasma | **PR**, AVG (Media 6) |
+| Mostrar el resultado tras terminar | 15 s, **30 s**, 1 min, 2 min |
+| Radio de aproximación | 125 m, **250 m**, 500 m |
+| Pitidos · avisos en pantalla · inicio y meta en el mapa | **sí** / no |
+| Modo pruebas (no guarda pasadas ni PR) | sí / **no** |
+| Campos compuestos | Un recuadro por campo con sus casillas, nombradas por posición ("Arriba · izquierda"…) |
+
+### Avisos y mapa durante la ruta
+
+| Momento | Aviso |
+|---|---|
+| A **100 m** del inicio | Aviso flotante `En 100 m: Togores v1` con PR y AVG |
+| Al cruzar la salida | Pitido y aviso `▶ Togores v1 · PR 5:31 · AVG 5:43`. Ocupa el mismo hueco que el de los 100 m y lo sustituye, así que a mucha velocidad nunca queda tapado |
+| Al terminar | `Togores v1: 5:48 · +0:17 PR · +0:05 AVG`; con PR nuevo, melodía y `¡NUEVO PR!` en verde |
+| Si se anula | Pitido grave y `Anulado: fuera del trazado` / `checkpoint saltado` |
+
+En el **mapa** aparecen dos marcas por cada segmento cercano: `kST inicio · nombre` en la salida y
+`kST meta · nombre` en la llegada.
 
 ### Ver qué hace la extensión (registros)
 
@@ -256,17 +287,16 @@ adb exec-out screencap -p > karoo.png
 > En PowerShell, la redirección `>` puede estropear las imágenes. Si `karoo.png` no se abre, usa:
 > `cmd /c "adb exec-out screencap -p > karoo.png"`
 
-### Copiar una actividad FIT al Karoo (para karoo-ride-replay)
-
-```powershell
-adb push subida.fit /sdcard/FitFiles/
-```
-
-karoo-ride-replay (github.com/lgangitano/karoo-ride-replay) la reproduce como GPS simulado. Para
-que funcione hay que elegirla en *Opciones de desarrollador → Seleccionar app de ubicación
-simulada*.
-
 ### Probar un segmento sin salir de casa (salida simulada)
+
+Se usa **karoo-ride-replay** (github.com/lgangitano/karoo-ride-replay), que reproduce un FIT como GPS
+simulado. Preparación, una sola vez:
+
+- Instálala.
+- Elígela en *Opciones de desarrollador → Seleccionar app de ubicación simulada*.
+
+> Copia los FIT de prueba a `Download`, **no a `FitFiles`**, que es donde el Karoo guarda tus salidas
+> reales.
 
 1. **Prepara un recorte** de una actividad que pase por el segmento (unos minutos antes y después):
    ```powershell
@@ -283,6 +313,9 @@ simulada*.
    resultado, avisos y pitidos.
 5. Al terminar, **descarta la actividad**, para que no acabe en tu historial ni en Strava.
 6. **Desactiva el modo pruebas** antes de salir en bici de verdad.
+
+Durante la reproducción, karoo-ride-replay pone el reloj del Karoo en la fecha del FIT. Al terminar
+lo devuelve a la hora real; si no lo hace, corrígelo en Ajustes.
 
 > Si alguna vez se cuela un PR falso, borra los datos de la extensión y vuelve a copiar los
 > segmentos del PC. Se pierden los ajustes y lo que el Karoo no haya recogido con `pull`:
@@ -312,8 +345,9 @@ Ojo: se borran también sus datos (PR guardados en el Karoo).
 
 Los tests de Kotlin incluyen la **paridad con Python**: los 9 escenarios (recorrido perfecto, ruido,
 atajo, desvío, dos vueltas…) deben dar exactamente los mismos tiempos en los dos lenguajes.
-Los tests de Python incluyen dos que ejecutan el simulador real; se saltan si `core-sim` no está
-compilado.
+También comprueban lo que muestran los campos en cada momento (textos, colores, distancias como
+`0,25`). Los tests de Python incluyen dos que ejecutan el simulador real; se saltan si `core-sim` no
+está compilado.
 
 ---
 
@@ -374,6 +408,10 @@ git push
 | `sk-kst sim` da resultados de una versión antigua del motor | Recompila: `.\gradlew.bat :core-sim:installDist` en `karoo\` |
 | Los campos de Sk-kST no aparecen en el Karoo | Abre la app una vez desde el menú y reinicia el Karoo |
 | Los campos dicen "Sin segmentos cerca" | No hay segmentos en 5–10 km a la redonda, o falta `sk-kst karoo push` (la app muestra cuántos segmentos tiene) |
+| Los campos solo muestran "--" con la actividad en marcha | Aún no hay GPS (en interior puede no llegar nunca). Para probar en casa, usa una salida simulada |
+| Tiempos a la mitad o PR imposible tras una prueba | Reproducción a 2× sin modo pruebas. **No hagas `karoo pull`**: `adb shell pm clear io.github.sasker.skkst` y luego `sk-kst karoo push` |
+| Un campo compuesto sale en blanco en el editor | Sal del editor de páginas y vuelve a entrar. Si sigue igual, mira `adb logcat` buscando `Error in view` |
+| No sale el aviso de los 100 m | Revisa que *Avisos en pantalla* esté activo. Si vas a más de unos 40 km/h, puede saltar directamente el de inicio |
 | `sk-kst karoo push` dice que la extensión no está instalada | Instálala antes con `adb install -r ...app-release.apk` (sección 4) |
 
 ---

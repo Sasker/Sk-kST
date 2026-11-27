@@ -47,7 +47,7 @@ class SkKstExtension : KarooExtension(EXTENSION_ID, BuildConfig.VERSION_NAME) {
         runtime.start()
     }
 
-    /** POI en el mapa: el inicio de cada segmento cargado alrededor (celda actual y vecinas). */
+    /** POI en el mapa: inicio y meta de cada segmento cargado alrededor (celda actual y vecinas). */
     override fun startMap(emitter: Emitter<MapEffect>) {
         val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
         emitter.setCancellable { scope.cancel() }
@@ -57,13 +57,22 @@ class SkKstExtension : KarooExtension(EXTENSION_ID, BuildConfig.VERSION_NAME) {
                 .distinctUntilChanged()
                 .collect { segs ->
                     if (shown.isNotEmpty()) emitter.safeNext(HideSymbols(shown))
-                    val symbols = segs.map { seg ->
-                        Symbol.POI(
-                            id = "skkst-${seg.id}",
-                            lat = seg.start.lat,
-                            lng = seg.start.lon,
-                            type = Symbol.POI.Types.CONTROL,
-                            name = "kST · ${seg.name}",
+                    val symbols = segs.flatMap { seg ->
+                        listOf(
+                            Symbol.POI(
+                                id = "skkst-${seg.id}",
+                                lat = seg.start.lat,
+                                lng = seg.start.lon,
+                                type = Symbol.POI.Types.CONTROL,
+                                name = "kST inicio · ${seg.name}",
+                            ),
+                            Symbol.POI(
+                                id = "skkst-${seg.id}-end",
+                                lat = seg.end.lat,
+                                lng = seg.end.lon,
+                                type = Symbol.POI.Types.GENERIC,
+                                name = "kST meta · ${seg.name}",
+                            ),
                         )
                     }
                     if (symbols.isNotEmpty()) emitter.safeNext(ShowSymbols(symbols))

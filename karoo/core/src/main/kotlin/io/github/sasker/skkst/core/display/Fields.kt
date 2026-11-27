@@ -5,7 +5,6 @@ import io.github.sasker.skkst.core.model.AbortReason
 import io.github.sasker.skkst.core.model.Segment
 import io.github.sasker.skkst.core.tracker.Reference
 import kotlin.math.abs
-import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -59,9 +58,9 @@ object Fields {
         }
         FieldId.PROJECTION -> projection(d, s)
         FieldId.REMAINING -> when (d) {
-            is Display.Approach -> FieldView("AL INICIO", distance(d.distanceM, s.metric))
-            is Display.Active -> view(id, distance(d.live.remainingM, s.metric))
-            is Display.Result -> view(id, if (d.completed) distance(0.0, s.metric) else NONE)
+            is Display.Approach -> FieldView("AL INICIO", km(d.distanceM, s.metric))
+            is Display.Active -> view(id, km(d.live.remainingM, s.metric))
+            is Display.Result -> view(id, if (d.completed) km(0.0, s.metric) else NONE)
             else -> view(id, NONE)
         }
         FieldId.AVERAGE -> when (d) {
@@ -84,12 +83,14 @@ object Fields {
         else -> Tone.WORSE
     }
 
-    fun distance(m: Double, metric: Boolean): String = if (metric) {
-        if (m < 1000) "${(floor(m / 10) * 10).roundToInt()} m" else decimal(m / 1000, 2) + " km"
-    } else {
-        val mi = m / 1609.344
-        if (mi < 0.1) "${(m * 3.28084 / 10).roundToInt() * 10} ft" else decimal(mi, 2) + " mi"
-    }
+    /**
+     * Distancia para el valor de un campo: siempre en km (o millas) con 2 decimales y **sin unidad**,
+     * para dejar sitio a los números: 250 m → "0,25", 1,5 km → "1,50".
+     */
+    fun km(m: Double, metric: Boolean): String = decimal(if (metric) m / 1000 else m / 1609.344, 2)
+
+    /** Distancia dentro de un texto ("quedan 1,50 km", "próximo · 3,40 km"): con unidad para no confundir. */
+    fun distance(m: Double, metric: Boolean): String = km(m, metric) + if (metric) " km" else " mi"
 
     fun abortText(r: AbortReason?) = when (r) {
         AbortReason.OFF_COURSE -> "fuera del trazado"

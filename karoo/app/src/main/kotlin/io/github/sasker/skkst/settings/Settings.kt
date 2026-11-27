@@ -16,7 +16,7 @@ data class Settings(
     val colorThresholdS: Int = 5,
     val reference: Reference = Reference.PR,
     val resultHoldS: Int = 30,
-    val approachRadiusM: Int = 1000,
+    val approachRadiusM: Int = 250,
     val beeps: Boolean = true,
     val alerts: Boolean = true,
     val mapPois: Boolean = true,
@@ -43,7 +43,7 @@ data class Settings(
         val REFRESH = listOf(1, 2, 3, 5)
         val THRESHOLD = listOf(2, 3, 5, 8, 10, 15)
         val RESULT_HOLD = listOf(15, 30, 60, 120)
-        val APPROACH = listOf(500, 1000, 2000)
+        val APPROACH = listOf(125, 250, 500)
     }
 }
 
@@ -92,7 +92,7 @@ class SettingsStore private constructor(context: Context) {
             colorThresholdS = prefs.getInt("threshold_s", d.colorThresholdS).coerceIn(1, 30),
             reference = runCatching { Reference.valueOf(prefs.getString("reference", null)!!) }.getOrDefault(d.reference),
             resultHoldS = prefs.getInt("result_hold_s", d.resultHoldS).takeIf { it in Settings.RESULT_HOLD } ?: d.resultHoldS,
-            approachRadiusM = prefs.getInt("approach_m", d.approachRadiusM).coerceIn(200, 5000),
+            approachRadiusM = prefs.getInt("approach_m", d.approachRadiusM).takeIf { it in Settings.APPROACH } ?: d.approachRadiusM,
             beeps = prefs.getBoolean("beeps", d.beeps),
             alerts = prefs.getBoolean("alerts", d.alerts),
             mapPois = prefs.getBoolean("map_pois", d.mapPois),

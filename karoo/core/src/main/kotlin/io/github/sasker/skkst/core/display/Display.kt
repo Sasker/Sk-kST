@@ -14,7 +14,7 @@ data class DisplaySettings(
     val colorThresholdS: Double = 5.0,
     val reference: Reference = Reference.PR,
     val resultHoldS: Double = 30.0,
-    val approachRadiusM: Double = 1000.0,
+    val approachRadiusM: Double = 250.0,
     val metric: Boolean = true,
 )
 

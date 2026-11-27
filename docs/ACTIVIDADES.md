@@ -1,6 +1,6 @@
 # Importar actividades: propuesta
 
-Estado: **propuesta para trabajar después de la fase 3**. No hay nada implementado todavía.
+Estado: **propuesta pendiente de decisiones**. La fase 3 ya está hecha; esto es lo siguiente. No hay nada implementado todavía.
 
 ## Objetivo
 
@@ -59,8 +59,9 @@ En el editor visual: un botón **Importar archivo de Strava** en la sección 4.
 
 ### 2a. Desde el Karoo por cable (lo más fiable)
 
-El Karoo guarda cada salida como FIT original. Según karoo-ride-replay, en `/sdcard/FitFiles/`
-(**pendiente de comprobar** en tu Karoo).
+El Karoo guarda cada salida como FIT original en `/sdcard/FitFiles/` (**comprobado** en tu Karoo el
+2026-11-26: 148 ficheros). Esa carpeta es solo de lectura para Sk-kST: los FIT de prueba para
+karoo-ride-replay van a `Download`.
 
 ```powershell
 sk-kst activities karoo

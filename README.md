@@ -9,16 +9,18 @@ muestran en tiempo real:
 - tu PR;
 - el delta y la proyección, en colores;
 - la distancia restante;
-- un perfil de desnivel con tu posición y la del fantasma del PR.
+- tu **Media 6** (AVG: la media de tus últimas 6 pasadas) y el delta frente a ella;
+- un perfil de desnivel con tu posición y la del fantasma del PR;
+- avisos a 100 m del inicio, al empezar y al terminar, y el inicio y la meta marcados en el mapa.
 
 📘 **[Manual de uso](MANUAL.md)**: qué herramientas hay y cómo ejecutarlas.
-📐 **[Campos de datos](docs/CAMPOS.md)**: especificación de los 9 campos del Karoo, avisos y ajustes.
+📐 **[Campos de datos](docs/CAMPOS.md)**: especificación de los campos simples y compuestos del Karoo, avisos y ajustes.
 
 | Carpeta | Contenido | Estado |
 |---|---|---|
 | [`shared/format`](shared/format) | Contrato de datos PC ↔ Karoo (JSON Schema, ejemplos y escenarios de paridad) | v1 |
 | [`tools`](tools) | Herramienta del PC en Python: editor visual, segmentos, PR del histórico, paquete | Hecha |
-| [`karoo`](karoo) | Extensión karoo-ext (Kotlin): motor de segmentos, simulador y campos de datos | Motor y simulador hechos; faltan los campos reales (fase 3) |
+| [`karoo`](karoo) | Extensión karoo-ext (Kotlin): motor de segmentos, simulador y campos de datos | Campos, avisos, ajustes y POI hechos y probados con salida simulada (fase 3) |
 
 ## Prioridades de diseño
 

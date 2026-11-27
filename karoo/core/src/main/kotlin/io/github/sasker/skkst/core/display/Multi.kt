@@ -52,7 +52,7 @@ enum class MultiId(
         /** Nombre corto para los selectores de la pantalla de ajustes. */
         fun choiceName(id: FieldId) = when (id) {
             TIME -> "Tiempo"; REMAINING -> "Restante"; PROJECTION -> "Proyección"; PR -> "PR"
-            AVERAGE -> "AVG (Media 6)"; DELTA_PR -> "Δ PR"; DELTA_AVERAGE -> "Δ AVG"; FieldId.SEGMENT -> "Segmento"
+            AVERAGE -> "AVG"; DELTA_PR -> "Δ PR"; DELTA_AVERAGE -> "Δ AVG"; FieldId.SEGMENT -> "Segmento"
         }
 
         /** Lectura tolerante de una composición guardada ("time,remaining,projection"). */

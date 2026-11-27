@@ -32,7 +32,12 @@ class DisplayTest {
 
     @Test
     fun formatting() {
-        assertEquals("850 m", Fields.distance(853.0, true))
+        // Valor de campo: km con 2 decimales y sin unidad (250 m → "0,25").
+        assertEquals("0,25", Fields.km(250.0, true))
+        assertEquals("0,85", Fields.km(853.0, true))
+        assertEquals("1,26", Fields.km(1262.0, true))
+        assertEquals("0,00", Fields.km(0.0, true))
+        // Dentro de un texto: con unidad.
         assertEquals("1,26 km", Fields.distance(1262.0, true))
         assertEquals("0,78 mi", Fields.distance(1255.0, false))
         assertEquals(Tone.NEUTRAL, Fields.tone(-5.0, 5.0))
@@ -74,7 +79,7 @@ class DisplayTest {
     @Test
     fun progressStates() {
         val approach = Progress.render(Previews.SEQUENCE[0], s)
-        assertEquals("EN 450 M", approach.header)
+        assertEquals("EN 0,18 KM", approach.header)
         assertEquals(0.0, approach.fraction)
         val active = Progress.render(Previews.SEQUENCE[1], s) // 1150 de 3200 m
         assertEquals("SEGMENTO · 36 %", active.header)
@@ -93,6 +98,7 @@ class DisplayTest {
         assertEquals("7:25", Fields.render(FieldId.AVERAGE, d, s).value)
         assertEquals("6 pasadas", Fields.render(FieldId.AVERAGE, d, s).sub)
         assertEquals("AL INICIO", Fields.render(FieldId.REMAINING, d, s).label)
+        assertEquals("0,18", Fields.render(FieldId.REMAINING, d, s).value)
         assertEquals("--", Fields.render(FieldId.TIME, d, s).value)
     }
 
