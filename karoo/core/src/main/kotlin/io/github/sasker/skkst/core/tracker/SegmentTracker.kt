@@ -23,6 +23,12 @@ data class TrackerOptions(
     val searchWindowM: Double = 400.0,
     val profileStepM: Double = 25.0,
     val minTimeoutS: Double = 1800.0,
+    /**
+     * La salida se confirma al avanzar esto por el segmento (aviso, pitido, campos). Si el intento se
+     * anula antes, no era una salida (cruzar la línea de lado en un cruce, ir al revés) y se descarta
+     * sin evento. El tiempo cuenta igualmente desde la línea. Igual que `start_confirm_m` en Python.
+     */
+    val startConfirmM: Double = 20.0,
 )
 
 /** Geometría del segmento precalculada en metros locales (origen = inicio). Se crea una vez por segmento. */
@@ -106,6 +112,8 @@ sealed interface TrackerEvent {
 class SegmentTracker(val geometry: SegmentGeometry, private val o: TrackerOptions = TrackerOptions()) {
     val segment get() = geometry.segment
     val isActive get() = active
+    /** Intento en curso y ya confirmado (ha avanzado [TrackerOptions.startConfirmM] por el segmento). */
+    val isConfirmed get() = active && confirmed
 
     private val g = geometry
     private val sp = SegProj()
@@ -120,6 +128,7 @@ class SegmentTracker(val geometry: SegmentGeometry, private val o: TrackerOption
 
     // Estado del intento activo.
     private var active = false
+    private var confirmed = false
     private var startS = 0.0
     private var lastT = 0.0
     var progressMax = 0.0
@@ -150,10 +159,15 @@ class SegmentTracker(val geometry: SegmentGeometry, private val o: TrackerOption
             val f = crossing(x0, y0, x, y, 0.0, 0.0, g.startU.x, g.startU.y) ?: return null
             begin(t0 + f * (t - t0))
             // El mismo tramo que cruza la salida se procesa ya como primer paso activo (como en Python).
-            val finished = step(x0, y0, t0, x, y, t)
-            return finished ?: TrackerEvent.Started(this, startS)
         }
-        return step(x0, y0, t0, x, y, t)
+        return step(x0, y0, t0, x, y, t) ?: confirmIfReady()
+    }
+
+    /** Started en cuanto se ha avanzado lo bastante por el segmento (una sola vez por intento). */
+    private fun confirmIfReady(): TrackerEvent? {
+        if (!active || confirmed || progressMax < o.startConfirmM) return null
+        confirmed = true
+        return TrackerEvent.Started(this, startS)
     }
 
     /** Fin de la actividad (grabación detenida): un intento en curso queda abortado. */
@@ -169,6 +183,7 @@ class SegmentTracker(val geometry: SegmentGeometry, private val o: TrackerOption
 
     private fun begin(s: Double) {
         active = true
+        confirmed = false
         startS = s
         lastT = s
         progressMax = 0.0
@@ -221,10 +236,16 @@ class SegmentTracker(val geometry: SegmentGeometry, private val o: TrackerOption
         return null
     }
 
-    private fun abort(reason: AbortReason, atS: Double) = finish(EffortResult(
-        segment.id, segment.version, startS, max(0.0, atS - startS), completed = false,
-        abortReason = reason, profileStepM = o.profileStepM,
-    ))
+    private fun abort(reason: AbortReason, atS: Double): TrackerEvent? {
+        if (progressMax < o.startConfirmM) {
+            active = false // no llegó a recorrer el segmento: no era una salida, sin evento
+            return null
+        }
+        return finish(EffortResult(
+            segment.id, segment.version, startS, max(0.0, atS - startS), completed = false,
+            abortReason = reason, profileStepM = o.profileStepM,
+        ))
+    }
 
     private fun finish(e: EffortResult): TrackerEvent {
         active = false
@@ -250,7 +271,7 @@ class SegmentTracker(val geometry: SegmentGeometry, private val o: TrackerOption
      * Media 6 se dan siempre; proyección y fantasma usan la [reference] elegida en los ajustes.
      */
     fun live(refs: SegmentRefs, reference: Reference = Reference.PR): LiveStatus? {
-        if (!active) return null
+        if (!active || !confirmed) return null
         val elapsed = lastT - startS
         val progress = progressMax
         val ref = if (reference == Reference.AVERAGE) refs.average ?: refs.pr else refs.pr

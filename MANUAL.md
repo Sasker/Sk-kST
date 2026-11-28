@@ -282,8 +282,8 @@ cada estado y color. El detalle de cada campo está en [docs/CAMPOS.md](docs/CAM
 
 | Momento | Aviso |
 |---|---|
-| A **100 m** del inicio | Aviso flotante `En 100 m: Togores v1` con PR y AVG |
-| Al cruzar la salida | Pitido y aviso `▶ Togores v1 · PR 5:31 · AVG 5:43`. Ocupa el mismo hueco que el de los 100 m y lo sustituye, así que a mucha velocidad nunca queda tapado |
+| A **100 m** del inicio | Aviso flotante `En 100 m: Togores v1` con PR y AVG. Solo si vas **hacia** el inicio: no avisa si te queda detrás ni si vas por el segmento en sentido contrario (la vuelta de una ida y vuelta). Sí avisa si llegas por una calle lateral a un inicio en un cruce |
+| Tras cruzar la salida | Pitido y aviso `▶ Togores v1 · PR 5:31 · AVG 5:43` en cuanto llevas **20 m por el segmento** (2–4 s). El tiempo cuenta desde la línea. Si cruzas la línea de lado o al revés y no sigues por el segmento, no pasa nada: ni aviso ni intento anulado. Ocupa el mismo hueco que el de los 100 m y lo sustituye |
 | Al terminar | `Togores v1: 5:48 · +0:17 PR · +0:05 AVG`; con PR nuevo, melodía y `¡NUEVO PR!` en verde |
 | Si se anula | Pitido grave y `Anulado: fuera del trazado` / `checkpoint saltado` |
 

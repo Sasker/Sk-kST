@@ -97,7 +97,8 @@ class DisplayModel(private val engine: SegmentEngine, var settings: DisplaySetti
         val next = engine.next ?: return Display.Far(null, null)
         val d = fix?.let { Geo.haversine(it.lat, it.lon, next.segment.start.lat, next.segment.start.lon) }
             ?: next.distanceM
-        return if (d <= settings.approachRadiusM) Display.Approach(next.segment, d, refs(next.segment))
+        // Solo hay aproximación (y aviso de los 100 m) si vas hacia el inicio en el sentido del segmento.
+        return if (d <= settings.approachRadiusM && next.approachable) Display.Approach(next.segment, d, refs(next.segment))
         else Display.Far(next.segment, d)
     }
 

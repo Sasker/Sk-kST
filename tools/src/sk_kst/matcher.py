@@ -30,6 +30,10 @@ class MatchOptions:
     search_window_m: float = 400.0  # ventana hacia delante para proyectar sobre el trazado
     profile_step_m: float = 25.0
     min_timeout_s: float = 1800.0  # timeout = min_timeout_s + length / 1 m/s
+    # Una salida solo se confirma tras avanzar esto por el segmento. Si el intento se anula antes,
+    # no era una salida (p. ej. cruzar la línea de lado al girar en un cruce, o ir en sentido
+    # contrario) y se descarta sin dejar rastro. El tiempo cuenta igualmente desde la línea.
+    start_confirm_m: float = 20.0
 
 
 @dataclass
@@ -171,6 +175,8 @@ def find_efforts(track: Track, segment: dict, options: MatchOptions = MatchOptio
             continue
         start_s = secs[i] + f * (secs[i + 1] - secs[i])
         effort, i = _run_active(g, xy, secs, i, start_s, timeout, options)
+        if effort is None:
+            continue  # cruce de la línea sin llegar a recorrer el segmento: no era una salida
         effort.started_at = t0 + timedelta(seconds=start_s)
         effort.source = track.source
         efforts.append(effort)
@@ -186,6 +192,8 @@ def _run_active(g: SegmentGeometry, xy, secs, i: int, start_s: float, timeout: f
     seg_id, ver = g.seg["id"], g.seg["version"]
 
     def aborted(reason: str, at_s: float, idx: int):
+        if progress_max < o.start_confirm_m:
+            return None, idx + 1
         e = Effort(seg_id, ver, None, "aborted", max(0.0, at_s - start_s), reason,  # type: ignore[arg-type]
                    profile_step_m=o.profile_step_m)
         return e, idx + 1

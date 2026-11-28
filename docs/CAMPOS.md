@@ -28,11 +28,24 @@ actualizada con los cambios probados en el Karoo (2026-11-27).
 | Momento | Cuándo |
 |---|---|
 | **Lejos** | No hay ningún segmento activo y ningún inicio dentro del radio de aproximación (250 m por defecto) |
-| **Aproximación** | El inicio de un segmento está dentro del radio de aproximación (125, 250 o 500 m). Los campos muestran ya sus datos (objetivo) |
-| **Dentro** | Has cruzado la línea de salida y el segmento está activo |
+| **Aproximación** | El inicio de un segmento está dentro del radio de aproximación (125, 250 o 500 m) **y vas hacia él**. Los campos muestran ya sus datos (objetivo) |
+| **Dentro** | Has cruzado la línea de salida y llevas al menos 20 m por el segmento (salida confirmada) |
 | **Resultado** | Tras terminar o anular, se mantiene el resultado final durante el tiempo configurado (30 s por defecto) |
 
 Si hay varios segmentos activos a la vez (solapados), los campos muestran el que antes termina.
+
+### Sentido de la marcha (desde la salida real del 2026-11-28)
+
+- **Aproximación**: el rumbo se mide sobre los últimos ~15 m. No hay aproximación (ni aviso de 100 m)
+  si el inicio te queda detrás (más de 100° respecto a tu rumbo) o si vas por el propio segmento en
+  sentido contrario (pasados sus primeros 30 m y a menos de 35 m del trazado). En los últimos 30 m
+  antes del inicio se mantiene la decisión anterior, porque ahí el rumbo hacia el inicio no es fiable.
+  Llegar por una calle lateral a un inicio en un cruce sí cuenta.
+- **Salida**: se cruza la línea en el sentido del segmento (semiancho 30 m) y se confirma tras avanzar
+  20 m por él. Un intento que se anula antes de esos 20 m se descarta sin evento: era un cruce de lado
+  (por ejemplo, girar por una calle paralela a la línea) o al revés. Igual en el Karoo y en el PC
+  (`start_confirm_m` / `startConfirmM`). No se exige un rumbo fijo al llegar, porque muchos inicios están
+  en un cruce y se llega girando.
 
 ### Duración del resultado y vuelta a buscar
 

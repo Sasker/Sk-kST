@@ -82,3 +82,27 @@ def test_no_timestamps(segment, route_track):
 
     plain = Track("x", "x", [TrackPoint(p.lat, p.lon, p.ele) for p in route_track.points])
     assert find_efforts(plain, segment) == []
+
+
+def test_crossing_the_start_sideways_is_not_an_effort(segment):
+    """Salida real del 2026-11-28: a la vuelta se pasó el inicio al revés y se giró por una calle casi
+    paralela a la línea de salida, que se cruzó de lado a ~21 m del centro. No es una salida."""
+    from datetime import datetime, timedelta, timezone
+
+    from sk_kst import geo
+    from sk_kst.model import Track, TrackPoint
+
+    st = segment["start"]
+    proj = geo.LocalProjection(st["lat"], st["lon"])
+    u = geo.bearing_unit(st["bearing"])
+    n = (-u[1], u[0])  # perpendicular (a lo largo de la línea de salida)
+
+    def at(along, across):
+        return proj.to_latlon(along * u[0] + across * n[0], along * u[1] + across * n[1])
+
+    # (a lo largo, de lado): llega al revés, pasa el inicio, gira y se aleja de lado avanzando 7 m.
+    path = [(60 - 6 * k, 2.0) for k in range(11)] + [(-4.0, -3.0)] + \
+        [(-4 + 0.5 * k, -3 - 3 * k) for k in range(1, 23)] + [(7 + 0.2 * k, -69 - 3 * k) for k in range(1, 40)]
+    t0 = datetime(2026, 11, 28, 10, 9, tzinfo=timezone.utc)
+    pts = [TrackPoint(*at(a, c), ele=None, time=t0 + timedelta(seconds=i)) for i, (a, c) in enumerate(path)]
+    assert find_efforts(Track("vuelta", "test", pts), segment) == []

@@ -9,6 +9,8 @@ import io.github.sasker.skkst.core.model.TimeProfile
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 
@@ -31,6 +33,8 @@ data class EngineOptions(
     val tracker: TrackerOptions = TrackerOptions(),
     /** A menos de esta distancia de un inicio, su tracker recibe todos los fixes. */
     val wakeRadiusM: Double = 300.0,
+    /** Hasta esta distancia se mira si de verdad vas hacia el inicio (para la aproximación). */
+    val approachCheckM: Double = 600.0,
     /** Velocidad máxima supuesta para espaciar las comprobaciones cuando estás lejos. */
     val maxSpeedMps: Double = 25.0,
     val reference: Reference = Reference.PR,
@@ -51,8 +55,12 @@ sealed interface EngineEvent {
     data class Aborted(val segment: Segment, val effort: EffortResult) : EngineEvent
 }
 
-/** Próximo inicio de segmento cercano (para el campo de nombre cuando no hay ninguno activo). */
-data class NextSegment(val segment: Segment, val distanceM: Double)
+/**
+ * Próximo inicio de segmento cercano (para el campo de nombre cuando no hay ninguno activo).
+ * [approachable] es false si el inicio te queda detrás o vas por el segmento en sentido contrario:
+ * entonces se muestra como "Próximo" pero sin aproximación ni avisos.
+ */
+data class NextSegment(val segment: Segment, val distanceM: Double, val approachable: Boolean = true)
 
 /** Contadores para medir el coste real en el dispositivo. */
 data class EngineStats(
@@ -101,12 +109,21 @@ class SegmentEngine(
     private var nextProximityCheckS = Double.NEGATIVE_INFINITY
     private val refsCache = HashMap<String, SegmentRefs>()
 
+    // Últimas posiciones, para saber hacia dónde vas (rumbo medido sobre ~15 m, no punto a punto).
+    private val recentLat = DoubleArray(HEADING_FIXES)
+    private val recentLon = DoubleArray(HEADING_FIXES)
+    private var recentCount = 0
+    private var recentHead = 0
+    private val projOut = SegmentGeometry.Projection()
+    private val verdicts = HashMap<String, Boolean>() // última decisión de aproximación por segmento
+
     /** Próximo inicio conocido (actualizado en cada comprobación de proximidad). */
     var next: NextSegment? = null
         private set
 
     fun onFix(fix: Fix): List<EngineEvent> {
         stats.fixes++
+        rememberFix(fix)
         val cell = Geohash.encode(fix.lat, fix.lon)
         if (cell != currentCell) loadAround(cell)
 
@@ -131,7 +148,7 @@ class SegmentEngine(
 
     /** Métricas en vivo del segmento activo prioritario (el que antes termina), o null. */
     fun live(): LiveStatus? = trackers.values
-        .filter { it.isActive }
+        .filter { it.isConfirmed }
         .mapNotNull { it.live(refsFor(it.segment), options.reference) }
         .minByOrNull { it.remainingM }
 
@@ -173,14 +190,19 @@ class SegmentEngine(
         val ky = Geo.EARTH_RADIUS_M * Math.PI / 180.0
         var minFar = Double.POSITIVE_INFINITY
         var nearest: NextSegment? = null
+        var nearestOk: NextSegment? = null
+        val heading = heading()
         for ((id, t) in trackers) {
-            if (t.isActive) {
+            if (t.isConfirmed) {
                 awake.remove(id) // ya recibe todos los fixes por estar activo
                 continue
             }
             val s = t.segment
             val d = hypot((s.start.lon - fix.lon) * kx, (s.start.lat - fix.lat) * ky)
-            if (nearest == null || d < nearest.distanceM) nearest = NextSegment(s, d)
+            val ok = d > options.approachCheckM || approachable(t.geometry, fix, d, heading)
+            if (nearest == null || d < nearest.distanceM) nearest = NextSegment(s, d, ok)
+            if (ok && (nearestOk == null || d < nearestOk.distanceM)) nearestOk = NextSegment(s, d, true)
+            if (t.isActive) continue // salida aún sin confirmar: recibe todos los fixes igualmente
             if (d <= options.wakeRadiusM) {
                 awake.add(id)
             } else {
@@ -188,12 +210,59 @@ class SegmentEngine(
                 if (d < minFar) minFar = d
             }
         }
-        next = nearest
+        // Si hay un inicio cercano al que sí vas, ese es el próximo aunque otro quede más cerca.
+        next = nearestOk?.takeIf { it.distanceM <= options.approachCheckM } ?: nearest
         nextProximityCheckS = if (minFar.isInfinite()) {
             Double.POSITIVE_INFINITY // nada lejano que vigilar hasta cambiar de celda o terminar un intento
         } else {
             fix.timeS + (minFar - options.wakeRadiusM) / options.maxSpeedMps
         }
+    }
+
+    private fun rememberFix(fix: Fix) {
+        recentLat[recentHead] = fix.lat
+        recentLon[recentHead] = fix.lon
+        recentHead = (recentHead + 1) % HEADING_FIXES
+        if (recentCount < HEADING_FIXES) recentCount++
+    }
+
+    /** Rumbo de la marcha (grados) desde la posición de hace >= 15 m, o null si apenas te has movido. */
+    private fun heading(): Double? {
+        if (recentCount < 2) return null
+        val last = (recentHead - 1 + HEADING_FIXES) % HEADING_FIXES
+        for (k in 1 until recentCount) {
+            val i = (last - k + HEADING_FIXES) % HEADING_FIXES
+            if (Geo.haversine(recentLat[i], recentLon[i], recentLat[last], recentLon[last]) >= HEADING_MIN_M) {
+                return Geo.initialBearing(recentLat[i], recentLon[i], recentLat[last], recentLon[last])
+            }
+        }
+        return null
+    }
+
+    /**
+     * ¿Vas de verdad hacia este inicio? No, si te queda detrás o si vas por el propio segmento en
+     * sentido contrario (la vuelta de una ida y vuelta). Sí, si llegas por una calle lateral a un
+     * inicio en un cruce. Sin rumbo conocido (parado), sí.
+     */
+    private fun approachable(g: SegmentGeometry, fix: Fix, d: Double, heading: Double?): Boolean {
+        val id = g.segment.id
+        // Muy cerca del inicio no se puede juzgar el sentido: vale lo decidido justo antes.
+        if (d <= BEHIND_MIN_M) return verdicts[id] ?: true
+        return approachableFar(g, fix, d, heading).also { verdicts[id] = it }
+    }
+
+    @Suppress("UNUSED_PARAMETER")
+    private fun approachableFar(g: SegmentGeometry, fix: Fix, d: Double, heading: Double?): Boolean {
+        if (heading == null) return true
+        val toStart = Geo.initialBearing(fix.lat, fix.lon, g.segment.start.lat, g.segment.start.lon)
+        if (angleDiff(heading, toStart) > BEHIND_DEG) return false // el inicio te queda detrás
+        g.project(g.proj.x(fix.lon), g.proj.y(fix.lat), 0, 0.0, g.length + 1.0, projOut)
+        if (projOut.offset <= options.tracker.corridorM && projOut.progress > REVERSE_MIN_PROGRESS_M) {
+            val k = projOut.index
+            val local = Math.toDegrees(atan2(g.xs[k + 1] - g.xs[k], g.ys[k + 1] - g.ys[k]))
+            if (angleDiff(heading, local) > 90.0) return false
+        }
+        return true
     }
 
     private fun toEngineEvent(ev: TrackerEvent): EngineEvent {
@@ -228,6 +297,17 @@ class SegmentEngine(
         }
     }
 }
+
+private const val HEADING_FIXES = 24
+private const val HEADING_MIN_M = 15.0
+/** Más allá de esto se comprueba que el inicio no te quede detrás (muy cerca, el rumbo hacia él baila). */
+private const val BEHIND_MIN_M = 30.0
+private const val BEHIND_DEG = 100.0
+/** Ir al revés por el segmento solo cuenta pasado su arranque (cerca del inicio te puedes estar colocando). */
+private const val REVERSE_MIN_PROGRESS_M = 30.0
+
+/** Diferencia entre dos rumbos, de 0 a 180 grados. */
+internal fun angleDiff(a: Double, b: Double): Double = abs(((a - b) % 360.0 + 540.0) % 360.0 - 180.0)
 
 private val ISO = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'").withZone(ZoneOffset.UTC)
 
