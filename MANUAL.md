@@ -33,7 +33,7 @@ E:\Users\Karoo\Sk-kST\
 |---|---|
 | 1. Contrato de datos y herramienta del PC (con editor visual) | Hecha |
 | 2. Motor en Kotlin, probado igual que el de Python, con simulador | Hecha |
-| 3. Campos reales en el Karoo, ajustes, avisos y POI en el mapa | Hecha y probada en el Karoo con una salida simulada. Falta la primera salida real con `karoo pull` |
+| 3. Campos reales en el Karoo, ajustes, avisos y POI en el mapa | Hecha y probada en una salida real (2026-11-28) |
 | — Importar actividades (Strava, Karoo) | Propuesta en [docs/ACTIVIDADES.md](docs/ACTIVIDADES.md), pendiente de decisiones |
 | 4. Sincronización por WiFi | Pendiente |
 | 5. Publicación en GitHub con actualizaciones automáticas | Pendiente |
@@ -83,7 +83,7 @@ El editor tiene cinco pestañas:
 | **Mis segmentos** | Todos los segmentos en el mapa. Al elegir uno se ve **solo ese tramo**, coloreado por pendiente, con flechas del sentido y hasta 250 m de la ruta antes y después (línea discontinua). A la derecha: datos, **PR**, **Media 6** y **todas las pasadas**, las más recientes arriba, con su fecha, la diferencia con el PR y la marca **AVG** en las 6 que forman la Media 6. **Ver ruta** abre la salida completa de esa pasada. **Buscar pasadas** lo busca de nuevo en todas tus actividades. Arriba de la lista, **↻ Buscar pasadas en todas mis actividades** repasa todos los segmentos de una vez, con progreso |
 | **Actividades** | **Mis carpetas**: escribe la ruta de la carpeta donde guardas tus salidas y pulsa **Añadir**; se recuerda, y cuando tengas salidas nuevas basta con **Actualizar mis carpetas**. También puedes elegir ficheros sueltos. Arriba se ve el progreso (fichero N de M, tiempo que queda, nuevas, ya guardadas, repetidas y errores). Debajo, la lista de todas las actividades con distancia, duración, desnivel y cuántas pasadas tienen, con filtro por nombre o fecha (`2026-11`) |
 | **Ruta** | Aparece al abrir una salida (desde una pasada o desde Actividades): mapa, perfil completo, datos y los segmentos por los que pasa, resaltados en mapa y perfil. Doble clic en un segmento abre su ficha. **✂ Crear un segmento en esta ruta** la abre en Crear segmentos para marcar uno nuevo sobre ella |
-| **Exportar al Karoo** | **Enviar al Karoo por cable** (lo mismo que `sk-kst karoo push`), **Solo generar el paquete** o **Descargar .zip** |
+| **Exportar al Karoo** | **⇅ Sincronizar con el Karoo** (lo mismo que `sk-kst karoo sync`, lo normal), **Enviar al Karoo sin bajar actividades** (`karoo push`), **Solo generar el paquete** o **Descargar .zip** |
 
 **Carpeta de actividades** (`C:\Users\Sasker\.sk-kst\activities`):
 
@@ -227,22 +227,38 @@ La primera compilación tarda unos minutos; después, unos 20–30 s. El APK que
 **Solo la primera vez** que se instala en un Karoo: abre **Sk-kST** desde el menú de apps,
 **reinicia el Karoo** y añade los campos a una página de datos del perfil.
 
-### Pasar segmentos al Karoo y recoger tus pasadas
+### Sincronizar con el Karoo (lo normal)
 
-Con el Karoo conectado por cable (y la extensión ya instalada), desde `tools\` con el entorno activado:
-
-```powershell
-sk-kst karoo push
-```
-
-Copia tus segmentos, PR y Media 6 al Karoo. Se cargan al **empezar la siguiente actividad**.
+Con el Karoo conectado por cable (y la extensión ya instalada), desde `tools\` con el entorno activado,
+o con el botón **⇅ Sincronizar con el Karoo** de la pestaña Exportar:
 
 ```powershell
-sk-kst karoo pull
+sk-kst karoo sync
 ```
 
-Recoge las pasadas que ha registrado el Karoo (completadas y anuladas), las añade a tu biblioteca
-(PR y Media 6) y las borra del Karoo. Con `--keep` no las borra.
+El PC es la **fuente de verdad**:
+
+1. Baja las salidas nuevas de `/sdcard/FitFiles` a tu carpeta de actividades. Solo lee el Karoo; las
+   ya bajadas no se vuelven a bajar.
+2. Descarta las **salidas simuladas**: las que la extensión apuntó en modo pruebas y las reproducciones
+   de karoo-ride-replay (mismas coordenadas exactas que otra salida anterior). También las de menos
+   de 200 m (actividades empezadas y paradas al momento).
+3. Calcula en el PC las pasadas, el PR y la Media 6 a partir de los FIT.
+4. Compara con las pasadas que midió el Karoo en ruta y avisa si alguna no cuadra. Las que el PC no
+   encuentre (si faltara el FIT) se añaden tal cual, para no perderlas.
+5. Envía un paquete **forzado**: al empezar la próxima actividad, el Karoo **sustituye** sus PR y Media 6
+   por los del PC (en vez de mezclarlos). Así un PR falso que se colara en el Karoo desaparece.
+
+Si hay una actividad en curso en el Karoo, no hace nada. Con `--no-push` baja y calcula, pero no envía.
+
+La primera vez baja todas las actividades del Karoo (con ~150, unos 3 minutos); después, segundos.
+
+Otros comandos, para casos concretos:
+
+```powershell
+sk-kst karoo push    # envía segmentos y récords sin bajar nada; el Karoo los MEZCLA con los suyos
+sk-kst karoo pull    # recoge solo las pasadas que midió el Karoo (sin los FIT); --keep no las borra
+```
 
 > Flujo habitual: después de salir en bici, `pull`; después de crear o editar segmentos, `push`.
 > El Karoo también guarda sus propios PR y Media 6, así que funciona aunque no hagas `pull` cada día.
@@ -385,11 +401,12 @@ está compilado.
 
 ### Después de una salida
 
-1. Copia la salida a tu carpeta de actividades (o descárgala de Strava allí).
-2. En `sk-kst ui` → **Actividades** → **Actualizar mis carpetas**. Solo se lee lo nuevo, se guarda una
-   copia y se buscan sus pasadas por tus segmentos.
-3. Con el Karoo conectado, `sk-kst karoo pull` recoge también las pasadas que midió el Karoo en ruta
-   (si la misma pasada llega por los dos caminos, cuenta una sola vez).
+1. Conecta el Karoo por USB.
+2. `sk-kst karoo sync` (o **Exportar al Karoo → ⇅ Sincronizar con el Karoo**). Baja la salida, calcula
+   tus tiempos y deja el Karoo con los mismos PR y Media 6 que el PC.
+
+Si tus salidas te llegan por otro camino (Strava), cópialas a tu carpeta de actividades y pulsa
+**Actividades → Actualizar mis carpetas**: la misma salida del Karoo y de Strava se guarda una sola vez.
 
 ### Probar un cambio en la extensión
 
@@ -436,7 +453,7 @@ git push
 | Los campos de Sk-kST no aparecen en el Karoo | Abre la app una vez desde el menú y reinicia el Karoo |
 | Los campos dicen "Sin segmentos cerca" | No hay segmentos en 5–10 km a la redonda, o falta `sk-kst karoo push` (la app muestra cuántos segmentos tiene) |
 | Los campos solo muestran "--" con la actividad en marcha | Aún no hay GPS (en interior puede no llegar nunca). Para probar en casa, usa una salida simulada |
-| Tiempos a la mitad o PR imposible tras una prueba | Reproducción a 2× sin modo pruebas. **No hagas `karoo pull`**: `adb shell pm clear io.github.sasker.skkst` y luego `sk-kst karoo push` |
+| Tiempos a la mitad o PR imposible tras una prueba | Reproducción a 2× sin modo pruebas. `sk-kst karoo sync` lo arregla: descarta la reproducción (mismas coordenadas que la salida original) y el paquete forzado sustituye el PR falso del Karoo |
 | Un campo compuesto sale en blanco en el editor | Sal del editor de páginas y vuelve a entrar. Si sigue igual, mira `adb logcat` buscando `Error in view` |
 | No sale el aviso de los 100 m | Revisa que *Avisos en pantalla* esté activo. Si vas a más de unos 40 km/h, puede saltar directamente el de inicio |
 | `sk-kst karoo push` dice que la extensión no está instalada | Instálala antes con `adb install -r ...app-release.apk` (sección 4) |

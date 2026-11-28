@@ -239,6 +239,44 @@ def cmd_karoo_push(args, lib: Library) -> int:
     return 0
 
 
+def cmd_karoo_sync(args, lib: Library) -> int:
+    from .activities import ImportResult
+    from .karoo import KarooError, sync
+
+    res = ImportResult()
+    try:
+        r = sync(lib, res=res, push_after=not args.no_push)
+    except KarooError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    print(sync_summary(r))
+    return 0
+
+
+def sync_summary(r) -> str:
+    imp = r.imported
+    lines = [f"Karoo {r.serial}: {r.fits_on_device} actividades en el Karoo, {r.downloaded} nuevas bajadas."]
+    if imp is not None:
+        lines.append(f"  Guardadas {len(imp.added)} · ya estaban {imp.known + len(imp.duplicates)}"
+                     f" · sin tiempos {len(imp.no_time)} · muy cortas {len(imp.too_short)}"
+                     f" · pasadas nuevas {imp.passes_added}")
+        for f, why in imp.simulated:
+            lines.append(f"  Descartada {f}: {why}")
+        for f, err in imp.errors:
+            lines.append(f"  Error en {f}: {err}")
+    if r.checked:
+        ok = r.checked - len(r.differ) - len(r.only_karoo)
+        lines.append(f"  Pasadas medidas por el Karoo: {r.checked} · {ok} cuadran con el PC")
+        for c in r.differ:
+            lines.append(f"    ≠ {c.segment} {c.started_at}: Karoo {c.karoo_s} s, PC {c.pc_s} s")
+        for c in r.only_karoo:
+            lines.append(f"    + {c.segment} {c.started_at}: solo en el Karoo ({c.karoo_s} s), se añade")
+    if r.push is not None:
+        lines.append(f"  Paquete forzado enviado: {r.push.segment_count} segmentos. El Karoo lo cargará al"
+                     " empezar la próxima actividad y sus récords quedarán iguales a los del PC.")
+    return "\n".join(lines)
+
+
 def cmd_karoo_pull(args, lib: Library) -> int:
     from .karoo import KarooError, pull
 
@@ -336,6 +374,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     k = sub.add_parser("karoo", help="intercambiar datos con el Karoo por cable (adb)").add_subparsers(
         dest="kcmd", required=True)
+    ks = k.add_parser("sync", help="bajar las salidas nuevas, calcularlo todo en el PC y enviar el paquete forzado")
+    ks.add_argument("--no-push", action="store_true", help="solo bajar y calcular, sin enviar el paquete")
+    ks.set_defaults(func=cmd_karoo_sync)
     k.add_parser("push", help="enviar segmentos y récords al Karoo").set_defaults(func=cmd_karoo_push)
     kp = k.add_parser("pull", help="recoger las pasadas registradas por el Karoo")
     kp.add_argument("--keep", action="store_true", help="no borrarlas del Karoo tras recogerlas")

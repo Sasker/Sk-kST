@@ -29,7 +29,45 @@ $("pushBtn").addEventListener("click", async () => {
   } catch (e) {
     $("pkgResult").innerHTML = `<div class="warn">${esc(e.message)}</div>`;
     toast(e.message, true);
-  } finally { b.disabled = false; b.textContent = "Enviar al Karoo por cable"; }
+  } finally { b.disabled = false; b.textContent = "Enviar al Karoo sin bajar actividades"; }
+});
+
+// ---------- sincronizar ----------------------------------------------------------------------------
+$("syncBtn").addEventListener("click", async () => {
+  const b = $("syncBtn");
+  b.disabled = true;
+  $("syncBox").hidden = false;
+  $("syncBar").classList.add("indeterminate"); $("syncBar").style.width = "";
+  $("syncText").textContent = "Conectando con el Karoo…";
+  try {
+    const { job } = await api("POST", "/api/karoo/sync");
+    await pollJob(job, (st) => {
+      const importing = st.files && st.done;
+      $("syncBar").classList.toggle("indeterminate", !importing);
+      if (importing) $("syncBar").style.width = `${Math.round((st.done / st.files) * 100)}%`;
+      $("syncText").innerHTML = esc(st.current || (importing ? `Analizando ${st.done} de ${st.files}` : "Trabajando…"));
+    });
+    const r = await api("GET", `/api/karoo/sync/${job}`);
+    $("syncBar").classList.remove("indeterminate"); $("syncBar").style.width = "100%";
+    const sims = r.simulated.map((s) => `<li>${esc(s.file)}: ${esc(s.why)}</li>`).join("");
+    const diffs = r.differ.map((c) => `<li class="ab">${esc(c.segment)} ${fmtDateTime(c.started_at)}: Karoo ${fmtTime(c.karoo_s)} · PC ${fmtTime(c.pc_s)}</li>`).join("");
+    const only = r.only_karoo.map((c) => `<li>${esc(c.segment)} ${fmtDateTime(c.started_at)}: ${fmtTime(c.karoo_s)} (solo en el Karoo, añadida)</li>`).join("");
+    const ok = r.checked - r.differ.length - r.only_karoo.length;
+    $("syncText").innerHTML = `<b>✔ Sincronizado</b><br>
+      ${r.fits_on_device} actividades en el Karoo · ${r.downloaded} nuevas bajadas · ${r.added} guardadas ·
+      ${r.passes_added} ${r.passes_added === 1 ? "pasada nueva" : "pasadas nuevas"}<br>
+      ${r.checked ? `Pasadas medidas por el Karoo: ${r.checked} · <b>${ok}</b> cuadran con el PC<br>` : ""}
+      ${r.pushed ? `Paquete forzado enviado (${r.segment_count} segmentos): el Karoo lo cargará al empezar la próxima actividad.` : ""}
+      ${sims ? `<details open><summary>Salidas simuladas descartadas</summary><ul>${sims}</ul></details>` : ""}
+      ${diffs ? `<details open><summary>No cuadran</summary><ul>${diffs}</ul></details>` : ""}
+      ${only ? `<details open><summary>Solo las tenía el Karoo</summary><ul>${only}</ul></details>` : ""}`;
+    await App.loadSegments();
+    toast("Sincronizado con el Karoo");
+  } catch (e) {
+    $("syncBar").classList.remove("indeterminate"); $("syncBar").style.width = "0%";
+    $("syncText").innerHTML = `<span class="ab">${esc(e.message)}</span>`;
+    toast(e.message, true);
+  } finally { b.disabled = false; }
 });
 
 App.tabs.exportar = { show() { renderPkgSummary(); } };

@@ -57,7 +57,11 @@ sk-kst history scan D:\Actividades -v
 sk-kst build --out out/package
 sk-kst validate out/package
 
-# Enviar segmentos y récords al Karoo por cable (adb) y recoger las pasadas nuevas
+# Sincronizar con el Karoo por cable (adb): bajar salidas nuevas, calcularlo todo en el PC y
+# enviar el paquete forzado (los récords del Karoo quedan iguales a los del PC)
+sk-kst karoo sync          # --no-push: solo bajar y calcular
+
+# Casos concretos: enviar sin bajar nada (el Karoo mezcla) o recoger solo sus pasadas
 sk-kst karoo push
 sk-kst karoo pull          # --keep para no borrarlas del Karoo
 
@@ -66,8 +70,9 @@ sk-kst sim ruta.gpx --speed 25
 sk-kst fit ruta.gpx --speed 25 -o prueba.fit
 ```
 
-> Tras una salida simulada a 2× **no hagas `karoo pull`**: los tiempos salen a la mitad. Usa el
-> modo pruebas del Karoo, que no guarda las pasadas. Más detalles en el [manual](../MANUAL.md).
+> `karoo sync` descarta las salidas simuladas (modo pruebas y reproducciones de karoo-ride-replay).
+> Con `karoo pull` no hay ese filtro: tras una prueba a 2× sin modo pruebas, los tiempos salen a la
+> mitad. Más detalles en el [manual](../MANUAL.md).
 
 La biblioteca se guarda en `~/.sk-kst/library`. Se puede cambiar con `--library` o con la
 variable de entorno `SK_KST_LIBRARY`.

@@ -3,25 +3,55 @@
   "$id": "https://sk-kst.local/schemas/index.schema.json",
   "title": "Índice del paquete (index.json)",
   "type": "object",
-  "required": ["format", "generated_at", "geohash_precision", "segment_count", "cells"],
+  "required": [
+    "format",
+    "generated_at",
+    "geohash_precision",
+    "segment_count",
+    "cells"
+  ],
   "additionalProperties": false,
   "properties": {
-    "format": { "const": 1 },
-    "generated_at": { "$ref": "common.schema.json#/$defs/timestamp" },
-    "geohash_precision": { "const": 5 },
-    "segment_count": { "type": "integer", "minimum": 0 },
+    "format": {
+      "const": 1
+    },
+    "generated_at": {
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "geohash_precision": {
+      "const": 5
+    },
+    "segment_count": {
+      "type": "integer",
+      "minimum": 0
+    },
     "cells": {
       "type": "object",
-      "propertyNames": { "$ref": "common.schema.json#/$defs/geohash5" },
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/geohash5"
+      },
       "additionalProperties": {
         "type": "object",
-        "required": ["count", "sha256"],
+        "required": [
+          "count",
+          "sha256"
+        ],
         "additionalProperties": false,
         "properties": {
-          "count": { "type": "integer", "minimum": 1 },
-          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
         }
       }
+    },
+    "authoritative": {
+      "type": "boolean",
+      "description": "true en los paquetes de `sk-kst karoo sync`: los récords sustituyen a los del Karoo en vez de fusionarse"
     }
   }
 }

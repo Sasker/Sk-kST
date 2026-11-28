@@ -2,8 +2,8 @@
 
 Estado: **en parte hecho** (2026-11-27). Ya existe la **carpeta de actividades** con copias sin
 duplicados, la pestaña **Actividades** del editor (añadir carpeta o ficheros) y el historial completo
-de pasadas. Falta importar el archivo de Strava (`activities.csv`), descargar del Karoo por cable y la
-API de Strava.
+de pasadas. También `sk-kst karoo sync` (2026-11-28), que baja las salidas del Karoo por cable (apartado 2a).
+Falta importar el archivo de Strava (`activities.csv`) y la API de Strava.
 
 Decidido:
 
@@ -73,7 +73,7 @@ El Karoo guarda cada salida como FIT original en `/sdcard/FitFiles/` (**comproba
 karoo-ride-replay van a `Download`.
 
 ```powershell
-sk-kst activities karoo
+sk-kst karoo sync    # hecho: baja, calcula y envía el paquete forzado
 ```
 
 1. `adb` lista los FIT del Karoo y descarga solo los que no estén ya en la carpeta.

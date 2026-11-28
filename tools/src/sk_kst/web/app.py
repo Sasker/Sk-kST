@@ -353,6 +353,7 @@ def create_app(library: Library) -> FastAPI:
 
     # Las importaciones van en segundo plano: la página consulta el progreso cada medio segundo.
     jobs: dict[str, dict] = {}
+    sync_holders: dict[str, dict] = {}
 
     def start_job(files: list[Path], cleanup: Path | None = None, label: str = "", kind: str = "import",
                   run=None) -> dict:
@@ -528,6 +529,37 @@ def create_app(library: Library) -> FastAPI:
         buf.seek(0)
         return StreamingResponse(buf, media_type="application/zip",
                                  headers={"Content-Disposition": 'attachment; filename="sk-kst-package.zip"'})
+
+    @app.post("/api/karoo/sync")
+    def karoo_sync():
+        """Bajar salidas nuevas del Karoo, calcular en el PC y enviar el paquete forzado (en segundo plano)."""
+        from ..cli import sync_summary
+        from ..karoo import sync
+
+        holder: dict = {}
+
+        def run(res):
+            holder["r"] = sync(library, res=res)
+
+        out = start_job([], label="Karoo", kind="sync", run=run)
+        sync_holders[out["job"]] = holder
+        return out
+
+    @app.get("/api/karoo/sync/{job_id}")
+    def karoo_sync_result(job_id: str):
+        from ..cli import sync_summary
+
+        r = sync_holders.get(job_id, {}).get("r")
+        if r is None:
+            raise HTTPException(404, "Sin resultado todavía")
+        imp = r.imported
+        return {
+            "text": sync_summary(r), "fits_on_device": r.fits_on_device, "downloaded": r.downloaded,
+            "added": len(imp.added) if imp else 0, "simulated": [{"file": f, "why": w} for f, w in (imp.simulated if imp else [])],
+            "passes_added": imp.passes_added if imp else 0, "checked": r.checked,
+            "differ": [c.__dict__ for c in r.differ], "only_karoo": [c.__dict__ for c in r.only_karoo],
+            "pushed": r.push is not None, "segment_count": r.push.segment_count if r.push else 0,
+        }
 
     @app.post("/api/karoo/push")
     def karoo_push():

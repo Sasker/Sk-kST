@@ -44,6 +44,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Motor de segmentos en el Karoo. Un único ejemplar por proceso, creado por la extensión.
@@ -54,6 +56,8 @@ import java.io.File
  * Ficheros:
  *   <externos>/package/   paquete que copia el PC (`sk-kst karoo push`)
  *   <externos>/efforts/   pasadas para el PC (`sk-kst karoo pull`)
+ *   <externos>/riding     existe mientras hay una actividad en curso (el PC no envía nada entonces)
+ *   <externos>/test_rides.json  salidas en modo pruebas, para que el PC no las importe
  *   <internos>/records.json  PR y Media 6 del Karoo (fusionados con los del paquete)
  */
 class SegmentRuntime(private val context: Context, private val karoo: KarooSystemService) {
@@ -68,6 +72,9 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
     private val effortLog = EffortLog(File(externalDir, "efforts"), ::isoFromEpochSeconds)
     private val records = FileRecordStore(File(context.filesDir, "records.json"))
     private val stampFile = File(context.filesDir, "package_stamp.txt")
+    private val ridingFile = File(externalDir, "riding")
+    private val testRidesFile = File(externalDir, "test_rides.json")
+    private var testStartS = 0.0
 
     private var engine: SegmentEngine? = null
     /** La actividad en curso empezó en modo pruebas (no se guarda nada). */
@@ -139,11 +146,17 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
     }
 
     private suspend fun stopRide() = lock.withLock {
-        val eng = engine ?: run { _display.value = Display.NotRiding; return@withLock }
+        val eng = engine ?: run {
+            _display.value = Display.NotRiding
+            ridingFile.delete() // por si quedó de una actividad que se cortó (reinicio del Karoo)
+            return@withLock
+        }
         handle(eng.onRideStopped(), System.currentTimeMillis() / 1000.0)
         engine = null
         model = null
         lastFix = null
+        if (testSession) markTestRide(end = System.currentTimeMillis() / 1000.0)
+        ridingFile.delete()
         _segmentsNearby.value = emptyList()
         _display.value = Display.NotRiding
     }
@@ -154,21 +167,42 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
         val pkg = PackageDir(packageDir)
         val stamp = pkg.index?.generatedAt
         if (stamp != null && stamp != stampFile.takeIf { it.isFile }?.readText()) {
-            val changed = records.mergeFrom(pkg.records().all)
+            // Paquete de `karoo sync`: el PC es la fuente de verdad y sus récords sustituyen a los del Karoo.
+            val forced = pkg.index?.authoritative == true
+            val changed = if (forced) records.replaceAll(pkg.records().all) else records.mergeFrom(pkg.records().all)
             stampFile.writeText(stamp)
-            Log.i(TAG, "Paquete nuevo $stamp: ${pkg.index?.segmentCount} segmentos, $changed récords actualizados")
+            Log.i(TAG, "Paquete nuevo $stamp${if (forced) " (forzado)" else ""}: ${pkg.index?.segmentCount} segmentos, $changed récords actualizados")
         }
+        runCatching { ridingFile.writeText(System.currentTimeMillis().toString()) }
         val s = settingsStore.current
         // Modo pruebas: los récords se actualizan solo en memoria durante la actividad (los campos
         // se comportan igual) y no se escriben pasadas para el PC. Se fija al empezar la actividad.
         testSession = s.testMode
         val store = if (s.testMode) MemoryRecordStore(records.all) else records
-        if (s.testMode) Log.i(TAG, "Modo pruebas: esta actividad no guardará pasadas ni PR")
+        if (s.testMode) {
+            Log.i(TAG, "Modo pruebas: esta actividad no guardará pasadas ni PR")
+            testStartS = System.currentTimeMillis() / 1000.0
+            markTestRide(end = null)
+        }
         val eng = SegmentEngine(pkg, store, EngineOptions(reference = s.reference))
         engine = eng
         model = DisplayModel(eng, s.display(_metric.value))
         _display.value = Display.Far(null, null)
     }
+
+    /**
+     * Apunta la salida en modo pruebas (inicio y, al terminar, fin) para que el PC no importe su FIT:
+     * karoo-ride-replay graba un FIT con coordenadas de otra salida y tiempos falsos.
+     */
+    private fun markTestRide(end: Double?) = runCatching {
+        val rides = runCatching { JSONArray(testRidesFile.readText()) }.getOrDefault(JSONArray())
+        // Se reescribe la entrada de esta salida (la última, si es la misma) o se añade una nueva.
+        val last = if (rides.length() > 0) rides.getJSONObject(rides.length() - 1) else null
+        val entry = if (last != null && last.optDouble("start") == testStartS) last
+        else JSONObject().put("start", testStartS).also { rides.put(it) }
+        if (end != null) entry.put("end", end)
+        testRidesFile.writeText(rides.toString())
+    }.onFailure { Log.w(TAG, "No se pudo apuntar la salida de pruebas", it) }
 
     private fun onFix(fix: Fix) {
         val eng = engine ?: return

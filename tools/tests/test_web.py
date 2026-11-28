@@ -372,3 +372,40 @@ def test_rescan_all_and_open_activity_for_segment(client):
     res = run_job(c, c.post("/api/segments/rescan-all"))
     assert res["completed"] == 2 and res["passes_added"] == 0
     assert c.post("/api/activities/nope/open").status_code == 404
+
+
+def test_karoo_sync_endpoint(client, monkeypatch):
+    """El botón «Sincronizar con el Karoo» lanza el sync en segundo plano y muestra su resumen."""
+    from sk_kst import karoo
+
+    c, lib = client
+    calls = {}
+
+    def fake_sync(library, res=None, push_after=True):
+        calls["push_after"] = push_after
+        r = karoo.SyncResult(serial="FAKE", fits_on_device=3, downloaded=1, imported=res)
+        r.push = karoo.PushResult("FAKE", 0, 0)
+        return r
+
+    monkeypatch.setattr(karoo, "sync", fake_sync)
+    r = c.post("/api/karoo/sync")
+    run_job(c, r)
+    out = c.get(f"/api/karoo/sync/{r.json()['job']}").json()
+    assert out["fits_on_device"] == 3 and out["pushed"] and calls["push_after"] is True
+    assert "Paquete forzado enviado" in out["text"]
+
+
+def test_tiny_activities_are_not_saved(tmp_path):
+    from sk_kst.activities import ActivityStore
+    from sk_kst.model import Track, TrackPoint
+
+    lib = Library(tmp_path / "lib")
+    t0 = day(1)
+    tiny = Track("x", "x", [TrackPoint(40.0, -3.0, None, t0), TrackPoint(40.0001, -3.0, None, t0 + timedelta(seconds=9))])
+    d = tmp_path / "a"
+    d.mkdir()
+    (d / "tiny.gpx").write_bytes(gpx_bytes(tiny))
+    store = ActivityStore(lib)
+    r = store.import_files([d / "tiny.gpx"])
+    assert r.too_short == ["tiny.gpx"] and store.all() == []
+    assert store.import_files([d / "tiny.gpx"]).known == 1  # recordada: no se vuelve a leer

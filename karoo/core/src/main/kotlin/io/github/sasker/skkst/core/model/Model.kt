@@ -44,6 +44,11 @@ data class PackageIndex(
     @SerialName("geohash_precision") val geohashPrecision: Int,
     @SerialName("segment_count") val segmentCount: Int,
     val cells: Map<String, CellMeta>,
+    /**
+     * Paquete de `sk-kst karoo sync`: el PC lo ha calculado todo a partir de las actividades y sus
+     * récords SUSTITUYEN a los del Karoo (en vez de fusionarse).
+     */
+    val authoritative: Boolean = false,
 )
 
 @Serializable

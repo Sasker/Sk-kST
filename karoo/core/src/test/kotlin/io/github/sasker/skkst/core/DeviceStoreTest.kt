@@ -62,6 +62,22 @@ class DeviceStoreTest {
     }
 
     @Test
+    fun replaceAllDropsKarooOnlyPasses() {
+        // Un PR falso que solo está en el Karoo (p. ej. de una reproducción a 2x) desaparece con el
+        // paquete forzado de `karoo sync`; con la fusión normal se quedaría.
+        val dir = Files.createTempDirectory("skkst-rep").toFile()
+        val store = FileRecordStore(File(dir, "records.json"))
+        store.put("a", Record.first(1, pass(1, 120.0))) // falso
+        store.put("b", Record.first(1, pass(2, 300.0)))
+        val pc = mapOf("a" to Record.first(1, pass(3, 330.0)))
+        assertEquals(2, store.replaceAll(pc))
+        assertEquals(330.0, store.get("a")!!.timeS, 0.0)
+        assertEquals(null, store.get("b"))
+        assertEquals(330.0, FileRecordStore(File(dir, "records.json")).get("a")!!.timeS, 0.0)
+        assertEquals(0, store.replaceAll(pc)) // igual que lo que había: no reescribe
+    }
+
+    @Test
     fun effortLogWritesContractFormat() {
         val dir = Files.createTempDirectory("skkst-eff").toFile()
         val log = EffortLog(dir, ::isoFromEpochSeconds)

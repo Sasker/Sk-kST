@@ -43,14 +43,17 @@ Tras la primera instalación:
 1. Abre **Sk-kST** una vez desde el menú de apps del Karoo.
 2. Reinicia el Karoo (apagar y encender).
 3. Añade los campos a una página de datos del perfil de ruta.
-4. Envía los segmentos desde el PC con `sk-kst karoo push`.
+4. Envía los segmentos desde el PC con `sk-kst karoo sync`.
 
 Los datos de la extensión en el Karoo:
 
 | Qué | Dónde |
 |---|---|
 | Paquete de segmentos (lo escribe `karoo push`) | `/sdcard/Android/data/io.github.sasker.skkst/files/package` |
-| Pasadas pendientes de recoger (`karoo pull`) | `/sdcard/Android/data/io.github.sasker.skkst/files/efforts` |
+| Pasadas pendientes de recoger (`karoo sync` / `karoo pull`) | `/sdcard/Android/data/io.github.sasker.skkst/files/efforts` |
+| Actividad en curso (el PC no envía nada mientras exista) | `/sdcard/Android/data/io.github.sasker.skkst/files/riding` |
+| Salidas en modo pruebas (el PC no las importa) | `/sdcard/Android/data/io.github.sasker.skkst/files/test_rides.json` |
+| Actividades grabadas por el Karoo (el PC solo las lee) | `/sdcard/FitFiles/*.fit` |
 | PR y Media 6 | interno de la app (`records.json`); se borra con `adb shell pm clear io.github.sasker.skkst` |
 
 Para ver los registros de la extensión:

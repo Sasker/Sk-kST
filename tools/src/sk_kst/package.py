@@ -17,8 +17,10 @@ def _dumps(data: dict) -> bytes:
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
 
 
-def build_package(library: Library, out_dir: Path) -> dict:
-    """Escribe index.json, cells/*.json.gz y records.json. Devuelve el índice."""
+def build_package(library: Library, out_dir: Path, authoritative: bool = False) -> dict:
+    """Escribe index.json, cells/*.json.gz y records.json. Devuelve el índice.
+
+    authoritative=True (lo usa `karoo sync`): el Karoo sustituirá sus récords por los del paquete."""
     segments = library.segments()
     by_cell: dict[str, list[dict]] = defaultdict(list)
     for s in segments:
@@ -49,6 +51,8 @@ def build_package(library: Library, out_dir: Path) -> dict:
         "segment_count": len(segments),
         "cells": cells_index,
     }
+    if authoritative:
+        index["authoritative"] = True
     (out_dir / "index.json").write_bytes(_dumps(index))
     return index
 

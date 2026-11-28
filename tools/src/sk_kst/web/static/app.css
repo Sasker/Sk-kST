@@ -143,3 +143,6 @@ label.button.disabled { opacity: .5; pointer-events: none; }
 .saveProgress { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: var(--hover); }
 #saveBar { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
 #saveBar.indeterminate { width: 35% !important; animation: indet 1.2s ease-in-out infinite; }
+#syncBar { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+#syncBar.indeterminate { width: 35% !important; animation: indet 1.2s ease-in-out infinite; }
+.card + .card { margin-top: 16px; }

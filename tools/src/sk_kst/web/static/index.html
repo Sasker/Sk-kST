@@ -183,11 +183,23 @@
 <main class="tab" id="tab-exportar" hidden>
   <div class="page">
     <section class="card">
+      <h2>Sincronizar con el Karoo</h2>
+      <p class="hint">Con el Karoo conectado por USB: baja las salidas nuevas a tu carpeta de actividades
+        (descartando las simuladas), calcula en el PC pasadas, PR y Media 6, comprueba que cuadran con lo
+        que midió el Karoo y le envía el paquete <b>forzado</b>: sus récords quedan iguales a los del PC.
+        Es lo mismo que <code>sk-kst karoo sync</code>.</p>
+      <div class="buttons"><button id="syncBtn" class="primary">⇅ Sincronizar con el Karoo</button></div>
+      <div id="syncBox" class="saveProgress" hidden>
+        <div class="progress"><div id="syncBar"></div></div>
+        <div id="syncText" class="small"></div>
+      </div>
+    </section>
+    <section class="card">
       <h2>Paquete para el Karoo</h2>
       <p class="hint">Reúne tus segmentos, PR y Media 6 en el formato que lee la extensión Sk-kST.</p>
       <div id="pkgSummary" class="stats"></div>
       <div class="buttons">
-        <button id="pushBtn" class="primary">Enviar al Karoo por cable</button>
+        <button id="pushBtn">Enviar al Karoo sin bajar actividades</button>
         <button id="pkgBtn">Solo generar el paquete</button>
         <a id="zipLink" class="button" href="/api/package.zip">Descargar .zip</a>
       </div>

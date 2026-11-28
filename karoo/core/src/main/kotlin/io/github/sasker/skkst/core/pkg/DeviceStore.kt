@@ -50,6 +50,17 @@ class FileRecordStore(private val file: File) : RecordStore {
         save()
     }
 
+    /** Paquete forzado del PC: sus récords sustituyen a todos los del Karoo. Devuelve cuántos cambiaron. */
+    fun replaceAll(incoming: Map<String, Record>): Int {
+        val changed = (map.keys + incoming.keys).count { map[it] != incoming[it] }
+        if (changed > 0) {
+            map.clear()
+            map.putAll(incoming)
+            save()
+        }
+        return changed
+    }
+
     /** Incorpora los récords que trae un paquete nuevo del PC. Devuelve cuántas entradas cambiaron. */
     fun mergeFrom(incoming: Map<String, Record>): Int {
         var changed = 0

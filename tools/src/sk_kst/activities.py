@@ -24,6 +24,13 @@ from .matcher import Effort, find_efforts, iso
 from .model import Track
 
 SAME_START_S = 60.0
+# Huella de una actividad: una muestra fija de sus coordenadas exactas (al millonésimo de grado).
+# karoo-ride-replay graba un FIT nuevo con las MISMAS coordenadas de otra salida (comprobado: 100 %
+# iguales), mientras que repetir una ruta de verdad no coincide casi nunca (0 %, por el ruido del GPS).
+FP_EVERY = 32  # se guarda ~1 de cada 32 puntos (elegidos por su valor, así se eligen los mismos)
+REPLAY_MATCH = 0.8
+REPLAY_MIN_POINTS = 5
+MIN_DISTANCE_M = 200.0  # menos que esto no es una salida (actividad empezada y parada al momento)
 SAME_DISTANCE = 0.10  # ±10 %
 _UNNAMED = re.compile(r"^[0-9a-f-]{16,}$|^\d+$", re.I)  # nombres de fichero sin sentido (uuid del Karoo, id de Strava)
 
@@ -40,11 +47,22 @@ class ImportResult:
     new_records: list[Effort] = field(default_factory=list)
     passes_added: int = 0
     known: int = 0  # ya guardadas o ya descartadas antes: se reconocen por su huella sin leerlas
+    simulated: list[tuple[str, str]] = field(default_factory=list)  # (fichero, motivo): salidas de prueba
+    too_short: list[str] = field(default_factory=list)  # actividades de menos de 200 m
     done: int = 0  # ficheros procesados (para el progreso)
     current: str = ""
 
 
 Progress = Callable[[ImportResult], None]
+
+
+def fingerprint(track: Track) -> list[int]:
+    out = set()
+    for p in track.points:
+        la, lo = round(p.lat * 1e6), round(p.lon * 1e6)
+        if (la * 7 + lo) % FP_EVERY == 0:
+            out.add((la * 1_000_003 + lo) & 0xFFFFFFFF)
+    return sorted(out)
 
 
 def _parse(ts: str) -> datetime:
@@ -105,6 +123,15 @@ class ActivityStore:
         doc["activities"] = acts
         self._write(doc)
 
+    # --- FIT ya vistos en el Karoo (para no bajarlos otra vez) ---------------------------------
+    def karoo_seen(self) -> dict[str, int]:
+        return self._load().get("karoo_seen", {})
+
+    def mark_karoo_seen(self, seen: dict[str, int]) -> None:
+        doc = self._load()
+        doc["karoo_seen"] = seen
+        self._write(doc)
+
     # --- carpetas recordadas (para «Actualizar») ----------------------------------------------
     def folders(self) -> list[str]:
         return self._load()["folders"]
@@ -154,11 +181,15 @@ class ActivityStore:
         return None
 
     def import_files(self, files: list[Path], scan: bool = True, progress: Progress | None = None,
-                     res: ImportResult | None = None) -> ImportResult:
+                     res: ImportResult | None = None, test_windows: list[tuple[float, float]] | None = None,
+                     detect_replays: bool = False) -> ImportResult:
         """Copia las actividades nuevas y busca en ellas pasadas por todos los segmentos.
 
         Los ficheros ya vistos (guardados, sin tiempos o repetidos) se reconocen por su huella sin
-        volver a leerlos, así que añadir otra vez la misma carpeta solo procesa lo nuevo."""
+        volver a leerlos, así que añadir otra vez la misma carpeta solo procesa lo nuevo.
+
+        Con salidas del Karoo: `test_windows` son las salidas en modo pruebas que apuntó la extensión
+        (epoch inicio, fin) y `detect_replays` descarta además las reproducciones de otra salida."""
         res = res or ImportResult()
         res.files = len(files)
         doc = self._load()
@@ -194,6 +225,19 @@ class ActivityStore:
                 dirty = True
                 res.done = n
                 continue
+            if t.length_m < MIN_DISTANCE_M:
+                res.too_short.append(f.name)
+                skipped[act_id] = "too_short"
+                dirty = True
+                res.done = n
+                continue
+            why = self._simulated(t, acts, test_windows, detect_replays)
+            if why:
+                res.simulated.append((f.name, why))
+                skipped[act_id] = "simulated"
+                dirty = True
+                res.done = n
+                continue
             dup = self._find_duplicate(acts, t.points[0].time, t.length_m)
             if dup is not None:
                 better = track_format(f) == ".fit" and track_format(dup["file"]) != ".fit"
@@ -208,6 +252,7 @@ class ActivityStore:
                 self.path(dup).unlink(missing_ok=True)
                 skipped[dup["id"]] = "duplicate"  # si vuelve a aparecer la copia peor, se ignora
             entry = self._store(f, data, act_id, t)
+            self._fingerprints()[act_id] = fingerprint(t)
             acts.append(entry)
             by_id[act_id] = entry
             dirty = True
@@ -226,9 +271,56 @@ class ActivityStore:
                 dirty = False
         res.current = ""
         self._write(doc)
+        self._save_fingerprints()
         if segments:
             self._apply(segments, res)
         return res
+
+    # --- salidas simuladas -----------------------------------------------------------------------
+    _fp_cache: dict[str, list[int]] | None = None
+
+    def _fingerprints(self) -> dict[str, list[int]]:
+        if self._fp_cache is None:
+            p = self.root / "fingerprints.json"
+            self._fp_cache = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+        return self._fp_cache
+
+    def _save_fingerprints(self) -> None:
+        if self._fp_cache is None:
+            return
+        self.root.mkdir(parents=True, exist_ok=True)
+        tmp = self.root / "fingerprints.json.tmp"
+        tmp.write_text(json.dumps(self._fp_cache, separators=(",", ":")), encoding="utf-8")
+        tmp.replace(self.root / "fingerprints.json")
+
+    def _simulated(self, t: Track, acts: list[dict], windows, detect_replays: bool) -> str | None:
+        start = t.points[0].time.timestamp()
+        for a, b in windows or []:
+            if a - 120 <= start <= b + 120:
+                return "salida en modo pruebas"
+        if not detect_replays:
+            return None
+        mine = fingerprint(t)
+        if len(mine) < REPLAY_MIN_POINTS:
+            return None
+        lat, lon = t.points[0].lat, t.points[0].lon
+        fps = self._fingerprints()
+        for a in acts:
+            bb = a["bbox"]
+            if _parse(a["started_at"]).timestamp() >= start - SAME_START_S:
+                continue  # la misma salida (duplicado) o una posterior: una reproducción va siempre después
+            if not (bb[0] - 0.001 <= lat <= bb[2] + 0.001 and bb[1] - 0.001 <= lon <= bb[3] + 0.001):
+                continue
+            fp = fps.get(a["id"])
+            if fp is None:  # actividad anterior a las huellas: se calcula una vez y se guarda
+                try:
+                    fp = fps[a["id"]] = fingerprint(read_track(self.path(a)))
+                except Exception:
+                    continue
+            other = set(fp)
+            if sum(h in other for h in mine) >= REPLAY_MATCH * len(mine):
+                return f"reproducción de la salida del {a['started_at'][:10]} (mismas coordenadas)"
+        return None
 
     def _store(self, src: Path, data: bytes, act_id: str, t: Track) -> dict:
         started = t.points[0].time
@@ -309,12 +401,15 @@ class ActivityStore:
         self._apply(segments, res)
         return res
 
-    def remove_copy(self, act_id: str) -> None:
-        acts = self.all()
-        act = next(a for a in acts if a["id"] == act_id)
+    def remove_copy(self, act_id: str, reason: str | None = None) -> None:
+        """Quita una actividad de la carpeta. Con `reason`, se recuerda para no volver a importarla."""
+        doc = self._load()
+        act = next(a for a in doc["activities"] if a["id"] == act_id)
         self.path(act).unlink(missing_ok=True)
-        acts.remove(act)
-        self._save(acts)
+        doc["activities"].remove(act)
+        if reason:
+            doc["skipped"][act_id] = reason
+        self._write(doc)
 
 
 def _gain(t: Track) -> float:
