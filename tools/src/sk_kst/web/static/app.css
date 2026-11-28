@@ -146,3 +146,18 @@ label.button.disabled { opacity: .5; pointer-events: none; }
 #syncBar { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
 #syncBar.indeterminate { width: 35% !important; animation: indet 1.2s ease-in-out infinite; }
 .card + .card { margin-top: 16px; }
+.gradeLegend { position: absolute; top: 6px; right: 12px; display: flex; align-items: center; gap: 3px;
+  background: color-mix(in srgb, var(--panel) 85%, transparent); padding: 2px 6px; border-radius: 4px;
+  font-size: 10.5px; color: var(--muted); pointer-events: none; }
+.gchip { width: 12px; height: 10px; border-radius: 2px; display: inline-block; }
+.glabel { margin-right: 4px; }
+.trend { font-size: 12px; margin-top: 2px; }
+.trend.better { color: var(--ok); }
+.trend.worse { color: var(--bad); }
+table.summary tr.year { cursor: pointer; background: var(--panel); }
+table.summary tr.year:hover { background: var(--hover); }
+table.summary tr.month td:first-child { padding-left: 32px; color: var(--muted); }
+table.summary tr.month { background: color-mix(in srgb, var(--panel) 70%, var(--bg)); cursor: default; }
+table.summary tr.total td { border-top: 2px solid var(--border); font-weight: 600; }
+table.summary .caret { display: inline-block; width: 12px; color: var(--muted); }
+.profileTip { top: 28px !important; }

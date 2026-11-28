@@ -1,0 +1,75 @@
+"use strict";
+// Pestaña Resumen: totales y medias de las actividades por años (plegados) y meses.
+
+const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre",
+  "Octubre", "Noviembre", "Diciembre"];
+const SM = { open: new Set() };
+try { SM.open = new Set(JSON.parse(localStorage.getItem("skkst-summary-open") || "[]")); } catch { /* sin almacenamiento */ }
+
+function summarize(acts) {
+  const n = acts.length;
+  const dist = acts.reduce((s, a) => s + a.distance_m, 0);
+  const time = acts.reduce((s, a) => s + a.elapsed_s, 0);
+  const gain = acts.reduce((s, a) => s + (a.elev_gain_m || 0), 0);
+  const maxD = acts.reduce((m, a) => Math.max(m, a.distance_m), 0);
+  return { n, dist, time, gain, maxD, avgD: n ? dist / n : 0, avgT: n ? time / n : 0, avgG: n ? gain / n : 0 };
+}
+
+const kmShort = (m) => (m / 1000).toLocaleString("es-ES", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+const hours = (s) => {
+  const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
+  return `${h.toLocaleString("es-ES")} h ${String(m).padStart(2, "0")} min`;
+};
+
+function summaryRow(label, s, cls, attrs = "") {
+  return `<tr class="${cls}" ${attrs}>
+    <td>${label}</td><td class="n">${s.n}</td>
+    <td class="n">${kmShort(s.dist)}</td><td class="n">${hours(s.time)}</td>
+    <td class="n">${Math.round(s.gain).toLocaleString("es-ES")} m</td>
+    <td class="n">${kmShort(s.avgD)}</td><td class="n">${fmtTime(s.avgT)}</td>
+    <td class="n">${Math.round(s.avgG).toLocaleString("es-ES")} m</td><td class="n">${kmShort(s.maxD)}</td></tr>`;
+}
+
+async function renderSummary() {
+  let acts;
+  try { acts = (await api("GET", "/api/activities")).activities; }
+  catch (e) { toast(e.message, true); return; }
+  $("sumEmpty").hidden = acts.length > 0;
+  // Por año y mes con la hora local (como en el Karoo o Strava).
+  const years = new Map();
+  for (const a of acts) {
+    const d = new Date(a.started_at), y = d.getFullYear(), m = d.getMonth();
+    if (!years.has(y)) years.set(y, new Map());
+    const months = years.get(y);
+    if (!months.has(m)) months.set(m, []);
+    months.get(m).push(a);
+  }
+  const rows = [];
+  for (const y of [...years.keys()].sort((a, b) => a - b)) {
+    const months = years.get(y), all = [...months.values()].flat(), open = SM.open.has(y);
+    rows.push(summaryRow(`<span class="caret">${open ? "▾" : "▸"}</span> <b>${y}</b>`, summarize(all), "year", `data-year="${y}"`));
+    if (!open) continue;
+    for (const m of [...months.keys()].sort((a, b) => a - b)) {
+      rows.push(summaryRow(MONTHS[m], summarize(months.get(m)), "month"));
+    }
+  }
+  if (acts.length) rows.push(summaryRow("<b>Total</b>", summarize(acts), "total"));
+  $("sumRows").innerHTML = rows.join("");
+}
+
+$("sumRows").addEventListener("click", (e) => {
+  const tr = e.target.closest("tr.year"); if (!tr) return;
+  const y = Number(tr.dataset.year);
+  if (SM.open.has(y)) SM.open.delete(y); else SM.open.add(y);
+  try { localStorage.setItem("skkst-summary-open", JSON.stringify([...SM.open])); } catch { /* sin almacenamiento */ }
+  renderSummary();
+});
+$("sumExpand").addEventListener("click", () => {
+  const ys = [...document.querySelectorAll("#sumRows tr.year")].map((tr) => Number(tr.dataset.year));
+  const allOpen = ys.every((y) => SM.open.has(y));
+  SM.open = allOpen ? new Set() : new Set(ys);
+  try { localStorage.setItem("skkst-summary-open", JSON.stringify([...SM.open])); } catch { /* sin almacenamiento */ }
+  renderSummary();
+});
+
+App.tabs.resumen = { show() { renderSummary(); } };

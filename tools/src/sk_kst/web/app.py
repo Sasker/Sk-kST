@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 
 from .. import __version__
 from .. import geo
-from ..activities import ActivityStore, ImportResult, near_start
+from ..activities import ActivityStore, ImportResult, near_start, ride_stats
 from ..history import seed_reference
 from ..io import SUPPORTED, is_supported, iter_activity_files, read_track
 from ..library import Library, media6, now_iso
@@ -310,7 +310,18 @@ def create_app(library: Library) -> FastAPI:
             "in_average": p["achieved_at"] in recent,
             "delta_pr_s": None if pr is None else round(p["time_s"] - pr["time_s"], 1),
         } for p in passes]
-        return {"segment": view, "passes": out, "context": context(doc["meta"])}
+        return {"segment": view, "passes": out, "context": context(doc["meta"]), "trend": trend(passes)}
+
+    def trend(passes: list[dict]) -> dict | None:
+        """Tendencia: media de las 6 últimas pasadas frente a la de las 10 últimas. Si las 6 recientes
+        son más rápidas que el conjunto de 10, estás mejorando. Hacen falta al menos 7 pasadas."""
+        if len(passes) < 7:
+            return None
+        last6 = [p["time_s"] for p in passes[-6:]]
+        last10 = [p["time_s"] for p in passes[-10:]]
+        a6, a10 = sum(last6) / len(last6), sum(last10) / len(last10)
+        return {"avg6_s": round(a6, 1), "avg10_s": round(a10, 1), "n10": len(last10),
+                "delta_s": round(a6 - a10, 1), "pct": round((a6 - a10) / a10 * 100, 1)}
 
     @app.post("/api/segments/{seg_id}/rescan")
     def segment_rescan(seg_id: str):
@@ -320,7 +331,8 @@ def create_app(library: Library) -> FastAPI:
     # --- actividades ---------------------------------------------------------------------------
     def activity_view(a: dict, counts: dict[str, int]) -> dict:
         keys = ("id", "name", "original_name", "started_at", "elapsed_s", "distance_m", "elev_gain_m", "file")
-        return {k: a[k] for k in keys} | {"passes": counts.get(a["id"], 0)}
+        extra = {k: a.get(k) for k in ("moving_s", "avg_hr", "max_hr")}
+        return {k: a[k] for k in keys} | extra | {"passes": counts.get(a["id"], 0)}
 
     def import_payload(res: ImportResult) -> dict:
         segs = {s["id"]: s for s in library.segments()}
@@ -505,6 +517,9 @@ def create_app(library: Library) -> FastAPI:
                     "delta_pr_s": round(e.elapsed_s - rec["time_s"], 1) if rec else None,
                 })
         efforts.sort(key=lambda e: e["start_m"])
+        if "moving_s" not in act:  # actividad importada antes de guardar estos datos: se completan ya
+            act.update(ride_stats(t))
+            store.update(act_id, {k: act[k] for k in ("moving_s", "avg_hr", "max_hr")})
         return {"activity": activity_view(act, library.activity_pass_counts()),
                 "track": track_payload(act_id, t, act["original_name"]), "efforts": efforts}
 

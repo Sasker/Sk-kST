@@ -44,14 +44,23 @@ function drawRoute(d) {
   L.marker(ll[ll.length - 1], { icon: pinIcon("end"), interactive: false }).addTo(routeLayer);
   routeMap.invalidateSize();
   routeMap.fitBounds(line.getBounds(), { padding: [30, 30] });
-  routeChart.set(P.map((p) => [p[3], p[2]]), {
-    bands: d.efforts.map((e, i) => ({ a: e.start_m, b: e.end_m, color: SEG_COLORS[i % SEG_COLORS.length] + "cc" })),
-  });
+  // Perfil coloreado por pendiente (turbo) y los segmentos como una barra fina debajo.
+  const bars = d.efforts.map((e, i) => ({ a: e.start_m, b: e.end_m, color: SEG_COLORS[i % SEG_COLORS.length] }));
+  const prof = resampleProfile(P.map((p) => [p[3], p[2]]));
+  if (prof) {
+    routeChart.set(prof.pts, { grade: prof, bars });
+    $("routeLegend").innerHTML = gradeLegendHTML(); $("routeLegend").hidden = false;
+  } else { // sin altitud: perfil plano gris
+    routeChart.set(P.map((p) => [p[3], p[2]]), { bars });
+    $("routeLegend").hidden = true;
+  }
 }
 
 function renderRouteSide(d) {
   const a = d.activity, t = d.track;
-  const speed = a.elapsed_s ? (a.distance_m / a.elapsed_s) * 3.6 : 0;
+  // Velocidad media en movimiento (sin contar las paradas) si se conoce; si no, sobre el tiempo total.
+  const moving = a.moving_s || a.elapsed_s;
+  const speed = moving ? (a.distance_m / moving) * 3.6 : 0;
   const effs = d.efforts.map((e, i) => `
     <div class="item" data-i="${i}">
       <div class="top"><span class="name"><span class="dot" style="background:${SEG_COLORS[i % SEG_COLORS.length]}"></span>${esc(e.name)}</span>
@@ -65,8 +74,11 @@ function renderRouteSide(d) {
       <p class="muted small">${fmtDateTime(a.started_at)} · ${esc(a.original_name)}</p>
       <div class="buttons"><button class="primary" data-act="create" title="Abre esta salida en «Crear segmentos» para marcar un segmento en ella">✂ Crear un segmento en esta ruta</button></div>
       <div class="stats">
-        ${[[fmtKm(a.distance_m), "distancia"], [fmtTime(a.elapsed_s), "duración"], [`+${Math.round(a.elev_gain_m)} m`, "desnivel"],
-           [`${speed.toFixed(1).replace(".", ",")} km/h`, "media"], [String(t.points.length), "puntos"], [String(d.efforts.length), "segmentos"]]
+        ${[[fmtKm(a.distance_m), "distancia"], [fmtTime(a.elapsed_s), "duración total"],
+           [a.moving_s ? fmtTime(a.moving_s) : "--", "en movimiento"], [`+${Math.round(a.elev_gain_m)} m`, "desnivel"],
+           [`${speed.toFixed(1).replace(".", ",")} km/h`, "velocidad media"],
+           [a.avg_hr ? `${a.avg_hr} ppm` : "--", a.max_hr ? `pulso medio · máx. ${a.max_hr}` : "pulso medio"],
+           [String(d.efforts.length), "segmentos"]]
           .map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join("")}
       </div>
     </section>

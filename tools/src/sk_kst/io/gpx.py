@@ -31,4 +31,16 @@ def _pt(p) -> TrackPoint:
     t = p.time
     if t is not None and t.tzinfo is None:
         t = t.replace(tzinfo=timezone.utc)
-    return TrackPoint(lat=p.latitude, lon=p.longitude, ele=p.elevation, time=t)
+    return TrackPoint(lat=p.latitude, lon=p.longitude, ele=p.elevation, time=t, hr=_hr(p))
+
+
+def _hr(p) -> float | None:
+    """Pulso de las extensiones de Garmin (<gpxtpx:hr>) que usan Strava y la mayoría de apps."""
+    for ext in p.extensions or []:
+        for el in ext.iter():
+            if el.tag.rsplit("}", 1)[-1] == "hr" and el.text:
+                try:
+                    return float(el.text)
+                except ValueError:
+                    return None
+    return None

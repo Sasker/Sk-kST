@@ -103,9 +103,39 @@ function smoothGrade(elev, k, step_m) {
   return ((elev[b] - elev[a]) / ((b - a) * step_m)) * 100;
 }
 
+// Leyenda de las bandas de pendiente (las mismas del Karoo).
+function gradeLegendHTML() {
+  const labels = ["≥15", "12", "9", "6", "3", "0", "−3", "−6", "−9", "<−9"];
+  return `<span class="glabel">Pendiente %</span>` + GRADE_BANDS.map(([, c], i) =>
+    `<span class="gchip" style="background:${c}"></span><span class="glabel">${labels[i]}</span>`).join("");
+}
+
+// Perfil remuestreado cada step metros (con un suavizado ligero) a partir de [[dist, ele], ...]:
+// sirve para colorear por pendiente una ruta completa sin que el ruido de la altitud pinte rayas.
+function resampleProfile(pts, step = 25) {
+  const valid = pts.filter((p) => p[1] != null);
+  if (valid.length < 2) return null;
+  const L0 = pts[pts.length - 1][0], n = Math.max(1, Math.ceil(L0 / step));
+  const raw = [];
+  let j = 0;
+  for (let k = 0; k <= n; k++) {
+    const m = Math.min(k * step, L0);
+    while (j < valid.length - 2 && valid[j + 1][0] < m) j++;
+    const a = valid[j], b = valid[j + 1], f = Math.max(0, Math.min(1, (m - a[0]) / ((b[0] - a[0]) || 1)));
+    raw.push(a[1] + f * (b[1] - a[1]));
+  }
+  const elev = raw.map((_, k) => {
+    const lo = Math.max(0, k - 2), hi = Math.min(raw.length - 1, k + 2);
+    let sum = 0; for (let i = lo; i <= hi; i++) sum += raw[i];
+    return sum / (hi - lo + 1);
+  });
+  return { step_m: step, elev, pts: elev.map((e, k) => [Math.min(k * step, L0), e]) };
+}
+
 // ---------- perfil de elevación (solo lectura) ------------------------------------------------
 // pts: [[dist_m, ele|null], ...]. bands: [{a, b, color}] tramos rellenos de color.
-// grade: {step_m, elev} → colorea todo el perfil por pendiente (perfil de un segmento).
+// grade: {step_m, elev} → colorea todo el perfil por pendiente.
+// bars: [{a, b, color}] tramos marcados con una barra fina bajo el perfil (no tapan los colores).
 function niceStep(raw) {
   const p = 10 ** Math.floor(Math.log10(raw || 1)), n = raw / p;
   return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * p;
@@ -113,12 +143,20 @@ function niceStep(raw) {
 class ElevationChart {
   constructor(canvas, tip, onHover) {
     this.cv = canvas; this.ctx = canvas.getContext("2d"); this.tip = tip; this.onHover = onHover;
-    this.pts = null; this.bands = []; this.grade = null; this.hover = null; this.markers = [];
+    this.pts = null; this.bands = []; this.grade = null; this.bars = []; this.hover = null; this.markers = [];
     canvas.addEventListener("mousemove", (e) => this.scale && this.setHover(this.mAt(e.offsetX), true));
     canvas.addEventListener("mouseleave", () => this.setHover(null, true));
     window.addEventListener("resize", () => this.draw());
   }
-  set(pts, { bands = [], grade = null } = {}) { this.pts = pts; this.bands = bands; this.grade = grade; this.hover = null; this.draw(); }
+  set(pts, { bands = [], grade = null, bars = [] } = {}) {
+    this.pts = pts; this.bands = bands; this.grade = grade; this.bars = bars; this.hover = null; this.draw();
+  }
+  // Pendiente (%) en m, medida sobre ±50 m (como el campo del Karoo, sin el ruido punto a punto).
+  gradeAt(m) {
+    const L0 = this.pts[this.pts.length - 1][0], a = Math.max(0, m - 50), b = Math.min(L0, m + 50);
+    const ea = this.eleAt(a), eb = this.eleAt(b);
+    return b - a > 1 && ea != null && eb != null ? ((eb - ea) / (b - a)) * 100 : null;
+  }
   mAt(px) { const s = this.scale; return Math.max(0, Math.min(s.L0, ((px - 44) / (s.W - 56)) * s.L0)); }
   eleAt(m) {
     const P = this.pts; let lo = 0, hi = P.length - 1;
@@ -133,9 +171,10 @@ class ElevationChart {
     if (this.tip) {
       if (m == null || !this.scale) this.tip.hidden = true;
       else {
-        const e = this.eleAt(m);
+        const e = this.eleAt(m), g = this.gradeAt(m);
         this.tip.hidden = false;
-        this.tip.textContent = `${fmtKm(m)}${e != null ? " · " + Math.round(e) + " m" : ""}`;
+        this.tip.textContent = `${fmtKm(m)}${e != null ? " · " + Math.round(e) + " m" : ""}` +
+          `${g != null ? " · " + g.toFixed(1).replace(".", ",") + " %" : ""}`;
         this.tip.style.left = `${Math.min(this.scale.x(m) + 8, this.scale.W - 120)}px`;
       }
     }
@@ -146,7 +185,7 @@ class ElevationChart {
     if (!W || !H) return;
     cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     if (!this.pts || this.pts.length < 2) { this.scale = null; return; }
-    const P = this.pts, L0 = P[P.length - 1][0] || 1, PAD = { l: 44, r: 12, t: 12, b: 22 };
+    const P = this.pts, L0 = P[P.length - 1][0] || 1, PAD = { l: 44, r: 12, t: 12, b: this.bars.length ? 32 : 22 };
     const eles = P.map((p) => p[1]).filter((e) => e != null);
     let lo = eles.length ? Math.min(...eles) : 0, hi = eles.length ? Math.max(...eles) : 1;
     const span = Math.max(hi - lo, 20); lo -= span * 0.08; hi = lo + span * 1.2;
@@ -161,7 +200,7 @@ class ElevationChart {
       ctx.fillText(`${Math.round(e)} m`, 4, y(e) + 4);
     }
     const stepD = niceStep(L0 / Math.max(2, Math.floor((W - 56) / 60)));
-    for (let d = 0; d <= L0; d += stepD) ctx.fillText(`${(d / 1000).toFixed(stepD < 1000 ? 1 : 0)} km`, x(d) - 10, H - 6);
+    for (let d = 0; d <= L0; d += stepD) ctx.fillText(`${(d / 1000).toFixed(stepD < 1000 ? 1 : 0)} km`, x(d) - 10, H - 4);
 
     const area = (a, b, fill, stroke) => {
       ctx.beginPath(); ctx.moveTo(x(a), y(lo)); ctx.lineTo(x(a), y(this.eleAt(a)));
@@ -179,6 +218,11 @@ class ElevationChart {
     } else {
       area(0, L0, "rgba(120,130,150,.25)", "rgba(120,130,150,.9)");
       for (const bd of this.bands) area(bd.a, bd.b, bd.color, bd.color);
+    }
+    // Segmentos: una barra fina bajo el eje, para no tapar los colores de la pendiente.
+    for (const bar of this.bars) {
+      ctx.fillStyle = bar.color;
+      ctx.fillRect(x(bar.a), H - PAD.b + 2, Math.max(2, x(bar.b) - x(bar.a)), 6);
     }
     for (const mk of this.markers) {
       ctx.strokeStyle = mk.color; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x(mk.m), PAD.t); ctx.lineTo(x(mk.m), H - PAD.b); ctx.stroke();

@@ -162,10 +162,13 @@ class Library:
 
     @_locked
     def activity_pass_counts(self) -> dict[str, int]:
+        """Pasadas de cada actividad, contando solo la versión actual de cada segmento (al editar un
+        segmento, las pasadas de la versión anterior se conservan en el historial pero no cuentan)."""
+        versions = {s["id"]: s["version"] for s in self.segments()}
         out: dict[str, int] = {}
-        for lst in self._load_passes().values():
+        for sid, lst in self._load_passes().items():
             for p in lst:
-                if p.get("activity_id"):
+                if p.get("activity_id") and p["segment_version"] == versions.get(sid):
                     out[p["activity_id"]] = out.get(p["activity_id"], 0) + 1
         return out
 

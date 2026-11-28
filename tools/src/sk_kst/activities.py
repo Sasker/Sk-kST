@@ -81,6 +81,28 @@ def display_name(track: Track, original: str) -> str:
     return "Salida" if _UNNAMED.match(name) else name
 
 
+MOVING_MIN_MPS = 1.0  # por debajo (3,6 km/h) se considera parado
+
+
+def ride_stats(track: Track) -> dict:
+    """Tiempo en movimiento y pulso de una actividad (para la velocidad media y el resumen)."""
+    pts = track.points
+    cum = track.distances()
+    moving = 0.0
+    for i in range(1, len(pts)):
+        if pts[i].time is None or pts[i - 1].time is None:
+            continue
+        dt = (pts[i].time - pts[i - 1].time).total_seconds()
+        if dt > 0 and (cum[i] - cum[i - 1]) / dt >= MOVING_MIN_MPS:
+            moving += dt
+    hrs = [p.hr for p in pts if p.hr]
+    return {
+        "moving_s": round(moving),
+        "avg_hr": round(sum(hrs) / len(hrs)) if hrs else None,
+        "max_hr": round(max(hrs)) if hrs else None,
+    }
+
+
 def _bbox(track: Track) -> list[float]:
     lats = [p.lat for p in track.points]
     lons = [p.lon for p in track.points]
@@ -122,6 +144,47 @@ class ActivityStore:
         doc = self._load()
         doc["activities"] = acts
         self._write(doc)
+
+    def complete_stats(self, res: ImportResult | None = None) -> ImportResult:
+        """Calcula el tiempo en movimiento y el pulso de las actividades importadas antes de que se
+        guardaran (se leen una vez; las que ya los tienen no se tocan). Progreso en `res`."""
+        res = res or ImportResult()
+        todo = [a for a in self.all() if "moving_s" not in a]
+        res.files = len(todo)
+        pending: dict[str, dict] = {}
+
+        def flush() -> None:
+            if not pending:
+                return
+            doc = self._load()
+            for a in doc["activities"]:
+                if a["id"] in pending:
+                    a.update(pending[a["id"]])
+            self._write(doc)
+            pending.clear()
+
+        for n, a in enumerate(todo, start=1):
+            act_id = a["id"]
+            try:
+                res.current = f"{a['name']} · {a['started_at'][:10]}"
+                pending[act_id] = ride_stats(read_track(self.path(a)))
+            except Exception as exc:  # fichero desaparecido o dañado: seguir con el resto
+                res.errors.append((act_id, str(exc)))
+            res.done = n
+            if len(pending) >= 50:
+                flush()
+        flush()
+        res.current = ""
+        return res
+
+    def update(self, act_id: str, fields: dict) -> None:
+        """Completa datos de una actividad (p. ej. pulso y tiempo en movimiento de las antiguas)."""
+        doc = self._load()
+        for a in doc["activities"]:
+            if a["id"] == act_id:
+                a.update(fields)
+                self._write(doc)
+                return
 
     # --- FIT ya vistos en el Karoo (para no bajarlos otra vez) ---------------------------------
     def karoo_seen(self) -> dict[str, int]:
@@ -345,6 +408,7 @@ class ActivityStore:
             "elev_gain_m": _gain(t),
             "bbox": _bbox(t),
             "imported_at": now_iso(),
+            **ride_stats(t),
         }
 
     @staticmethod

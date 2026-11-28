@@ -15,6 +15,7 @@
     <a href="#crear" data-tab="crear">Crear segmentos</a>
     <a href="#segmentos" data-tab="segmentos">Mis segmentos <span id="segCountTab" class="badge"></span></a>
     <a href="#actividades" data-tab="actividades">Actividades <span id="actCountTab" class="badge"></span></a>
+    <a href="#resumen" data-tab="resumen">Resumen</a>
     <a href="#ruta" data-tab="ruta" id="routeTabLink" hidden>Ruta</a>
     <a href="#exportar" data-tab="exportar">Exportar al Karoo</a>
   </nav>
@@ -106,6 +107,7 @@
       <canvas id="segProfile"></canvas>
       <div id="segProfileTip" class="profileTip" hidden></div>
       <div id="segProfileEmpty" class="profileEmpty muted">Elige un segmento para ver su perfil</div>
+      <div id="segLegend" class="gradeLegend" hidden></div>
     </div>
   </div>
   <aside class="detail" id="segDetail">
@@ -156,11 +158,29 @@
       <label class="check inline"><input id="actOnlyPasses" type="checkbox"> Solo con pasadas</label>
     </div>
     <table class="acts">
-      <thead><tr><th>Fecha</th><th>Nombre</th><th class="n">Distancia</th><th class="n">Duración</th>
+      <thead><tr><th>Fecha</th><th>Nombre</th><th class="n">Distancia</th><th class="n">Duración</th><th class="n" title="Velocidad media en movimiento, km/h">km/h</th><th class="n" title="Pulso medio">ppm</th>
         <th class="n">Desnivel</th><th class="n">Pasadas</th><th></th></tr></thead>
       <tbody id="actRows"></tbody>
     </table>
     <div id="actEmpty" class="muted empty" hidden>No hay actividades guardadas. Añádelas desde la izquierda.</div>
+  </div>
+</main>
+
+<!-- Resumen por años y meses ------------------------------------------------------------------->
+<main class="tab" id="tab-resumen" hidden>
+  <div class="mainArea scroll">
+    <div class="tableHead">
+      <h2>Resumen de actividades</h2>
+      <button id="sumExpand" class="icon">Desplegar / plegar todo</button>
+      <span class="muted small">Clic en un año para ver sus meses</span>
+    </div>
+    <table class="acts summary">
+      <thead><tr><th></th><th class="n">Actividades</th><th class="n">Distancia (km)</th><th class="n">Tiempo total</th>
+        <th class="n">Desnivel</th><th class="n">Distancia media</th><th class="n">Tiempo medio</th>
+        <th class="n">Desnivel medio</th><th class="n">Distancia máx.</th></tr></thead>
+      <tbody id="sumRows"></tbody>
+    </table>
+    <div id="sumEmpty" class="muted empty" hidden>No hay actividades guardadas. Añádelas en <a href="#actividades">Actividades</a>.</div>
   </div>
 </main>
 
@@ -175,6 +195,7 @@
     <div class="profileWrap">
       <canvas id="routeProfile"></canvas>
       <div id="routeProfileTip" class="profileTip" hidden></div>
+      <div id="routeLegend" class="gradeLegend" hidden></div>
     </div>
   </div>
 </main>
@@ -220,5 +241,6 @@
 <script src="/static/activities.js"></script>
 <script src="/static/route.js"></script>
 <script src="/static/export.js"></script>
+<script src="/static/summary.js"></script>
 </body>
 </html>

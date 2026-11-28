@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import warnings
 from datetime import datetime, timezone
 
 import fitdecode
@@ -8,6 +9,10 @@ import fitdecode
 from ..model import Track, TrackPoint
 
 _SEMICIRCLE = 180.0 / 2**31
+
+# Muchos FIT (Karoo, Garmin) traen campos de desarrollador sin descripción: fitdecode avisa de cada uno
+# por consola. Son inofensivos para lo que leemos (posición, altitud, hora y pulso).
+warnings.filterwarnings("ignore", category=UserWarning, module="fitdecode")
 
 
 def read_fit(data: bytes, source: str, default_name: str) -> Track:
@@ -29,6 +34,7 @@ def read_fit(data: bytes, source: str, default_name: str) -> Track:
             ele = _get(frame, "enhanced_altitude")
             if ele is None:
                 ele = _get(frame, "altitude")
+            hr = _get(frame, "heart_rate")
             t = _get(frame, "timestamp")
             if isinstance(t, datetime) and t.tzinfo is None:
                 t = t.replace(tzinfo=timezone.utc)
@@ -38,6 +44,7 @@ def read_fit(data: bytes, source: str, default_name: str) -> Track:
                     lon=float(lon) * _SEMICIRCLE,
                     ele=float(ele) if ele is not None else None,
                     time=t if isinstance(t, datetime) else None,
+                    hr=float(hr) if isinstance(hr, (int, float)) and hr > 0 else None,
                 )
             )
     return Track(name=name or default_name, source=source, points=points)

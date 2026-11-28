@@ -27,6 +27,12 @@ $("folderList").addEventListener("click", async (e) => {
   catch (err) { toast(err.message, true); }
 });
 
+// Velocidad media en movimiento si se conoce (actividades importadas desde ahora o ya abiertas).
+function speedText(a) {
+  const t = a.moving_s || a.elapsed_s;
+  return t ? `${((a.distance_m / t) * 3.6).toFixed(1).replace(".", ",")}` : "--";
+}
+
 function renderActivities() {
   const q = $("actFilter").value.trim().toLowerCase(), only = $("actOnlyPasses").checked;
   const rows = AC.list.filter((a) => (!only || a.passes) &&
@@ -39,6 +45,8 @@ function renderActivities() {
       <td><b>${esc(a.name)}</b><br><span class="muted small">${esc(a.original_name)}</span></td>
       <td class="n">${fmtKm(a.distance_m)}</td>
       <td class="n">${fmtTime(a.elapsed_s)}</td>
+      <td class="n">${speedText(a)}</td>
+      <td class="n">${a.avg_hr ? `${a.avg_hr}` : '<span class="muted">--</span>'}</td>
       <td class="n">+${Math.round(a.elev_gain_m)} m</td>
       <td class="n">${a.passes ? `<b>${a.passes}</b>` : '<span class="muted">0</span>'}</td>
       <td class="r"><button class="icon">Ver ruta</button></td>

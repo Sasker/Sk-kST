@@ -58,6 +58,7 @@ function clearDetail() {
   SG.selected = null; SG.detail = null; segCum = null;
   focusLayer.clearLayers(); segHover.remove();
   segChart.set(null);
+  $("segLegend").hidden = true;
   $("segProfileEmpty").hidden = false;
   $("segDetail").innerHTML = `<div class="empty muted">Elige un segmento de la lista o del mapa.</div>`;
   renderBrowse(App.segments); drawAll(App.segments);
@@ -96,6 +97,7 @@ function drawFocus(d) {
   const elev = s.profile.elev, step = s.profile.step_m;
   segChart.set(elev.map((e, i) => [Math.min(i * step, s.length_m), e]), { grade: s.profile });
   $("segProfileEmpty").hidden = true;
+  $("segLegend").innerHTML = gradeLegendHTML(); $("segLegend").hidden = false;
 }
 
 // Flechas pequeñas a lo largo del segmento para ver el sentido.
@@ -112,6 +114,17 @@ function arrows(poly, cum) {
       html: `<div class="arrow" style="transform: rotate(${ang}deg)">▲</div>` }) }));
   }
   return out;
+}
+
+// Tendencia: media de las 6 últimas frente a la de las 10 últimas (negativo = vas más rápido).
+function trendHTML(t) {
+  if (!t) return `<div class="trend muted" title="Hacen falta al menos 7 pasadas">tendencia: faltan pasadas</div>`;
+  const pct = Math.abs(t.pct).toFixed(1).replace(".", ",");
+  const title = `Media de las 6 últimas ${fmtTime(t.avg6_s)} · de las ${t.n10} últimas ${fmtTime(t.avg10_s)}`;
+  if (Math.abs(t.delta_s) < 1) return `<div class="trend muted" title="${title}">→ estable</div>`;
+  return t.delta_s < 0
+    ? `<div class="trend better" title="${title}">↓ mejorando ${fmtTime(-t.delta_s)} (${pct} %) frente a las ${t.n10} últimas</div>`
+    : `<div class="trend worse" title="${title}">↑ empeorando ${fmtTime(t.delta_s)} (${pct} %) frente a las ${t.n10} últimas</div>`;
 }
 
 function renderDetail(d) {
@@ -142,7 +155,8 @@ function renderDetail(d) {
         <div class="ref"><span>PR</span><b>${rec ? fmtTime(rec.time_s) : "--"}</b>
           <small class="muted">${rec ? fmtDate(rec.achieved_at) : "sin pasadas"}</small></div>
         <div class="ref"><span>AVG · Media 6</span><b>${avg ? fmtTime(avg.time_s) : "--"}</b>
-          <small class="muted">${avg ? `${avg.count} ${avg.count === 1 ? "pasada" : "últimas pasadas"}` : "sin pasadas"}</small></div>
+          <small class="muted">${avg ? `${avg.count} ${avg.count === 1 ? "pasada" : "últimas pasadas"}` : "sin pasadas"}</small>
+          ${trendHTML(d.trend)}</div>
       </div>
       <div class="buttons">
         <button data-act="edit">Editar</button>

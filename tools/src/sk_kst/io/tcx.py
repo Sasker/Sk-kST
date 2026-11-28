@@ -43,12 +43,19 @@ def read_tcx(data: bytes, source: str, default_name: str) -> Track:
             t = datetime.fromisoformat(time_el.text.strip().replace("Z", "+00:00"))
             if t.tzinfo is None:
                 t = t.replace(tzinfo=timezone.utc)
+        hr = None
+        hr_el = _child(el, "HeartRateBpm")
+        if hr_el is not None:
+            v = _child(hr_el, "Value")
+            if v is not None and v.text:
+                hr = float(v.text)
         points.append(
             TrackPoint(
                 lat=float(lat_el.text),
                 lon=float(lon_el.text),
                 ele=float(alt_el.text) if alt_el is not None and alt_el.text else None,
                 time=t,
+                hr=hr,
             )
         )
     return Track(name=name or default_name, source=source, points=points)

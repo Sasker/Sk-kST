@@ -82,7 +82,7 @@ def test_index_served(client):
     c, _ = client
     r = c.get("/")
     assert r.status_code == 200 and "Sk-kST" in r.text
-    for js in ("common", "create", "segments", "activities", "route", "export"):
+    for js in ("common", "create", "segments", "activities", "route", "export", "summary"):
         assert c.get(f"/static/{js}.js").status_code == 200
 
 
@@ -290,6 +290,9 @@ def test_segment_detail_and_activity(client):
     assert [p["achieved_at"] for p in passes] == sorted(p["achieved_at"] for p in passes)
     assert [p["in_average"] for p in passes] == [False] + [True] * 6
     assert [p["is_pr"] for p in passes] == [False] * 6 + [True] and passes[-1]["delta_pr_s"] == 0
+    # Tendencia: 6 últimas frente a las 7 (hasta 10) últimas; la última es la más rápida -> mejorando.
+    tr = d["trend"]
+    assert tr["n10"] == 7 and tr["delta_s"] < 0 and tr["pct"] < 0
     assert all(p["activity_id"] for p in passes)
     # Contexto: hasta 250 m de la ruta original antes y después del segmento.
     ctx = d["context"]
@@ -298,6 +301,8 @@ def test_segment_detail_and_activity(client):
     # La ruta completa de una pasada, con sus segmentos situados en ella.
     a = c.get(f"/api/activities/{passes[-1]['activity_id']}").json()
     assert a["activity"]["name"] == "S7" and len(a["track"]["points"]) > 10
+    # 10 m/s constantes: todo el tiempo en movimiento (sin pulso en este GPX).
+    assert a["activity"]["moving_s"] == a["activity"]["elapsed_s"] and a["activity"]["avg_hr"] is None
     (e,) = a["efforts"]
     assert e["is_pr"] and abs(e["start_m"] - 500) < 15 and abs(e["end_m"] - 2500) < 15
     assert c.get("/api/activities/nope").status_code == 404
@@ -409,3 +414,39 @@ def test_tiny_activities_are_not_saved(tmp_path):
     r = store.import_files([d / "tiny.gpx"])
     assert r.too_short == ["tiny.gpx"] and store.all() == []
     assert store.import_files([d / "tiny.gpx"]).known == 1  # recordada: no se vuelve a leer
+
+
+def test_activity_pass_count_ignores_old_segment_versions(client):
+    """Al editar la geometría de un segmento, sus pasadas antiguas no cuentan en la actividad."""
+    c, lib = client
+    run_job(c, c.post("/api/activities/import-files",
+                      files=[("files", ("a.gpx", gpx_bytes(make_track(ROUTE, 8.0, ele=grade_6pct, start_time=day(1)))))]))
+    t = upload(c)
+    seg = wait_save(c, c.post("/api/segments", json={"track_id": t["track_id"], "start_m": 500, "end_m": 2500,
+                                                    "name": "E"}))["segment"]
+    assert c.get("/api/activities").json()["activities"][0]["passes"] == 1
+    wait_save(c, c.post("/api/segments", json={"track_id": t["track_id"], "start_m": 600, "end_m": 2500,
+                                              "name": "E", "segment_id": seg["id"]}))
+    assert c.get("/api/activities").json()["activities"][0]["passes"] == 1  # no 2
+
+
+def test_complete_stats_for_old_activities(tmp_path):
+    """Actividades importadas antes de guardar pulso y tiempo en movimiento: se completan una vez."""
+    from sk_kst.activities import ActivityStore
+
+    lib = Library(tmp_path / "lib")
+    d = tmp_path / "a"
+    d.mkdir()
+    (d / "a.gpx").write_bytes(gpx_bytes(make_track(ROUTE, 8.0, start_time=day(1))))
+    store = ActivityStore(lib)
+    store.import_files([d / "a.gpx"])
+    doc = store._load()
+    for a in doc["activities"]:
+        for k in ("moving_s", "avg_hr", "max_hr"):
+            a.pop(k)
+    store._write(doc)
+    r = store.complete_stats()
+    assert r.files == 1 and r.errors == []
+    a = store.all()[0]
+    assert a["moving_s"] == a["elapsed_s"] and a["avg_hr"] is None
+    assert store.complete_stats().files == 0  # ya completas

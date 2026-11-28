@@ -14,6 +14,7 @@ class TrackPoint:
     lon: float
     ele: float | None = None
     time: datetime | None = None  # siempre timezone-aware (UTC)
+    hr: float | None = None  # pulsaciones por minuto, si el fichero las trae
 
 
 @dataclass
