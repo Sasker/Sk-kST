@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Variante Dev: mismo contenido que main, con otro nombre para distinguirla en el Karoo. -->
+<resources>
+    <string name="extension_name">Sk-kST Dev</string>
+    <string name="main_title">Sk-kST Dev · Karoo Segment Tracker</string>
+</resources>

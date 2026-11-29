@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Servicio de la extensión. El Karoo lo enlaza por sí mismo (no es un servicio en primer plano).
- * El id "skkst" y los typeId deben coincidir con res/xml/extension_info.xml.
+ * El id ("skkst", o "skkstdev" en la variante Dev) y los typeId deben coincidir con res/xml/extension_info.xml.
  */
 class SkKstExtension : KarooExtension(EXTENSION_ID, BuildConfig.VERSION_NAME) {
 
@@ -88,7 +88,7 @@ class SkKstExtension : KarooExtension(EXTENSION_ID, BuildConfig.VERSION_NAME) {
     }
 
     companion object {
-        const val EXTENSION_ID = "skkst"
+        val EXTENSION_ID: String = BuildConfig.EXTENSION_ID
     }
 }
 

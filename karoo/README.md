@@ -34,8 +34,11 @@ Las versiones están alineadas con Barberfish y Headwind, que funcionan en el Ka
 ## Compilar e instalar
 
 ```powershell
-.\gradlew.bat :core:test :app:assembleRelease
-adb install -r app\build\outputs\apk\release\app-release.apk
+.\gradlew.bat :core:test :app:assembleStableRelease
+adb install -r app\build\outputs\apk\stable\release\app-stable-release.apk
+# Variante de desarrollo (modo pruebas, extensión "skkstdev", datos aparte):
+.\gradlew.bat :app:assembleDevRelease
+adb install -r app\build\outputs\apk\dev\release\app-dev-release.apk
 ```
 
 Tras la primera instalación:

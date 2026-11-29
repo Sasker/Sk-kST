@@ -307,6 +307,8 @@ def cmd_ui(args, lib: Library) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="sk-kst", description="Sk-kST · Karoo Segment Tracker")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    p.add_argument("--dev", action="store_true",
+                   help="hablar con la variante Sk-kST Dev del Karoo (o la variable SK_KST_KAROO=dev)")
     p.add_argument("--library", type=Path, help="carpeta de la biblioteca (por defecto ~/.sk-kst/library "
                                                 "o la variable SK_KST_LIBRARY)")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -401,6 +403,10 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("--start-km requiere --end-km")
         if args.start is not None and args.end is None:
             parser.error("--start requiere --end")
+    if args.dev:
+        from . import karoo
+
+        karoo.use_app(True)
     lib = Library(args.library)
     return args.func(args, lib)
 

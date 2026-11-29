@@ -149,3 +149,15 @@ def test_sync_downloads_skips_replays_checks_and_pushes_forced(tmp_path, segment
 
     with pytest.raises(karoo.KarooError, match="actividad en curso"):
         karoo.sync(lib)
+
+
+def test_dev_variant_uses_its_own_folder():
+    from sk_kst import karoo
+
+    try:
+        karoo.use_app(True)
+        assert karoo.APP_ID == "io.github.sasker.skkst.dev"
+        assert karoo.REMOTE_ROOT == "/sdcard/Android/data/io.github.sasker.skkst.dev/files"
+    finally:
+        karoo.use_app(False)
+    assert karoo.REMOTE_ROOT.endswith("io.github.sasker.skkst/files")

@@ -77,13 +77,15 @@ class MainActivity : Activity() {
         col.addView(toggle("Avisos en pantalla", s.alerts) { v -> store.update { it.copy(alerts = v) } })
         col.addView(toggle("Inicio y meta de los segmentos en el mapa", s.mapPois) { v -> store.update { it.copy(mapPois = v) } })
 
-        col.addView(section("Pruebas"))
-        col.addView(toggle("Modo pruebas (no guarda pasadas ni PR)", s.testMode) { v ->
-            store.update { it.copy(testMode = v) }
-            refreshStatus()
-        })
-        col.addView(note("Actívalo al reproducir rutas con karoo-ride-replay: a 2× los tiempos salen a la mitad. " +
-            "Se aplica a partir de la siguiente actividad."))
+        if (BuildConfig.TEST_TOOLS) { // solo en la variante Dev
+            col.addView(section("Pruebas"))
+            col.addView(toggle("Modo pruebas (no guarda pasadas ni PR)", s.testMode) { v ->
+                store.update { it.copy(testMode = v) }
+                refreshStatus()
+            })
+            col.addView(note("Actívalo al reproducir rutas con karoo-ride-replay: a 2× los tiempos salen a la mitad. " +
+                "Se aplica a partir de la siguiente actividad."))
+        }
 
         col.addView(section("Campos compuestos"))
         col.addView(note("Elige qué dato va en cada casilla. Las posiciones son las de una fila completa; en media fila " +

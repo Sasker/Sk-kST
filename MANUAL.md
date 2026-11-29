@@ -47,7 +47,7 @@ E:\Users\Karoo\Sk-kST\
 | Token de GitHub (para descargar karoo-ext) | `C:\Users\Sasker\.gradle\gradle.properties` | Líneas `gpr.user` y `gpr.key`. Caduca: renuévalo en github.com/settings/tokens |
 | Java y SDK de Android | `C:\Program Files\Android\Android Studio\jbr` y `E:\Android\Sdk` | Variables `JAVA_HOME` y `ANDROID_HOME` |
 | `adb` | `E:\Android\Sdk\platform-tools\adb.exe` | Está en el `PATH`, basta con escribir `adb` |
-| APK compilado | `karoo\app\build\outputs\apk\release\app-release.apk` | Se regenera en cada compilación |
+| APK compilado | `karoo\app\build\outputs\apk\stable\release\app-stable-release.apk` (Sk-kST) y `karoo\app\build\outputs\apk\dev\release\app-dev-release.apk` (Sk-kST Dev) | Se regeneran en cada compilación |
 
 > Para usar otra carpeta de biblioteca: opción `--library <carpeta>` o variable `SK_KST_LIBRARY`.
 
@@ -207,11 +207,21 @@ los tests te avisarán.
 cd E:\Users\Karoo\Sk-kST\karoo
 ```
 ```powershell
-.\gradlew.bat :core:test :app:assembleRelease
+.\gradlew.bat :core:test :app:assembleStableRelease
 ```
 
 La primera compilación tarda unos minutos; después, unos 20–30 s. El APK queda en
-`app\build\outputs\apk\release\app-release.apk`.
+`app\build\outputs\apk\stable\release\app-stable-release.apk`.
+
+Hay **dos variantes** (pueden convivir en el Karoo, cada una con sus datos):
+
+| Variante | Compilar | Para |
+|---|---|---|
+| **Sk-kST** | `:app:assembleStableRelease` | Uso normal. Es la que se publica |
+| **Sk-kST Dev** | `:app:assembleDevRelease` | Desarrollo: tiene el **modo pruebas** y sus campos salen como «Sk-kST Dev» en el editor de páginas |
+
+Para hablar con la variante Dev desde el PC: `sk-kst --dev karoo sync` (o `SK_KST_KAROO=dev`).
+La versión está en `karoo\VERSION`. Publicar en GitHub: [docs/PUBLICAR.md](docs/PUBLICAR.md).
 
 ### Instalar en el Karoo por cable
 
@@ -222,7 +232,7 @@ La primera compilación tarda unos minutos; después, unos 20–30 s. El APK que
    ```
 3. Instala o actualiza la extensión:
    ```powershell
-   adb install -r app\build\outputs\apk\release\app-release.apk
+   adb install -r app\build\outputs\apk\stable\release\app-stable-release.apk
    ```
 
 **Solo la primera vez** que se instala en un Karoo: abre **Sk-kST** desde el menú de apps,
@@ -411,8 +421,8 @@ Si tus salidas te llegan por otro camino (Strava), cópialas a tu carpeta de act
 
 ### Probar un cambio en la extensión
 
-1. `.\gradlew.bat :core:test :app:assembleRelease` (en `karoo\`).
-2. `adb install -r app\build\outputs\apk\release\app-release.apk`.
+1. `.\gradlew.bat :core:test :app:assembleDevRelease` (en `karoo\`).
+2. `adb install -r app\build\outputs\apk\dev\release\app-dev-release.apk`, y en el PC `sk-kst --dev karoo sync`.
 3. `adb logcat -s SkKst` mientras pruebas en el Karoo.
 
 ### Guardar el trabajo en GitHub
@@ -457,7 +467,7 @@ git push
 | Tiempos a la mitad o PR imposible tras una prueba | Reproducción a 2× sin modo pruebas. `sk-kst karoo sync` lo arregla: descarta la reproducción (mismas coordenadas que la salida original) y el paquete forzado sustituye el PR falso del Karoo |
 | Un campo compuesto sale en blanco en el editor | Sal del editor de páginas y vuelve a entrar. Si sigue igual, mira `adb logcat` buscando `Error in view` |
 | No sale el aviso de los 100 m | Revisa que *Avisos en pantalla* esté activo. Si vas a más de unos 40 km/h, puede saltar directamente el de inicio |
-| `sk-kst karoo push` dice que la extensión no está instalada | Instálala antes con `adb install -r ...app-release.apk` (sección 4) |
+| `sk-kst karoo push` dice que la extensión no está instalada | Instálala antes con `adb install -r ...app-stable-release.apk` (sección 4). Con `--dev` busca la variante Sk-kST Dev |
 
 ---
 

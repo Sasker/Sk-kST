@@ -2,6 +2,7 @@ package io.github.sasker.skkst.settings
 
 import android.content.Context
 import android.content.SharedPreferences
+import io.github.sasker.skkst.BuildConfig
 import io.github.sasker.skkst.core.display.DisplaySettings
 import io.github.sasker.skkst.core.display.FieldId
 import io.github.sasker.skkst.core.display.MultiId
@@ -96,7 +97,8 @@ class SettingsStore private constructor(context: Context) {
             beeps = prefs.getBoolean("beeps", d.beeps),
             alerts = prefs.getBoolean("alerts", d.alerts),
             mapPois = prefs.getBoolean("map_pois", d.mapPois),
-            testMode = prefs.getBoolean("test_mode", d.testMode),
+            // El modo pruebas solo existe en la variante Dev: la publicada nunca lo activa.
+            testMode = BuildConfig.TEST_TOOLS && prefs.getBoolean("test_mode", d.testMode),
             slots = MultiId.entries.filter { it.configurable }
                 .associate { it.typeId to MultiId.parse(it, prefs.getString("slots_${it.typeId}", null)) },
         )

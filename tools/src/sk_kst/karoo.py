@@ -24,8 +24,17 @@ from .library import ApplyResult, Library
 from .matcher import Effort, iso
 from .package import build_package
 
-APP_ID = "io.github.sasker.skkst"
+APP_STABLE = "io.github.sasker.skkst"
+APP_DEV = "io.github.sasker.skkst.dev"  # variante de desarrollo (datos aparte en el Karoo)
+APP_ID = APP_DEV if os.environ.get("SK_KST_KAROO") == "dev" else APP_STABLE
 REMOTE_ROOT = f"/sdcard/Android/data/{APP_ID}/files"
+
+
+def use_app(dev: bool) -> None:
+    """Elige con qué variante de la extensión se habla: Sk-kST (por defecto) o Sk-kST Dev."""
+    global APP_ID, REMOTE_ROOT
+    APP_ID = APP_DEV if dev else APP_STABLE
+    REMOTE_ROOT = f"/sdcard/Android/data/{APP_ID}/files"
 REMOTE_FITS = "/sdcard/FitFiles"
 SAME_PASS_S = 5.0  # una pasada del Karoo y una calculada en el PC son la misma si empiezan a ±5 s
 SAME_TIME_S = 1.5  # y cuadran si sus tiempos difieren menos de esto
@@ -83,7 +92,7 @@ def push(library: Library, authoritative: bool = False) -> PushResult:
     authoritative=True: el Karoo sustituirá sus récords por los del PC al empezar la próxima actividad."""
     serial = device()
     if not _installed():
-        raise KarooError("La extensión Sk-kST no está instalada en el Karoo")
+        raise KarooError(f"La extensión {'Sk-kST Dev' if APP_ID == APP_DEV else 'Sk-kST'} no está instalada en el Karoo ({APP_ID})")
     with tempfile.TemporaryDirectory(prefix="skkst-push-") as tmp:
         pkg = Path(tmp) / "package"
         index = build_package(library, pkg, authoritative=authoritative)
@@ -202,7 +211,7 @@ def sync(library: Library, res: ImportResult | None = None, push_after: bool = T
     out = SyncResult(serial=device())
     res = res or ImportResult()
     if not _installed():
-        raise KarooError("La extensión Sk-kST no está instalada en el Karoo")
+        raise KarooError(f"La extensión {'Sk-kST Dev' if APP_ID == APP_DEV else 'Sk-kST'} no está instalada en el Karoo ({APP_ID})")
     if riding():
         raise KarooError("Hay una actividad en curso en el Karoo: termínala o descártala y vuelve a sincronizar")
 

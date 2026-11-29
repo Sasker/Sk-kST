@@ -1,0 +1,138 @@
+# Publicación de la extensión del Karoo.
+#  - Etiqueta vX.Y.Z  → release estable "Sk-kST" (latest): skkst.apk + manifest.json + skkst.png
+#  - Push a main que toque karoo/ → pre-release "dev" "Sk-kST Dev": skkst-dev.apk + manifest-dev.json
+# El Karoo comprueba el manifiesto que declara cada variante y se actualiza solo.
+#
+# Secrets necesarios (Settings → Secrets and variables → Actions):
+#   KEYSTORE_BASE64    la clave de firma (skkst-release.jks) en base64
+#   KEYSTORE_PASSWORD  contraseña del almacén
+#   KEY_ALIAS          alias de la clave
+#   KEY_PASSWORD       contraseña de la clave
+# karoo-ext se descarga de GitHub Packages con el GITHUB_TOKEN del propio workflow.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+    branches: [main]
+    paths: ["karoo/**", ".github/workflows/release.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GPR_USER: ${{ github.actor }}
+      GPR_KEY: ${{ secrets.GITHUB_TOKEN }}
+      IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Comprobar que la etiqueta coincide con karoo/VERSION
+        if: env.IS_TAG == 'true'
+        run: |
+          v="$(tr -d '[:space:]' < karoo/VERSION)"
+          if [ "${GITHUB_REF_NAME}" != "v${v}" ]; then
+            echo "::error::La etiqueta ${GITHUB_REF_NAME} no coincide con karoo/VERSION (${v})"; exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Clave de firma
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::Faltan los secrets de la clave de firma"; exit 1; fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/skkst.jks"
+          {
+            echo "signing.store.file=$RUNNER_TEMP/skkst.jks"
+            echo "signing.store.password=$KEYSTORE_PASSWORD"
+            echo "signing.key.alias=$KEY_ALIAS"
+            echo "signing.key.password=$KEY_PASSWORD"
+          } > "$RUNNER_TEMP/signing.properties"
+          echo "SKKST_SIGNING_PROPERTIES=$RUNNER_TEMP/signing.properties" >> "$GITHUB_ENV"
+
+      - name: Notas de la versión
+        run: |
+          if [ "$IS_TAG" = "true" ]; then
+            notes="$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")"
+          else
+            notes="Compilación de desarrollo ${GITHUB_RUN_NUMBER}: $(git log -1 --format=%s)"
+          fi
+          { echo "RELEASE_NOTES<<EOF"; echo "$notes"; echo "EOF"; } >> "$GITHUB_ENV"
+          echo "DEV_BUILD=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+
+      - name: Tests y compilación
+        working-directory: karoo
+        run: |
+          chmod +x gradlew
+          if [ "$IS_TAG" = "true" ]; then variant=assembleStableRelease; else variant=assembleDevRelease; fi
+          ./gradlew --no-daemon :core:test ":app:$variant" :app:generateManifests
+
+      - name: Preparar ficheros
+        run: |
+          mkdir -p out
+          cp karoo/release/skkst.png out/
+          if [ "$IS_TAG" = "true" ]; then
+            cp karoo/app/build/outputs/apk/stable/release/app-stable-release.apk out/skkst.apk
+            cp karoo/app/build/release/manifest.json out/
+          else
+            cp karoo/app/build/outputs/apk/dev/release/app-dev-release.apk out/skkst-dev.apk
+            cp karoo/app/build/release/manifest-dev.json out/
+          fi
+          ls -la out
+
+      - name: Publicar release estable
+        if: env.IS_TAG == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Sk-kST ${{ github.ref_name }}
+          body: ${{ env.RELEASE_NOTES }}
+          make_latest: true
+          files: |
+            out/skkst.apk
+            out/manifest.json
+            out/skkst.png
+
+      - name: Mover la etiqueta dev a este commit
+        if: env.IS_TAG != 'true'
+        run: |
+          git tag -f dev
+          git push -f origin refs/tags/dev
+
+      - name: Publicar pre-release dev
+        if: env.IS_TAG != 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: dev
+          name: Sk-kST Dev (desarrollo)
+          body: |
+            Variante de desarrollo (con modo pruebas). Se actualiza en cada cambio de la app.
+            ${{ env.RELEASE_NOTES }}
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          files: |
+            out/skkst-dev.apk
+            out/manifest-dev.json
+            out/skkst.png
