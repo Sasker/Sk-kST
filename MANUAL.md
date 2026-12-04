@@ -240,8 +240,8 @@ La versión está en `karoo\VERSION`. Publicar en GitHub: [docs/PUBLICAR.md](doc
 
 ### Sincronizar con el Karoo (lo normal)
 
-Con el Karoo conectado por cable (y la extensión ya instalada), desde `tools\` con el entorno activado,
-o con el botón **⇅ Sincronizar con el Karoo** de la pestaña Exportar:
+Por **WiFi** (sin cable) o por **cable**, desde `tools\` con el entorno activado, o con el botón
+**⇅ Sincronizar con el Karoo** de la pestaña Exportar. Si hay cable lo usa; si no, la WiFi:
 
 ```powershell
 sk-kst karoo sync
@@ -263,6 +263,31 @@ El PC es la **fuente de verdad**:
 Si hay una actividad en curso en el Karoo, no hace nada. Con `--no-push` baja y calcula, pero no envía.
 
 La primera vez baja todas las actividades del Karoo (con ~150, unos 3 minutos); después, segundos.
+`--wifi` o `--cable` fuerzan uno de los dos.
+
+#### Preparar la WiFi (una sola vez)
+
+1. El Karoo y el PC en la **misma WiFi**. Por WiFi solo se sincroniza mientras el Karoo **no tiene una
+   actividad en curso** (al empezar a grabar se apaga, sin gastar batería en ruta).
+2. En el Karoo, app **Sk-kST** → sección **Sincronizar con el PC por WiFi**:
+   - **Permitir acceso a los archivos (FIT)**: abre el ajuste de Android; activa Sk-kST y vuelve. Sin
+     esto el PC no puede leer tus salidas por WiFi.
+   - **Emparejar con un PC**: aparece un código de 6 dígitos (vale 5 minutos).
+3. En el PC, escribe el código en **Exportar al Karoo → Emparejar por WiFi**, o:
+   ```powershell
+   sk-kst karoo pair 123456
+   ```
+   El PC encuentra el Karoo solo en la red. Si no lo encuentra, añade la IP que muestra la app:
+   `--host 192.168.0.30`.
+
+La app del Karoo muestra si está disponible (`Disponible en 192.168.0.30:8767`), cuántos PC están
+emparejados y si tiene acceso a los archivos. **Olvidar los PC emparejados** (en el Karoo) o
+`sk-kst karoo forget` (en el PC) deshacen el emparejamiento. Si el ajuste de acceso a los archivos no
+apareciera, se puede conceder por cable:
+`adb shell appops set --uid io.github.sasker.skkst MANAGE_EXTERNAL_STORAGE allow`.
+
+Protocolo y seguridad: [shared/format/SYNC.md](shared/format/SYNC.md) (red local, token por PC
+emparejado).
 
 Otros comandos, para casos concretos:
 
@@ -412,7 +437,7 @@ está compilado.
 
 ### Después de una salida
 
-1. Conecta el Karoo por USB.
+1. Con el Karoo encendido en casa (WiFi) o conectado por USB.
 2. `sk-kst karoo sync` (o **Exportar al Karoo → ⇅ Sincronizar con el Karoo**). Baja la salida, calcula
    tus tiempos y deja el Karoo con los mismos PR y Media 6 que el PC.
 

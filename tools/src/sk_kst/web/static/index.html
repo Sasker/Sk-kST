@@ -209,11 +209,24 @@
         (descartando las simuladas), calcula en el PC pasadas, PR y Media 6, comprueba que cuadran con lo
         que midió el Karoo y le envía el paquete <b>forzado</b>: sus récords quedan iguales a los del PC.
         Es lo mismo que <code>sk-kst karoo sync</code>.</p>
+      <div id="karooLink" class="small muted">Buscando el Karoo…</div>
       <div class="buttons"><button id="syncBtn" class="primary">⇅ Sincronizar con el Karoo</button></div>
       <div id="syncBox" class="saveProgress" hidden>
         <div class="progress"><div id="syncBar"></div></div>
         <div id="syncText" class="small"></div>
       </div>
+    </section>
+    <section class="card">
+      <h2>Emparejar por WiFi</h2>
+      <p class="hint">Una sola vez. En el Karoo: app <b>Sk-kST</b> → <b>Emparejar con un PC</b>. Escribe aquí el código
+        de 6 dígitos que aparece (vale 5 minutos). El Karoo y el PC deben estar en la misma WiFi y sin actividad en curso.
+        Para leer tus salidas por WiFi, en esa misma pantalla pulsa también <b>Permitir acceso a los archivos</b>.</p>
+      <div class="row path">
+        <input id="pairCode" type="text" inputmode="numeric" maxlength="7" placeholder="123 456">
+        <input id="pairHost" type="text" placeholder="IP (solo si no lo encuentra)">
+        <button id="pairBtn">Emparejar</button>
+      </div>
+      <div id="pairResult" class="small"></div>
     </section>
     <section class="card">
       <h2>Paquete para el Karoo</h2>

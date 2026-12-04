@@ -545,6 +545,42 @@ def create_app(library: Library) -> FastAPI:
         return StreamingResponse(buf, media_type="application/zip",
                                  headers={"Content-Disposition": 'attachment; filename="sk-kst-package.zip"'})
 
+    class PairRequest(BaseModel):
+        code: str
+        host: str = ""
+
+    @app.get("/api/karoo/status")
+    def karoo_status():
+        """¿Por dónde se llega al Karoo? Cable (adb) y/o WiFi (el emparejado, si responde)."""
+        from .. import karoo as k
+
+        out: dict = {"app": k.APP_ID, "cable": None, "wifi": None, "paired": None}
+        try:
+            out["cable"] = k.device()
+        except k.KarooError:
+            pass
+        info = k.paired_devices().get(k.APP_ID)
+        if info:
+            out["paired"] = {"name": info.get("name"), "host": info["host"], "port": info["port"]}
+            t = k.WifiTransport(info["host"], info["port"], info["token"], timeout=2.0)
+            try:
+                h = t.hello()
+                out["wifi"] = {"name": h.get("name"), "host": info["host"], "ok": bool(h.get("paired"))}
+            except k.KarooError:
+                pass
+        return out
+
+    @app.post("/api/karoo/pair")
+    def karoo_pair(req: PairRequest):
+        from .. import karoo as k
+
+        host, _, port = req.host.strip().partition(":")
+        try:
+            info = k.pair(req.code, host=host or None, port=int(port) if port else None)
+        except k.KarooError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        return {"name": info["name"], "host": info["host"], "port": info["port"]}
+
     @app.post("/api/karoo/sync")
     def karoo_sync():
         """Bajar salidas nuevas del Karoo, calcular en el PC y enviar el paquete forzado (en segundo plano)."""

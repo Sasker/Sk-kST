@@ -1,6 +1,7 @@
 """Intercambio con el Karoo: lectura de las pasadas que escribe la extensión (sin dispositivo)."""
 
 import json
+import os
 from datetime import timezone
 
 from conftest import ROUTE
@@ -161,3 +162,96 @@ def test_dev_variant_uses_its_own_folder():
     finally:
         karoo.use_app(False)
     assert karoo.REMOTE_ROOT.endswith("io.github.sasker.skkst/files")
+
+
+# --- WiFi contra el servidor real del Karoo (core-sim serve: el mismo SyncServer de la extensión) ------
+
+def _start_karoo_server(root, riding=False):
+    import subprocess
+
+    import pytest
+
+    from sk_kst.sim import SIM_LIB, MAIN_CLASS, SimError, java_exe
+
+    if not any(SIM_LIB.glob("core.jar")):
+        pytest.skip("core-sim sin compilar: gradlew :core-sim:installDist")
+    try:
+        java = java_exe()
+    except SimError:
+        pytest.skip("Java no disponible")
+    cp = os.pathsep.join(str(p) for p in SIM_LIB.glob("*.jar"))
+    args = [java, "-cp", cp, MAIN_CLASS, "serve", "--root", str(root)]
+    if riding:
+        args += ["--riding", "true"]
+    proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    first = json.loads(proc.stdout.readline())
+    return proc, first["port"], first["code"]
+
+
+def test_wifi_pair_and_sync_against_real_karoo_server(tmp_path, segment, monkeypatch):
+    from datetime import timedelta
+
+    import pytest
+
+    from sk_kst import karoo
+    from sk_kst.io.fitwrite import write_fit
+    from sk_kst.synth import DEFAULT_START
+
+    monkeypatch.setenv("SK_KST_KAROO_FILE", str(tmp_path / "karoo.json"))
+    root = tmp_path / "karoo"
+    proc, port, code = _start_karoo_server(root)
+    try:
+        # Emparejar: código equivocado, y después el bueno.
+        with pytest.raises(karoo.KarooError, match="incorrecto"):
+            karoo.pair("000001" if code != "000001" else "000002", host="127.0.0.1", port=port)
+        info = karoo.pair(code, host="127.0.0.1", port=port)
+        assert info["token"] and karoo.paired_devices()[karoo.APP_ID]["port"] == port
+
+        # Una salida en el "Karoo" y una pasada medida por él.
+        lib = Library(tmp_path / "lib")
+        lib.save_segment(segment, {"source": "test"})
+        real = make_track(ROUTE, 8.0, start_time=DEFAULT_START + timedelta(days=1))
+        (root / "FitFiles").mkdir(parents=True, exist_ok=True)
+        write_fit(real, root / "FitFiles" / "ride.fit")
+        pc_effort = find_efforts(real, segment)[0]
+        effort = dict(KAROO_EFFORT, segment_id=segment["id"], started_at=pc_effort.to_json()["started_at"],
+                      elapsed_s=round(pc_effort.elapsed_s, 2))
+        (root / "files" / "efforts").mkdir(parents=True, exist_ok=True)
+        (root / "files" / "efforts" / "e1.json").write_text(json.dumps(effort))
+
+        t = karoo.wifi_transport()  # desde lo guardado al emparejar
+        r = karoo.sync(lib, transport=t)
+        assert r.downloaded == 1 and len(r.imported.added) == 1
+        assert r.checked == 1 and r.differ == [] and r.only_karoo == []
+        assert not list((root / "files" / "efforts").glob("*.json"))  # recogidas y quitadas
+        index = json.loads((root / "files" / "package" / "index.json").read_text())
+        assert index["authoritative"] is True and index["segment_count"] == 1
+        assert (root / "files" / "package" / "records.json").exists()
+
+        # Segunda vez: nada nuevo que bajar.
+        r2 = karoo.sync(lib, transport=karoo.wifi_transport())
+        assert r2.downloaded == 0
+
+        # Con un token que el Karoo no conoce, error claro.
+        bad = karoo.WifiTransport("127.0.0.1", port, "deadbeef")
+        with pytest.raises(karoo.KarooError, match="empareja"):
+            bad.check_ready()
+    finally:
+        proc.stdin.close()
+        proc.wait(timeout=10)
+
+
+def test_wifi_refuses_while_riding(tmp_path, monkeypatch):
+    import pytest
+
+    from sk_kst import karoo
+
+    monkeypatch.setenv("SK_KST_KAROO_FILE", str(tmp_path / "karoo.json"))
+    proc, port, code = _start_karoo_server(tmp_path / "karoo", riding=True)
+    try:
+        karoo.pair(code, host="127.0.0.1", port=port)
+        with pytest.raises(karoo.KarooError, match="actividad en curso"):
+            karoo.sync(Library(tmp_path / "lib"), transport=karoo.wifi_transport())
+    finally:
+        proc.stdin.close()
+        proc.wait(timeout=10)

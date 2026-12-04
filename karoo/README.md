@@ -57,6 +57,14 @@ Los datos de la extensión en el Karoo:
 | Actividad en curso (el PC no envía nada mientras exista) | `/sdcard/Android/data/io.github.sasker.skkst/files/riding` |
 | Salidas en modo pruebas (el PC no las importa) | `/sdcard/Android/data/io.github.sasker.skkst/files/test_rides.json` |
 | Actividades grabadas por el Karoo (el PC solo las lee) | `/sdcard/FitFiles/*.fit` |
+| PC emparejados por WiFi (tokens) | preferencias internas de la app (`wifi_sync`) |
+
+**Sincronización por WiFi** (`runtime/WifiSync.kt` + `core/.../sync/SyncServer.kt`, protocolo en
+`shared/format/SYNC.md`): mientras no hay actividad, servidor HTTP en el puerto 8767 anunciado por mDNS
+como `_skkst._tcp`; se para al empezar a grabar. Permisos: `INTERNET`, `ACCESS_NETWORK_STATE` y
+`MANAGE_EXTERNAL_STORAGE` (para leer `/sdcard/FitFiles`, se concede desde la app).
+`gradlew :core-sim:installDist` incluye `core-sim serve`, el mismo servidor sobre carpetas del PC, que
+usan los tests de `tools/`.
 | PR y Media 6 | interno de la app (`records.json`); se borra con `adb shell pm clear io.github.sasker.skkst` |
 
 Para ver los registros de la extensión:

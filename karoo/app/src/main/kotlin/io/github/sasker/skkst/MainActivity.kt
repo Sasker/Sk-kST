@@ -31,6 +31,9 @@ class MainActivity : Activity() {
     private lateinit var karooSystem: KarooSystemService
     private lateinit var store: SettingsStore
     private lateinit var status: TextView
+    private lateinit var wifiStatus: TextView
+    private lateinit var pairCode: TextView
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private var connected = false
     private val dp get() = resources.displayMetrics.density
 
@@ -92,9 +95,40 @@ class MainActivity : Activity() {
             "la rejilla se reorganiza sola."))
         for (m in MultiId.entries.filter { it.configurable }) col.addView(compoundCard(m))
 
+        col.addView(section("Sincronizar con el PC por WiFi"))
+        col.addView(note("Con el Karoo y el PC en la misma WiFi, y sin actividad en curso, el PC sincroniza sin cable " +
+            "(botón «Sincronizar con el Karoo» o «sk-kst karoo sync»). Hay que emparejarlos una vez."))
+        wifiStatus = text("", 14f)
+        col.addView(wifiStatus)
+        col.addView(button("Permitir acceso a los archivos (FIT)") {
+            // Android 12: el permiso «Acceso a todos los archivos» se concede en su propia pantalla.
+            val pkgUri = android.net.Uri.parse("package:$packageName")
+            val intent = android.content.Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, pkgUri)
+            runCatching { startActivity(intent) }.onFailure {
+                android.widget.Toast.makeText(this, "Este Karoo no muestra ese ajuste: concédelo desde el PC (ver MANUAL)",
+                    android.widget.Toast.LENGTH_LONG).show()
+            }
+        })
+        col.addView(button("Emparejar con un PC") {
+            val w = io.github.sasker.skkst.extension.RuntimeHolder.runtime?.wifi
+            if (w == null) {
+                android.widget.Toast.makeText(this, "La extensión aún no está en marcha: reinicia el Karoo",
+                    android.widget.Toast.LENGTH_LONG).show()
+            } else {
+                w.pairing.start()
+                refreshWifi()
+            }
+        })
+        pairCode = text("", 34f, bold = true).apply { gravity = android.view.Gravity.CENTER; visibility = View.GONE }
+        col.addView(pairCode)
+        col.addView(button("Olvidar los PC emparejados") {
+            io.github.sasker.skkst.extension.RuntimeHolder.runtime?.wifi?.pairing?.forgetAll()
+            refreshWifi()
+        })
+
         col.addView(section("Segmentos"))
-        col.addView(note("Desde el PC: «sk-kst karoo push» copia tus segmentos y récords; «sk-kst karoo pull» " +
-            "recoge las pasadas registradas aquí. Más detalles en el MANUAL."))
+        col.addView(note("Desde el PC: «sk-kst karoo sync» (por WiFi o por cable) baja tus salidas, calcula PR y " +
+            "Media 6 y deja aquí los mismos récords que en el PC. Más detalles en el MANUAL."))
 
         setContentView(ScrollView(this).apply { addView(col) })
 
@@ -105,6 +139,40 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refreshStatus()
+        handler.post(wifiTicker)
+    }
+
+    override fun onPause() {
+        handler.removeCallbacks(wifiTicker)
+        super.onPause()
+    }
+
+    // El código de emparejamiento caduca y el estado de la WiFi cambia: se repinta cada segundo.
+    private val wifiTicker = object : Runnable {
+        override fun run() { refreshWifi(); handler.postDelayed(this, 1000) }
+    }
+
+    private fun refreshWifi() {
+        val w = io.github.sasker.skkst.extension.RuntimeHolder.runtime?.wifi
+        if (w == null) {
+            wifiStatus.text = "La extensión aún no está en marcha (se arranca sola; si no, reinicia el Karoo)."
+            pairCode.visibility = View.GONE
+            return
+        }
+        val ip = w.ipAddress()
+        val n = w.pairing.pairedCount()
+        wifiStatus.text = buildString {
+            appendLine(when {
+                !w.running -> "Parada: hay una actividad en curso"
+                ip == null -> "Sin WiFi"
+                else -> "Disponible en $ip:${w.port}"
+            })
+            appendLine("PC emparejados: $n")
+            append("Acceso a los archivos (FIT): ${if (w.hasFitsAccess()) "permitido" else "NO permitido"}")
+        }
+        val code = w.pairing.activeCode()
+        pairCode.visibility = if (code != null) View.VISIBLE else View.GONE
+        pairCode.text = code?.let { "${it.take(3)} ${it.drop(3)}" } ?: ""
     }
 
     override fun onDestroy() {
@@ -134,6 +202,12 @@ class MainActivity : Activity() {
         text = t
         textSize = size
         if (bold) typeface = Typeface.DEFAULT_BOLD
+    }
+
+    private fun button(label: String, onClick: () -> Unit) = android.widget.Button(this).apply {
+        text = label
+        isAllCaps = false
+        setOnClickListener { onClick() }
     }
 
     private fun section(t: String) = text(t, 15f, bold = true).apply { setPadding(0, (18 * dp).toInt(), 0, (4 * dp).toInt()) }

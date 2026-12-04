@@ -62,6 +62,7 @@ $("syncBtn").addEventListener("click", async () => {
       ${diffs ? `<details open><summary>No cuadran</summary><ul>${diffs}</ul></details>` : ""}
       ${only ? `<details open><summary>Solo las tenía el Karoo</summary><ul>${only}</ul></details>` : ""}`;
     await App.loadSegments();
+    refreshKarooLink();
     toast("Sincronizado con el Karoo");
   } catch (e) {
     $("syncBar").classList.remove("indeterminate"); $("syncBar").style.width = "0%";
@@ -70,4 +71,36 @@ $("syncBtn").addEventListener("click", async () => {
   } finally { b.disabled = false; }
 });
 
-App.tabs.exportar = { show() { renderPkgSummary(); } };
+// ---------- cómo se llega al Karoo (cable / WiFi) y emparejar ----------------------------------------
+async function refreshKarooLink() {
+  const el = $("karooLink");
+  el.textContent = "Buscando el Karoo…";
+  try {
+    const s = await api("GET", "/api/karoo/status");
+    const parts = [];
+    if (s.cable) parts.push(`🔌 por cable (${esc(s.cable)})`);
+    if (s.wifi && s.wifi.ok) parts.push(`📶 por WiFi (${esc(s.wifi.name || "Karoo")}, ${esc(s.wifi.host)})`);
+    else if (s.wifi && !s.wifi.ok) parts.push(`<span class="ab">el Karoo de ${esc(s.wifi.host)} no reconoce este PC: vuelve a emparejar</span>`);
+    else if (s.paired) parts.push(`WiFi: emparejado con ${esc(s.paired.name || "Karoo")}, pero ahora no responde (¿apagado, otra red o actividad en curso?)`);
+    else parts.push("WiFi: sin emparejar");
+    el.innerHTML = `Karoo: ${parts.join(" · ")}` + (s.cable || (s.wifi && s.wifi.ok) ? "" : ' · <span class="ab">no disponible</span>');
+  } catch (e) { el.textContent = "No se pudo comprobar el Karoo: " + e.message; }
+}
+
+$("pairBtn").addEventListener("click", async () => {
+  const code = $("pairCode").value.replace(/\s/g, "");
+  if (!/^\d{6}$/.test(code)) return toast("El código tiene 6 dígitos", true);
+  const b = $("pairBtn");
+  b.disabled = true; b.textContent = "Emparejando…";
+  try {
+    const r = await api("POST", "/api/karoo/pair", { code, host: $("pairHost").value.trim() });
+    $("pairResult").innerHTML = `<span class="ok">✔ Emparejado con ${esc(r.name)} (${esc(r.host)}:${r.port}).</span> Ya puedes sincronizar por WiFi.`;
+    $("pairCode").value = "";
+    toast("Karoo emparejado");
+    refreshKarooLink();
+  } catch (e) {
+    $("pairResult").innerHTML = `<span class="ab">${esc(e.message)}</span>`;
+  } finally { b.disabled = false; b.textContent = "Emparejar"; }
+});
+
+App.tabs.exportar = { show() { renderPkgSummary(); refreshKarooLink(); } };

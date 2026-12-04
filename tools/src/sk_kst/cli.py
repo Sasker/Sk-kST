@@ -239,13 +239,40 @@ def cmd_karoo_push(args, lib: Library) -> int:
     return 0
 
 
+def cmd_karoo_pair(args, lib: Library) -> int:
+    from .karoo import KarooError, pair
+
+    code = args.code or input("Código de 6 dígitos que muestra la app Sk-kST del Karoo: ")
+    host, port = None, None
+    if args.host:
+        host, _, p = args.host.partition(":")
+        port = int(p) if p else None
+    try:
+        info = pair(code, host=host, port=port)
+    except KarooError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    print(f"Emparejado con {info['name']} ({info['host']}:{info['port']}). Ya puedes sincronizar por WiFi: "
+          "sk-kst karoo sync")
+    return 0
+
+
+def cmd_karoo_forget(args, lib: Library) -> int:
+    from .karoo import forget_device
+
+    forget_device()
+    print("Olvidado el Karoo emparejado por WiFi (en el Karoo, «Olvidar los PC emparejados»).")
+    return 0
+
+
 def cmd_karoo_sync(args, lib: Library) -> int:
     from .activities import ImportResult
-    from .karoo import KarooError, sync
+    from .karoo import KarooError, connect, sync
 
     res = ImportResult()
     try:
-        r = sync(lib, res=res, push_after=not args.no_push)
+        prefer = "wifi" if args.wifi else "cable" if args.cable else None
+        r = sync(lib, res=res, push_after=not args.no_push, transport=connect(prefer))
     except KarooError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
@@ -374,11 +401,19 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--json", action="store_true", help="salida JSON cruda del motor")
     s.set_defaults(func=cmd_sim)
 
-    k = sub.add_parser("karoo", help="intercambiar datos con el Karoo por cable (adb)").add_subparsers(
+    k = sub.add_parser("karoo", help="intercambiar datos con el Karoo, por cable (adb) o por WiFi").add_subparsers(
         dest="kcmd", required=True)
     ks = k.add_parser("sync", help="bajar las salidas nuevas, calcularlo todo en el PC y enviar el paquete forzado")
     ks.add_argument("--no-push", action="store_true", help="solo bajar y calcular, sin enviar el paquete")
+    via = ks.add_mutually_exclusive_group()
+    via.add_argument("--wifi", action="store_true", help="por WiFi aunque haya cable")
+    via.add_argument("--cable", action="store_true", help="solo por cable")
     ks.set_defaults(func=cmd_karoo_sync)
+    kpair = k.add_parser("pair", help="emparejar con el Karoo para sincronizar por WiFi")
+    kpair.add_argument("code", nargs="?", help="código de 6 dígitos que muestra la app Sk-kST del Karoo")
+    kpair.add_argument("--host", metavar="IP[:PUERTO]", help="si no lo encuentra solo: la IP que muestra la app")
+    kpair.set_defaults(func=cmd_karoo_pair)
+    k.add_parser("forget", help="olvidar el Karoo emparejado por WiFi").set_defaults(func=cmd_karoo_forget)
     k.add_parser("push", help="enviar segmentos y récords al Karoo").set_defaults(func=cmd_karoo_push)
     kp = k.add_parser("pull", help="recoger las pasadas registradas por el Karoo")
     kp.add_argument("--keep", action="store_true", help="no borrarlas del Karoo tras recogerlas")

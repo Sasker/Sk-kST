@@ -74,6 +74,11 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
     private val stampFile = File(context.filesDir, "package_stamp.txt")
     private val ridingFile = File(externalDir, "riding")
     private val testRidesFile = File(externalDir, "test_rides.json")
+
+    /** Hay una actividad (grabando o en pausa): la sincronización WiFi se para. */
+    @Volatile private var rideActive = false
+    /** Sincronización por WiFi con el PC: solo mientras no hay actividad. */
+    val wifi = WifiSync(context) { rideActive }
     private var testStartS = 0.0
 
     private var engine: SegmentEngine? = null
@@ -105,15 +110,18 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
         scope.launch {
             karoo.rideStateFlow().collectLatest { state ->
                 when (state) {
-                    is RideState.Recording -> ride() // se cancela solo al pausar o parar
-                    is RideState.Paused -> Unit // se conserva el estado; sin GPS no hay trabajo
-                    is RideState.Idle -> stopRide()
+                    is RideState.Recording -> { rideActive = true; wifi.stop(); ride() } // se cancela al pausar o parar
+                    is RideState.Paused -> { rideActive = true; wifi.stop() } // se conserva el estado; sin GPS no hay trabajo
+                    is RideState.Idle -> { stopRide(); rideActive = false; wifi.start() }
                 }
             }
         }
     }
 
-    fun stop() = scope.cancel()
+    fun stop() {
+        wifi.stop()
+        scope.cancel()
+    }
 
     companion object {
         /** Estado de los ficheros para la pantalla de la app (no necesita el runtime en marcha). */

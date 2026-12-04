@@ -161,3 +161,5 @@ table.summary tr.month { background: color-mix(in srgb, var(--panel) 70%, var(--
 table.summary tr.total td { border-top: 2px solid var(--border); font-weight: 600; }
 table.summary .caret { display: inline-block; width: 12px; color: var(--muted); }
 .profileTip { top: 28px !important; }
+#karooLink { margin-bottom: 6px; }
+#pairCode { max-width: 110px; letter-spacing: 2px; }

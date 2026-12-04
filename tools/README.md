@@ -59,7 +59,9 @@ sk-kst validate out/package
 
 # Sincronizar con el Karoo por cable (adb): bajar salidas nuevas, calcularlo todo en el PC y
 # enviar el paquete forzado (los récords del Karoo quedan iguales a los del PC)
-sk-kst karoo sync          # --no-push: solo bajar y calcular
+sk-kst karoo sync          # por cable si lo hay, si no por WiFi; --wifi / --cable; --no-push
+sk-kst karoo pair 123456   # emparejar por WiFi (código que muestra la app Sk-kST del Karoo)
+sk-kst karoo forget        # olvidar el Karoo emparejado
 
 # Casos concretos: enviar sin bajar nada (el Karoo mezcla) o recoger solo sus pasadas
 sk-kst karoo push

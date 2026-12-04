@@ -26,6 +26,10 @@ import kotlin.system.exitProcess
  * started / completed / aborted / live (cada --every s con segmento activo) / idle / stats.
  */
 fun main(args: Array<String>) {
+    if (args.firstOrNull() == "serve") { // servidor WiFi del Karoo sobre carpetas del PC (ver Serve.kt)
+        serve(args.drop(1).chunked(2).associate { (k, v) -> k.removePrefix("--") to v })
+        return
+    }
     val opts = args.toList().chunked(2).associate { (k, v) -> k.removePrefix("--") to v }
     val pkgDir = File(opts["package"] ?: usage())
     val fixesFile = File(opts["fixes"] ?: usage())

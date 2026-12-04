@@ -11,6 +11,9 @@ cable. **Sin API de Strava.**
 
 ## Fase 4: sincronización PC ↔ Karoo por WiFi
 
+**Estado:** hecha y probada con tu Karoo (2026-12-04, versión 0.5.0): emparejamiento, descubrimiento
+por mDNS, sync completo por WiFi y FIT idénticos a los del cable.
+
 Objetivo: hacer lo mismo que `sk-kst karoo sync`, pero sin cable, cuando el Karoo y el PC están en la
 misma WiFi de casa.
 
