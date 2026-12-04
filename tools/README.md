@@ -3,7 +3,22 @@
 Crea segmentos a partir de tus rutas (GPX, FIT o TCX), calcula tus PR a partir del histórico de
 actividades y genera el paquete que se envía al Karoo.
 
-## Instalación (Windows / Linux)
+## Instalación
+
+**Sin Python (lo normal):** en la [última versión](https://github.com/Sasker/Sk-kST/releases/latest)
+descarga `Sk-kST-windows.zip` (Windows) o `sk-kst-linux.tar.gz` (Linux), descomprímelo y abre
+`Sk-kST.exe` / `sk-kst`. Se abre la web en el navegador; para cerrarlo, botón **Salir**. Con argumentos
+funciona como la orden `sk-kst` (p. ej. `Sk-kST.exe karoo sync`).
+
+**Con Python** (3.11 o posterior), con [pipx](https://pipx.pypa.io):
+
+```powershell
+pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.6.0#subdirectory=tools"
+```
+
+Después, `sk-kst` (sin nada) abre la web. Para actualizar, el mismo comando con la versión nueva.
+
+**Para desarrollar:**
 
 ```powershell
 cd tools
@@ -11,6 +26,9 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1      # Linux: source .venv/bin/activate
 pip install -e ".[dev]"
 ```
+
+Crear el ejecutable en tu PC: `pip install -e ".[build]"` y `python packaging/build_exe.py`
+(queda en `tools/dist/`). La web avisa cuando hay una versión nueva en GitHub.
 
 ## Editor visual (recomendado)
 

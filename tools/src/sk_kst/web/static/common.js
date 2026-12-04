@@ -297,3 +297,11 @@ window.addEventListener("load", async () => {
   } catch (e) { toast("No se pudo conectar con el servidor: " + e.message, true); }
   route();
 });
+
+// Botón «Salir»: cierra el programa del PC (el servidor local) y lo dice en la página.
+$("quitBtn").addEventListener("click", async () => {
+  if (!confirm("¿Cerrar Sk-kST? Podrás volver a abrirlo cuando quieras.")) return;
+  try { await api("POST", "/api/quit"); } catch (e) { return toast(e.message, true); }
+  document.body.innerHTML = `<div class="closed"><h2>Sk-kST se ha cerrado</h2>
+    <p class="muted">Ya puedes cerrar esta pestaña. Para volver a usarlo, abre de nuevo el programa.</p></div>`;
+});

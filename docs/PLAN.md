@@ -122,6 +122,9 @@ simulador (desarrollo).
 
 ### 6.2 Programa del PC instalable
 
+**Estado:** hecho (ejecutable probado en Windows: web, una sola instancia, Salir, WiFi y FIT;
+pipx comprobado). La compilación en GitHub (Windows y Linux) se verá en la próxima versión.
+
 - **Ejecutable** con PyInstaller, compilado por GitHub Actions en la misma release que el APK:
   `Sk-kST-windows.zip` (con `Sk-kST.exe`) y `sk-kst-linux` (binario). Doble clic: arranca y abre la
   web en el navegador. Incluye la web y todo lo necesario.

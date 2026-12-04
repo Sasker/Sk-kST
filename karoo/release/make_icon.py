@@ -2,7 +2,7 @@
 todo el icono, sobre fondo blanco, con la bandera de meta a cuadros al final de la subida.
 
 Una sola geometría (viewport 24×24, como el vector de Android) para:
-  - skkst.png (256 px): icono del manifiesto de actualizaciones;
+  - skkst.png (256 px): icono del manifiesto de actualizaciones, y skkst.ico para el ejecutable del PC;
   - app/src/main/res/drawable/ic_skkst.xml: icono de la app y de la extensión en el Karoo;
   - app/src/main/res/drawable/ic_kst_alert.xml: silueta blanca para los avisos en ruta.
 
@@ -180,7 +180,11 @@ if __name__ == "__main__":
                 print(p)
         sys.exit(0)
     color = GREEN if "--light" in sys.argv else GREEN_ON_WHITE  # elegido: el verde −2 para fondo blanco
-    (here / "skkst.png").write_bytes(render_png(color))
+    png = render_png(color)
+    (here / "skkst.png").write_bytes(png)
+    # Icono de Windows para el ejecutable del PC: un .ico con el PNG de 256 px dentro (válido desde Vista).
+    ico = struct.pack("<HHH", 0, 1, 1) + struct.pack("<BBBBHHII", 0, 0, 0, 0, 1, 32, len(png), 22) + png
+    (here / "skkst.ico").write_bytes(ico)
     (here.parent / "app/src/main/res/drawable/ic_skkst.xml").write_text(vector_xml(color), encoding="utf-8")
     (here.parent / "app/src/main/res/drawable/ic_kst_alert.xml").write_text(alert_vector_xml(color), encoding="utf-8")
     print("skkst.png e ic_skkst.xml generados con", color)

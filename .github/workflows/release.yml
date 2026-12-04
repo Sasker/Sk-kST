@@ -1,5 +1,6 @@
 # Publicación de la extensión del Karoo.
 #  - Etiqueta vX.Y.Z  → release estable "Sk-kST" (latest): skkst.apk + manifest.json + skkst.png
+#    y la herramienta del PC: Sk-kST-windows.zip (Sk-kST.exe) y sk-kst-linux.tar.gz
 #  - A mano («Run workflow» en Actions, rama main) → pre-release "dev" "Sk-kST Dev":
 #    skkst-dev.apk + manifest-dev.json. Los commits normales no publican nada.
 # El Karoo comprueba el manifiesto que declara cada variante y se actualiza solo.
@@ -27,6 +28,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # --- App del Karoo -----------------------------------------------------------------------------
   build:
     runs-on: ubuntu-latest
     env:
@@ -108,17 +110,15 @@ jobs:
           fi
           ls -la out
 
-      - name: Publicar release estable
+      - name: Guardar el APK para la publicación
         if: env.IS_TAG == 'true'
-        uses: softprops/action-gh-release@v2
+        run: printf '%s' "$RELEASE_NOTES" > out/notes.md
+
+      - uses: actions/upload-artifact@v4
+        if: env.IS_TAG == 'true'
         with:
-          name: Sk-kST ${{ github.ref_name }}
-          body: ${{ env.RELEASE_NOTES }}
-          make_latest: true
-          files: |
-            out/skkst.apk
-            out/manifest.json
-            out/skkst.png
+          name: karoo
+          path: out/
 
       - name: Mover la etiqueta dev a este commit
         if: env.IS_TAG != 'true'
@@ -142,3 +142,64 @@ jobs:
             out/skkst-dev.apk
             out/manifest-dev.json
             out/skkst.png
+
+  # --- Herramienta del PC (solo en versiones) -----------------------------------------------------
+  pc:
+    if: startsWith(github.ref, 'refs/tags/v')
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar, probar y crear el ejecutable
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "./tools[dev,build]"
+          python -m pytest -q tools/tests
+          python tools/packaging/build_exe.py
+      - name: Empaquetar (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item LICENSE tools/dist/
+          Compress-Archive -Path tools/dist/Sk-kST.exe, tools/dist/LICENSE -DestinationPath out/Sk-kST-windows.zip
+      - name: Empaquetar (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p out
+          cp LICENSE tools/dist/
+          tar -czf out/sk-kst-linux.tar.gz -C tools/dist sk-kst LICENSE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pc-${{ runner.os }}
+          path: out/
+
+  # --- Publicación conjunta ------------------------------------------------------------------------
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, pc]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+          merge-multiple: true
+      - run: ls -la art
+      - name: Publicar release estable
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Sk-kST ${{ github.ref_name }}
+          body_path: art/notes.md
+          make_latest: true
+          files: |
+            art/skkst.apk
+            art/manifest.json
+            art/skkst.png
+            art/Sk-kST-windows.zip
+            art/sk-kst-linux.tar.gz

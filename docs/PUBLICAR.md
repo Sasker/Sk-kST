@@ -5,7 +5,7 @@ consulta el `manifest.json` de su variante y se actualiza solo.
 
 | Variante | Se publica al… | Release | Ficheros |
 |---|---|---|---|
-| **Sk-kST** | subir una etiqueta `vX.Y.Z` | la última (*latest*) | `skkst.apk`, `manifest.json`, `skkst.png` |
+| **Sk-kST** | subir una etiqueta `vX.Y.Z` | la última (*latest*) | `skkst.apk`, `manifest.json`, `skkst.png` y la herramienta del PC: `Sk-kST-windows.zip`, `sk-kst-linux.tar.gz` |
 | **Sk-kST Dev** | lanzarla **a mano**: Actions → Release → *Run workflow* (rama `main`) | pre-release `dev` (se renueva) | `skkst-dev.apk`, `manifest-dev.json`, `skkst.png` |
 
 Los commits normales **no publican nada**: ni la estable (necesita etiqueta) ni la Dev (necesita lanzarla).

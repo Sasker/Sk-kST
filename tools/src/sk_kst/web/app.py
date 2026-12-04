@@ -628,6 +628,15 @@ def create_app(library: Library) -> FastAPI:
 
         return updates.check()
 
+    @app.post("/api/quit")
+    def quit_app():
+        """Botón «Salir»: termina el programa (cuando se arranca con run())."""
+        server = getattr(app.state, "server", None)
+        if server is None:
+            raise HTTPException(409, "Este servidor no se puede cerrar desde la web")
+        server.should_exit = True
+        return {"ok": True}
+
     @app.get("/api/info")
     def info():
         return {"version": __version__, "library": str(library.root.resolve())}
@@ -658,14 +667,37 @@ def activity_id_of(res: ImportResult) -> str | None:
     return None
 
 
+def _already_running(url: str) -> bool:
+    """¿Hay ya un Sk-kST respondiendo en esa dirección? (p. ej. doble clic con el programa ya abierto)."""
+    import json
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen(url + "api/info", timeout=1.5) as r:
+            return "version" in json.loads(r.read().decode("utf-8"))
+    except Exception:
+        return False
+
+
 def run(library: Library, host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True) -> None:
+    """Arranca la web local. Si ya está abierta, solo abre el navegador (una sola instancia).
+    Se cierra con el botón «Salir» de la web o con Ctrl+C."""
     import threading
     import webbrowser
 
     import uvicorn
 
     url = f"http://{host}:{port}/"
-    print(f"Sk-kST editor en {url}  (biblioteca: {library.root})  · Ctrl+C para salir")
+    if _already_running(url):
+        print(f"Sk-kST ya está abierto en {url}: abro el navegador.")
+        if open_browser:
+            webbrowser.open(url)
+        return
+    app = create_app(library)
+    server = uvicorn.Server(uvicorn.Config(app, host=host, port=port, log_level="warning"))
+    app.state.server = server  # para el botón «Salir»
+    print(f"Sk-kST {__version__} abierto en {url}  (biblioteca: {library.root})")
+    print("Para cerrarlo: botón «Salir» de la web, o Ctrl+C aquí.")
     if open_browser:
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
-    uvicorn.run(create_app(library), host=host, port=port, log_level="warning")
+    server.run()

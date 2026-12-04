@@ -426,13 +426,19 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def default_argv(argv: list[str] | None) -> list[str]:
+    """Sin argumentos (doble clic en el ejecutable o «sk-kst» a secas) se abre la web."""
+    argv = sys.argv[1:] if argv is None else argv
+    return argv or ["ui"]
+
+
 def main(argv: list[str] | None = None) -> int:
     # Evita que un símbolo no representable en la consola (▶, ✔, Δ…) aborte el programa.
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="replace")
     parser = build_parser()
-    args = parser.parse_args(argv)
+    args = parser.parse_args(default_argv(argv))
     if args.cmd == "segment" and args.segcmd == "add":
         if args.start_km is not None and args.end_km is None:
             parser.error("--start-km requiere --end-km")

@@ -450,3 +450,17 @@ def test_complete_stats_for_old_activities(tmp_path):
     a = store.all()[0]
     assert a["moving_s"] == a["elapsed_s"] and a["avg_hr"] is None
     assert store.complete_stats().files == 0  # ya completas
+
+
+def test_quit_only_when_started_by_run(client):
+    c, _ = client
+    assert c.post("/api/quit").status_code == 409  # en los tests no hay servidor que cerrar
+
+
+def test_no_arguments_opens_the_web(monkeypatch):
+    from sk_kst.cli import default_argv
+
+    assert default_argv([]) == ["ui"]
+    assert default_argv(["karoo", "sync"]) == ["karoo", "sync"]
+    monkeypatch.setattr("sys.argv", ["Sk-kST.exe"])
+    assert default_argv(None) == ["ui"]
