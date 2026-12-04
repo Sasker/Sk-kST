@@ -75,6 +75,8 @@ jobs:
       - name: Notas de la versión
         run: |
           if [ "$IS_TAG" = "true" ]; then
+            # actions/checkout deja la etiqueta como "ligera" y se pierden sus notas: se vuelve a bajar.
+            git fetch --force origin "refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
             notes="$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")"
           else
             notes="Compilación de desarrollo ${GITHUB_RUN_NUMBER}: $(git log -1 --format=%s)"
