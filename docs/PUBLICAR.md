@@ -6,7 +6,9 @@ consulta el `manifest.json` de su variante y se actualiza solo.
 | Variante | Se publica al… | Release | Ficheros |
 |---|---|---|---|
 | **Sk-kST** | subir una etiqueta `vX.Y.Z` | la última (*latest*) | `skkst.apk`, `manifest.json`, `skkst.png` |
-| **Sk-kST Dev** | hacer push a `main` con cambios en `karoo/` | pre-release `dev` (se renueva) | `skkst-dev.apk`, `manifest-dev.json`, `skkst.png` |
+| **Sk-kST Dev** | lanzarla **a mano**: Actions → Release → *Run workflow* (rama `main`) | pre-release `dev` (se renueva) | `skkst-dev.apk`, `manifest-dev.json`, `skkst.png` |
+
+Los commits normales **no publican nada**: ni la estable (necesita etiqueta) ni la Dev (necesita lanzarla).
 
 ## Preparación (una sola vez, la haces tú)
 

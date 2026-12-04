@@ -1,6 +1,7 @@
 # Publicación de la extensión del Karoo.
 #  - Etiqueta vX.Y.Z  → release estable "Sk-kST" (latest): skkst.apk + manifest.json + skkst.png
-#  - Push a main que toque karoo/ → pre-release "dev" "Sk-kST Dev": skkst-dev.apk + manifest-dev.json
+#  - A mano («Run workflow» en Actions, rama main) → pre-release "dev" "Sk-kST Dev":
+#    skkst-dev.apk + manifest-dev.json. Los commits normales no publican nada.
 # El Karoo comprueba el manifiesto que declara cada variante y se actualiza solo.
 #
 # Secrets necesarios (Settings → Secrets and variables → Actions):
@@ -14,10 +15,8 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
-    branches: [main]
-    paths: ["karoo/**", ".github/workflows/release.yml"]
-  workflow_dispatch:
+    tags: ["v*"]  # estable: solo al subir una etiqueta vX.Y.Z
+  workflow_dispatch:  # dev: solo cuando se lanza a mano
 
 permissions:
   contents: write
