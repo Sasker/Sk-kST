@@ -4,9 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sk-kst"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Sk-kST (Karoo Segment Tracker): herramienta de escritorio para crear segmentos y sincronizarlos con el Karoo"
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
     "gpxpy>=1.6",
@@ -35,3 +36,6 @@ sk_kst = ["web/static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.setuptools.dynamic]
+version = {attr = "sk_kst.__version__"}

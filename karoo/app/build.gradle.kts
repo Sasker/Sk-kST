@@ -14,10 +14,11 @@ val signingProps = Properties().also { props ->
 }
 val hasSigning = signingProps.getProperty("signing.store.file") != null
 
-// Versión: karoo/VERSION (p. ej. 0.4.0). En GitHub Actions, la etiqueta vX.Y.Z debe coincidir.
+// Versión: VERSION en la raíz del repositorio (la misma para la app y la herramienta del PC).
+// En GitHub Actions, la etiqueta vX.Y.Z debe coincidir.
 // versionCode = X·10000 + Y·100 + Z, así siempre crece. La variante Dev suma el nº de compilación
 // La variante Dev usa 1000000 + nº de compilación de CI (DEV_BUILD): cada compilación es una actualización.
-val appVersionName = rootProject.file("VERSION").readText().trim()
+val appVersionName = rootProject.projectDir.parentFile.resolve("VERSION").readText().trim()
 val appVersionCode = appVersionName.split(".").map { it.toInt() }.let { (a, b, c) -> a * 10000 + b * 100 + c }
 val devBuild = System.getenv("DEV_BUILD")?.toIntOrNull() ?: 0
 val repoUrl = "https://github.com/Sasker/Sk-kST"

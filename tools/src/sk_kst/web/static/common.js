@@ -288,6 +288,11 @@ window.addEventListener("load", async () => {
   try {
     const info = await api("GET", "/api/info");
     $("libinfo").textContent = `v${info.version} · ${info.library}`;
+    api("GET", "/api/update").then((u) => { // aviso de versión nueva (consulta GitHub; sin conexión no pasa nada)
+      if (!u.newer) return;
+      const b = $("updateBanner");
+      b.href = u.url; b.textContent = `⬆ Nueva versión ${u.latest} disponible`; b.hidden = false;
+    }).catch(() => {});
     await App.loadSegments();
   } catch (e) { toast("No se pudo conectar con el servidor: " + e.message, true); }
   route();

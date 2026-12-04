@@ -38,12 +38,16 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Comprobar que la etiqueta coincide con karoo/VERSION
+      - name: Comprobar que la etiqueta coincide con VERSION (y con la herramienta del PC)
         if: env.IS_TAG == 'true'
         run: |
-          v="$(tr -d '[:space:]' < karoo/VERSION)"
+          v="$(tr -d '[:space:]' < VERSION)"
           if [ "${GITHUB_REF_NAME}" != "v${v}" ]; then
-            echo "::error::La etiqueta ${GITHUB_REF_NAME} no coincide con karoo/VERSION (${v})"; exit 1
+            echo "::error::La etiqueta ${GITHUB_REF_NAME} no coincide con VERSION (${v})"; exit 1
+          fi
+          py="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' tools/src/sk_kst/__init__.py)"
+          if [ "$py" != "$v" ]; then
+            echo "::error::tools/src/sk_kst/__init__.py dice ${py}, VERSION dice ${v}"; exit 1
           fi
 
       - uses: actions/setup-java@v4

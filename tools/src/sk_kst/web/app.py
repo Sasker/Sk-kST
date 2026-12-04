@@ -622,6 +622,12 @@ def create_app(library: Library) -> FastAPI:
             raise HTTPException(400, str(exc)) from exc
         return {"serial": r.serial, "segment_count": r.segment_count, "cells": r.cells}
 
+    @app.get("/api/update")
+    def update_check():
+        from .. import updates
+
+        return updates.check()
+
     @app.get("/api/info")
     def info():
         return {"version": __version__, "library": str(library.root.resolve())}

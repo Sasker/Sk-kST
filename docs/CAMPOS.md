@@ -83,9 +83,9 @@ guardado en el historial (PR y Media 6).
 ### 1. kST Segmento: nombre y estado
 | Momento | Muestra |
 |---|---|
-| Lejos | `Togores v1` y debajo `próximo · 3,40 km`, o `Sin segmentos cerca` |
-| Aproximación | `Togores v1` y debajo `en 0,18 km` |
-| Dentro | `Togores v1`, y debajo `0,94 km · +58 m` |
+| Lejos | `Alto del Pinar` y debajo `próximo · 3,40 km`, o `Sin segmentos cerca` |
+| Aproximación | `Alto del Pinar` y debajo `en 0,18 km` |
+| Dentro | `Alto del Pinar`, y debajo `0,94 km · +58 m` |
 | Fuera del trazado | `⚠ Vuelve al trazado` durante los 15 s de gracia |
 | Resultado | `✔ 5:48 · +0:17 PR` (`✔ ¡NUEVO PR! 5:24` si lo es) o `✖ Anulado: fuera del trazado` |
 
@@ -237,8 +237,8 @@ Todos se pueden desactivar en los ajustes.
 
 | Evento | Pitido | Aviso en pantalla (`InRideAlert`) |
 |---|---|---|
-| A 100 m del inicio | — | `En 100 m: Togores v1` y debajo `PR 5:31 · AVG 5:52`, durante 5 s |
-| Empieza un segmento | Corto | `▶ Togores v1` y debajo `PR 5:31 · AVG 5:52` |
+| A 100 m del inicio | — | `En 100 m: Alto del Pinar` y debajo `PR 5:31 · AVG 5:52`, durante 5 s |
+| Empieza un segmento | Corto | `▶ Alto del Pinar` y debajo `PR 5:31 · AVG 5:52` |
 | Termina | — | `5:48 · +0:17 PR · -0:04 AVG` |
 | Nuevo PR | Especial (melodía corta) | `¡NUEVO PR! 5:24 (-0:07)` con fondo verde |
 | Anulado | Grave | `Anulado: fuera del trazado` / `checkpoint saltado` |

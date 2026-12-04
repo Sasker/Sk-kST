@@ -1,7 +1,7 @@
 """Carpeta personal de actividades: una copia de cada salida analizada, sin duplicados.
 
     <activities>/
-      2026/2026-11-22_0807_Medio Bomberos.fit
+      2026/2026-11-22_0807_Vuelta corta.fit
       index.json   {"format": 1, "activities": [{id, file, name, started_at, ...}]}
 
 Una misma salida puede llegar dos veces (de Strava y del Karoo, o con otro nombre): se reconoce por la

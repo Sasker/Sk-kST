@@ -18,12 +18,12 @@ vaya completando sola con las nuevas. Así **Buscar mis tiempos** (PR y Media 6)
 con el historial completo.
 
 ```
-C:\Users\Sasker\.sk-kst\activities\        (o la carpeta que elijas, p. ej. D:\Actividades)
+%USERPROFILE%\.sk-kst\activities\        (o la carpeta que elijas, p. ej. D:\Actividades)
 ├─ 2021\
 │  └─ 2021-04-11_0912_Primera salida.fit
 ├─ 2026\
-│  ├─ 2026-11-20_0805_Castellar.fit
-│  └─ 2026-11-22_0930_Medio Bomberos.fit
+│  ├─ 2026-11-20_0805_Salida larga.fit
+│  └─ 2026-11-22_0930_Vuelta corta.fit
 └─ index.json      registro de lo importado (origen, id, fecha, huella) para no duplicar
 ```
 

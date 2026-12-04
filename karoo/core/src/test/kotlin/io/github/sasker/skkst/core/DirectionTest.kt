@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
 
 /**
  * Sentido de la marcha en la salida y en la aproximación. Reproduce (con coordenadas inventadas)
- * lo que pasó en la salida real del 2026-11-28 en "Cementerio Up":
+ * lo que pasó en la salida real del 2026-11-28 en "un segmento":
  *  - la salida buena llega por una calle lateral y gira ~100° justo en la línea;
  *  - a la vuelta se pasa por el inicio al revés y se gira por una calle casi paralela a la línea,
  *    que se cruza de lado a ~21 m del centro: eso no debe ser una salida.

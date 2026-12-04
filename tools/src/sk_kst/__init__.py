@@ -2,4 +2,5 @@
 
 FORMAT_VERSION = 1
 
-__version__ = "0.1.0"
+# Debe coincidir con VERSION en la raíz del repositorio (lo comprueban un test y la publicación).
+__version__ = "0.5.0"

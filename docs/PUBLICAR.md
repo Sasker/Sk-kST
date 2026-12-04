@@ -33,14 +33,14 @@ Los commits normales **no publican nada**: ni la estable (necesita etiqueta) ni 
 
 ## Publicar una versión
 
-1. Sube el número en `karoo/VERSION` (p. ej. `0.4.0` → `0.4.1`) y haz commit.
+1. Sube el número en `VERSION` (raíz del repositorio) **y** en `tools/src/sk_kst/__init__.py` (p. ej. `0.5.0` → `0.5.1`) y haz commit. Un test comprueba que coinciden.
 2. Crea la etiqueta con notas (aparecen en el Karoo como novedades) y súbela:
    ```powershell
    git tag -a v0.4.1 -m "* Lo que cambia"
    git push origin main v0.4.1
    ```
 3. En la pestaña **Actions** de GitHub verás la compilación. Si la etiqueta no coincide con
-   `karoo/VERSION`, falla a propósito.
+   `VERSION` (o el PC lleva otra versión), falla a propósito.
 
 El `versionCode` sale de la versión (`0.4.1` → 401), así que siempre crece. La variante Dev usa
 1000000 + nº de compilación.

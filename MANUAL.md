@@ -42,9 +42,9 @@ E:\Users\Karoo\Sk-kST\
 
 | Qué | Dónde | Notas |
 |---|---|---|
-| Tus segmentos y PR | `C:\Users\Sasker\.sk-kst\library\` | `segments\`, `records.json`, `sources\` (copia de las rutas abiertas) y `package\` |
-| Clave de firma de la extensión | `C:\Users\Sasker\.sk-kst\signing\` | **Copia de seguridad hecha.** Si se pierde, hay que desinstalar la extensión del Karoo para poder actualizarla |
-| Token de GitHub (para descargar karoo-ext) | `C:\Users\Sasker\.gradle\gradle.properties` | Líneas `gpr.user` y `gpr.key`. Caduca: renuévalo en github.com/settings/tokens |
+| Tus segmentos y PR | `%USERPROFILE%\.sk-kst\library\` | `segments\`, `records.json`, `sources\` (copia de las rutas abiertas) y `package\` |
+| Clave de firma de la extensión | `%USERPROFILE%\.sk-kst\signing\` | **Copia de seguridad hecha.** Si se pierde, hay que desinstalar la extensión del Karoo para poder actualizarla |
+| Token de GitHub (para descargar karoo-ext) | `%USERPROFILE%\.gradle\gradle.properties` | Líneas `gpr.user` y `gpr.key`. Caduca: renuévalo en github.com/settings/tokens |
 | Java y SDK de Android | `C:\Program Files\Android\Android Studio\jbr` y `E:\Android\Sdk` | Variables `JAVA_HOME` y `ANDROID_HOME` |
 | `adb` | `E:\Android\Sdk\platform-tools\adb.exe` | Está en el `PATH`, basta con escribir `adb` |
 | APK compilado | `karoo\app\build\outputs\apk\stable\release\app-stable-release.apk` (Sk-kST) y `karoo\app\build\outputs\apk\dev\release\app-dev-release.apk` (Sk-kST Dev) | Se regeneran en cada compilación |
@@ -86,7 +86,7 @@ El editor tiene seis pestañas (Ruta aparece al abrir una salida):
 | **Resumen** | Totales y medias de tus actividades por **años** (plegados) y **meses** (clic en el año): nº de actividades, distancia, tiempo y desnivel totales, distancia, tiempo y desnivel medios y distancia máxima |
 | **Exportar al Karoo** | **⇅ Sincronizar con el Karoo** (lo mismo que `sk-kst karoo sync`, lo normal), **Enviar al Karoo sin bajar actividades** (`karoo push`), **Solo generar el paquete** o **Descargar .zip** |
 
-**Carpeta de actividades** (`C:\Users\Sasker\.sk-kst\activities`):
+**Carpeta de actividades** (`%USERPROFILE%\.sk-kst\activities`):
 
 - Al añadir actividades se guarda una **copia** de cada salida grabada, en carpetas por año y con
   nombre `AAAA-MM-DD_HHMM_nombre.fit`. Así siempre puedes volver a abrir la ruta de una pasada,
@@ -137,7 +137,7 @@ Opciones de `segment add`:
 - `--force`: permite segmentos de menos de 300 m.
 
 > `sk-kst build` deja el paquete donde le indiques con `--out`. El botón **Generar paquete** del
-> editor lo deja en `C:\Users\Sasker\.sk-kst\library\package\`.
+> editor lo deja en `%USERPROFILE%\.sk-kst\library\package\`.
 
 ### 3.3 Simulador: qué haría el Karoo con una ruta
 
@@ -221,12 +221,12 @@ Hay **dos variantes** (pueden convivir en el Karoo, cada una con sus datos):
 | **Sk-kST Dev** | `:app:assembleDevRelease` | Desarrollo: tiene el **modo pruebas** y sus campos salen como «Sk-kST Dev» en el editor de páginas |
 
 Para hablar con la variante Dev desde el PC: `sk-kst --dev karoo sync` (o `SK_KST_KAROO=dev`).
-La versión está en `karoo\VERSION`. Publicar en GitHub: [docs/PUBLICAR.md](docs/PUBLICAR.md).
+La versión está en `VERSION` (raíz), la misma para la app y el PC. Publicar en GitHub: [docs/PUBLICAR.md](docs/PUBLICAR.md).
 
 ### Instalar en el Karoo por cable
 
 1. Conecta el Karoo por USB, con la pantalla encendida.
-2. Comprueba que lo ve. Debe aparecer `00442GA242070207  device`:
+2. Comprueba que lo ve. Debe aparecer `<número de serie>  device`:
    ```powershell
    adb devices
    ```
@@ -278,9 +278,9 @@ La primera vez baja todas las actividades del Karoo (con ~150, unos 3 minutos); 
    sk-kst karoo pair 123456
    ```
    El PC encuentra el Karoo solo en la red. Si no lo encuentra, añade la IP que muestra la app:
-   `--host 192.168.0.30`.
+   `--host 192.168.1.50`.
 
-La app del Karoo muestra si está disponible (`Disponible en 192.168.0.30:8767`), cuántos PC están
+La app del Karoo muestra si está disponible (`Disponible en 192.168.1.50:8767`), cuántos PC están
 emparejados y si tiene acceso a los archivos. **Olvidar los PC emparejados** (en el Karoo) o
 `sk-kst karoo forget` (en el PC) deshacen el emparejamiento. Si el ajuste de acceso a los archivos no
 apareciera, se puede conceder por cable:
@@ -334,9 +334,9 @@ cada estado y color. El detalle de cada campo está en [docs/CAMPOS.md](docs/CAM
 
 | Momento | Aviso |
 |---|---|
-| A **100 m** del inicio | Aviso flotante `En 100 m: Togores v1` con PR y AVG. Solo si vas **hacia** el inicio: no avisa si te queda detrás ni si vas por el segmento en sentido contrario (la vuelta de una ida y vuelta). Sí avisa si llegas por una calle lateral a un inicio en un cruce |
-| Tras cruzar la salida | Pitido y aviso `▶ Togores v1 · PR 5:31 · AVG 5:43` en cuanto llevas **20 m por el segmento** (2–4 s). El tiempo cuenta desde la línea. Si cruzas la línea de lado o al revés y no sigues por el segmento, no pasa nada: ni aviso ni intento anulado. Ocupa el mismo hueco que el de los 100 m y lo sustituye |
-| Al terminar | `Togores v1: 5:48 · +0:17 PR · +0:05 AVG`; con PR nuevo, melodía y `¡NUEVO PR!` en verde |
+| A **100 m** del inicio | Aviso flotante `En 100 m: Alto del Pinar` con PR y AVG. Solo si vas **hacia** el inicio: no avisa si te queda detrás ni si vas por el segmento en sentido contrario (la vuelta de una ida y vuelta). Sí avisa si llegas por una calle lateral a un inicio en un cruce |
+| Tras cruzar la salida | Pitido y aviso `▶ Alto del Pinar · PR 5:31 · AVG 5:43` en cuanto llevas **20 m por el segmento** (2–4 s). El tiempo cuenta desde la línea. Si cruzas la línea de lado o al revés y no sigues por el segmento, no pasa nada: ni aviso ni intento anulado. Ocupa el mismo hueco que el de los 100 m y lo sustituye |
+| Al terminar | `Alto del Pinar: 5:48 · +0:17 PR · +0:05 AVG`; con PR nuevo, melodía y `¡NUEVO PR!` en verde |
 | Si se anula | Pitido grave y `Anulado: fuera del trazado` / `checkpoint saltado` |
 
 En el **mapa** aparecen dos marcas por cada segmento cercano: `kST inicio · nombre` en la salida y
@@ -478,8 +478,8 @@ git push
 | Síntoma | Causa y solución |
 |---|---|
 | `adb devices` no muestra nada | El Karoo se ha dormido o el cable se ha soltado. Enciende la pantalla y reconecta. Si sale `unauthorized`, acepta el aviso en el Karoo |
-| Gradle falla con `401` / `Could not resolve io.hammerhead:karoo-ext` | El token de GitHub falta o ha caducado. Revisa `C:\Users\Sasker\.gradle\gradle.properties` |
-| `Falta la clave de firma` al compilar | No encuentra `C:\Users\Sasker\.sk-kst\signing\signing.properties`. Restaura la copia de seguridad |
+| Gradle falla con `401` / `Could not resolve io.hammerhead:karoo-ext` | El token de GitHub falta o ha caducado. Revisa `%USERPROFILE%\.gradle\gradle.properties` |
+| `Falta la clave de firma` al compilar | No encuentra `%USERPROFILE%\.sk-kst\signing\signing.properties`. Restaura la copia de seguridad |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` al instalar | El APK está firmado con otra clave. No pasa mientras uses la misma clave; si ocurre, desinstala primero (se pierden los datos del Karoo) |
 | `java` o `adb` no se reconocen | Cierra y abre la terminal. Si sigue igual, revisa `JAVA_HOME`, `ANDROID_HOME` y el `PATH` (sección 8) |
 | `Activate.ps1 no se puede cargar` | Usa `.\.venv\Scripts\sk-kst.exe` directamente, o ejecuta antes `Set-ExecutionPolicy -Scope Process Bypass` |
@@ -523,7 +523,7 @@ Solo hace falta si cambias de ordenador.
    ```
 4. **Token de GitHub** (classic, solo con permiso `read:packages`) en `C:\Users\<usuario>\.gradle\gradle.properties`:
    ```
-   gpr.user=Sasker
+   gpr.user=<tu-usuario-de-GitHub>
    gpr.key=ghp_...
    ```
 5. **Clave de firma**: restaura la copia de seguridad en `C:\Users\<usuario>\.sk-kst\signing\`.

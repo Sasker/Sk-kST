@@ -98,15 +98,79 @@ puesto). Formato, como el de las extensiones publicadas (Headwind):
 - **Primera instalación** para otros usuarios: el enlace del APK de la última release (desde la app
   Companion de Hammerhead o por adb). Después se actualiza sola.
 
-## Fase 6 (más adelante): distribución para usuarios finales
+## Fase 6: distribución para usuarios finales
 
-Separar lo que necesita un usuario de lo que necesita quien desarrolla: instalador o paquete de la
-herramienta del PC (sin entorno Python a mano), manual de usuario breve y claro (instalar, emparejar,
-crear segmentos, sincronizar) separado de la documentación técnica, y release conjunta app + PC.
-Se planificará al terminar la fase 5.
+Objetivo: que alguien que no es desarrollador pueda instalar Sk-kST en su Karoo y en su PC, entender
+cómo se usa y mantenerlo al día, sin Python a mano, sin adb y sin leer la documentación técnica.
 
-## Orden propuesto
+**Decidido (2026-12-04):** herramienta del PC como **ejecutable** (Windows y Linux) **y** con Python
+(pipx); **todo bilingüe** español/inglés (app del Karoo, web, mensajes y manuales); licencia **MIT**;
+sistemas **Windows y Linux**.
 
-1. Fase 5 primero (es más corta y deja montado el canal de actualizaciones: los cambios de la fase 4
-   llegarán al Karoo solos).
-2. Fase 4 después.
+Punto de partida: con la WiFi, un usuario **ya no necesita adb ni cable**, y Java solo lo usa el
+simulador (desarrollo).
+
+### 6.1 Base para publicar
+
+- Licencia **MIT** (`LICENSE` en la raíz).
+- **Una sola versión** para todo (app del Karoo y herramienta del PC): `VERSION` pasa a la raíz y la
+  leen Gradle y Python (hoy el PC va por la 0.1.0 y la app por la 0.5.0).
+- **Aviso de versión nueva** en la web del PC (consulta la última release de GitHub; el Karoo ya se
+  actualiza solo).
+- Quitar de la documentación lo personal: rutas `C:\Users\…`, número de serie del Karoo, usuario de
+  GitHub en ejemplos.
+
+### 6.2 Programa del PC instalable
+
+- **Ejecutable** con PyInstaller, compilado por GitHub Actions en la misma release que el APK:
+  `Sk-kST-windows.zip` (con `Sk-kST.exe`) y `sk-kst-linux` (binario). Doble clic: arranca y abre la
+  web en el navegador. Incluye la web y todo lo necesario.
+- **Con Python**: `pipx install "git+https://github.com/Sasker/Sk-kST.git@vX.Y.Z#subdirectory=tools"`.
+- Botón **Salir** en la web (hoy hay que cerrar la terminal con Ctrl+C).
+- El cable (adb) queda opcional y documentado aparte; el simulador fuera del uso normal.
+
+### 6.3 Bilingüe (español / inglés)
+
+Idioma según el del sistema, con opción de cambiarlo.
+
+| Pieza | Cómo |
+|---|---|
+| App del Karoo (ajustes, nombres de los campos, avisos en ruta) | Recursos de Android `values` (inglés) y `values-es` (español) |
+| Textos de los campos (`AL INICIO`, `Próximo`, resultados…, en `core`) | Tabla de textos por idioma que recibe el motor de presentación; tests en los dos idiomas |
+| Web del PC | Diccionario es/en en el JavaScript, selector de idioma |
+| Mensajes de la herramienta del PC (sync, emparejar, errores) | Diccionario es/en en Python |
+| Manuales | Manual de usuario en español e inglés |
+
+Es la parte más larga: conviene hacerla por piezas (primero la infraestructura y un trozo, revisar, y
+después el resto).
+
+### 6.4 Documentación para usuarios vs. desarrollo
+
+| Documento | Para | Contenido |
+|---|---|---|
+| `README.md` (+ `README.en.md`) | Todos | Qué es, capturas, descargas, enlace al manual |
+| `docs/es/MANUAL.md`, `docs/en/MANUAL.md` | Usuarios | Instalar en el Karoo (enlace del APK o app Companion), instalar en el PC, emparejar por WiFi, crear segmentos, añadir actividades, sincronizar, los campos y avisos, preguntas frecuentes |
+| `docs/DESARROLLO.md` | Desarrollo | Lo técnico del MANUAL actual: compilar, firmar, adb, karoo-ride-replay, variante Dev, tests, publicar |
+| `docs/CAMPOS.md`, `shared/format/*` | Desarrollo | Especificaciones (se quedan) |
+
+Con **capturas** de la web y del Karoo, y las mismas en el `manifest.json` (`screenshotUrls`).
+
+### 6.5 Primera vez
+
+- Web: si no hay actividades ni segmentos, una guía de 3 pasos (añadir la carpeta de actividades,
+  crear un segmento, emparejar el Karoo) en lugar de pantallas vacías.
+- App del Karoo: estado claro de lo que falta (sin paquete del PC, sin emparejar, sin permiso).
+
+### 6.6 Publicación
+
+- Release conjunta: APK + manifiesto + ejecutables del PC + notas, en español e inglés.
+- Propuesta: llamarla **v1.0.0** al terminar la fase 6 (primera versión para usuarios externos).
+
+### Orden propuesto
+
+1. 6.1 Base (licencia, versión única, limpieza): corto.
+2. 6.2 Ejecutable y pipx: permite probar pronto la instalación de un usuario.
+3. 6.4 Estructura de la documentación (en español), con capturas.
+4. 6.3 Bilingüe, por piezas.
+5. 6.5 Primera vez.
+6. 6.6 Release v1.0.0.
