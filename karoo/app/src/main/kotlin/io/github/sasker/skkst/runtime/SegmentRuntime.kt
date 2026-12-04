@@ -309,7 +309,7 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
     }
 
     private fun alert(kind: String, title: String, detail: String, bgColor: Int, dismissMs: Long) {
-        karoo.dispatch(InRideAlert("skkst-$kind", R.drawable.ic_skkst, title, detail, dismissMs, bgColor, R.color.kst_text_on_color))
+        karoo.dispatch(InRideAlert("skkst-$kind", R.drawable.ic_kst_alert, title, detail, dismissMs, bgColor, R.color.kst_text_on_color))
     }
 
     private object Limits {
