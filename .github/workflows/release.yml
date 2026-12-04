@@ -53,7 +53,8 @@ jobs:
           java-version: "21"
           cache: gradle
 
-      - uses: android-actions/setup-android@v3
+      # v3 intenta instalar el paquete "tools", que Google ya no publica, y falla.
+      - uses: android-actions/setup-android@v4.0.4
 
       - name: Clave de firma
         env:
