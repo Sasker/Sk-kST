@@ -36,23 +36,53 @@ function speedText(a) {
 function renderActivities() {
   const q = $("actFilter").value.trim().toLowerCase(), only = $("actOnlyPasses").checked;
   const rows = AC.list.filter((a) => (!only || a.passes) &&
-    (!q || a.name.toLowerCase().includes(q) || a.started_at.startsWith(q) || fmtDate(a.started_at).includes(q)));
+    (!q || a.name.toLowerCase().includes(q) || (a.title || "").toLowerCase().includes(q) ||
+      a.started_at.startsWith(q) || fmtDate(a.started_at).includes(q)));
   $("actCount").textContent = AC.list.length ? (rows.length === AC.list.length ? AC.list.length : t(`${rows.length} de ${AC.list.length}`, `${rows.length} of ${AC.list.length}`)) : "";
   $("actEmpty").hidden = AC.list.length > 0;
   $("actRows").innerHTML = rows.map((a) => `
-    <tr data-id="${a.id}">
+    <tr data-id="${a.id}" class="${a.id === AC.selected ? "selected" : ""}">
       <td class="t">${fmtDateTime(a.started_at)}</td>
-      <td><b>${esc(a.name)}</b><br><span class="muted small">${esc(a.original_name)}</span></td>
+      <td><b>${esc(a.title || a.name)}</b><br><span class="muted small">${a.title ? esc(a.name) + " · " : ""}${esc(a.original_name)}</span></td>
       <td class="n">${fmtKm(a.distance_m)}</td>
       <td class="n">${fmtTime(a.elapsed_s)}</td>
       <td class="n">${speedText(a)}</td>
       <td class="n">${a.avg_hr ? `${a.avg_hr}` : '<span class="muted">--</span>'}</td>
       <td class="n">+${Math.round(a.elev_gain_m)} m</td>
       <td class="n">${a.passes ? `<b>${a.passes}</b>` : '<span class="muted">0</span>'}</td>
-      <td class="r"><button class="icon">${t("Ver ruta", "View route")}</button></td>
+      <td class="r"><button class="icon" data-route>${t("Ver ruta", "View route")}</button></td>
     </tr>`).join("");
 }
-$("actRows").addEventListener("click", (e) => { const tr = e.target.closest("tr"); if (tr) go(`ruta/${tr.dataset.id}`); });
+// Un clic: la ruta en el mapa de abajo (para reconocerla). Doble clic o «Ver ruta»: la pestaña Ruta.
+$("actRows").addEventListener("click", (e) => {
+  const tr = e.target.closest("tr"); if (!tr) return;
+  if (e.target.closest("[data-route]")) return go(`ruta/${tr.dataset.id}`);
+  previewActivity(tr.dataset.id);
+});
+$("actRows").addEventListener("dblclick", (e) => { const tr = e.target.closest("tr"); if (tr) go(`ruta/${tr.dataset.id}`); });
+
+let actMap = null, actLayer = null;
+async function previewActivity(id) {
+  AC.selected = id;
+  for (const tr of $("actRows").querySelectorAll("tr")) tr.classList.toggle("selected", tr.dataset.id === id);
+  const a = AC.list.find((x) => x.id === id);
+  $("actPreview").hidden = false;
+  if (!actMap) { actMap = makeMap("actMap"); actLayer = L.layerGroup().addTo(actMap); }
+  actMap.invalidateSize();
+  $("actPreviewInfo").innerHTML = `<b>${esc(a.title || a.name)}</b><span class="muted">${fmtDateTime(a.started_at)} · ${fmtKm(a.distance_m)}</span>` +
+    `<button class="icon" data-open>${t("Ver ruta →", "View route →")}</button>`;
+  let pts;
+  try { pts = (await api("GET", `/api/activities/${id}/track`)).points; }
+  catch (e) { return toast(e.message, true); }
+  if (AC.selected !== id) return; // se eligió otra mientras cargaba
+  actLayer.clearLayers();
+  L.polyline(pts, { color: "#fff", weight: 7, opacity: 0.8, interactive: false }).addTo(actLayer);
+  const line = L.polyline(pts, { color: cssVar("--track") || "#2f6fdb", weight: 4 }).addTo(actLayer);
+  L.marker(pts[0], { icon: pinIcon("start"), interactive: false }).addTo(actLayer);
+  L.marker(pts[pts.length - 1], { icon: pinIcon("end"), interactive: false }).addTo(actLayer);
+  actMap.fitBounds(line.getBounds(), { padding: [30, 30] });
+}
+$("actPreviewInfo").addEventListener("click", (e) => { if (e.target.closest("[data-open]") && AC.selected) go(`ruta/${AC.selected}`); });
 $("actFilter").addEventListener("input", renderActivities);
 $("actOnlyPasses").addEventListener("change", renderActivities);
 
@@ -113,6 +143,7 @@ async function followJob(start) {
       await new Promise((r) => setTimeout(r, 500));
     }
     await Promise.all([App.loadSegments(), loadActivities()]);
+    refreshSetup();
   } catch (e) {
     showProgress(0, `<span class="ab">${esc(e.message)}</span>`);
     toast(e.message, true);
@@ -159,7 +190,7 @@ $("refreshBtn").addEventListener("click", () => {
   followJob(() => api("POST", "/api/activities/refresh"));
 });
 
-App.tabs.actividades = { show() { if (!AC.busy) loadActivities(); } };
+App.tabs.actividades = { show() { if (!AC.busy) loadActivities(); if (actMap) actMap.invalidateSize(); } };
 window.addEventListener("load", async () => {
   await loadActivities();
   // Si se recargó la página con una importación en marcha, seguir mostrando su progreso.

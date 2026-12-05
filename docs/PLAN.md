@@ -134,6 +134,8 @@ pipx comprobado). La compilación en GitHub (Windows y Linux) se verá en la pr�
 
 ### 6.3 Bilingüe (español / inglés)
 
+**Estado:** hecha (v0.5.1): Karoo, web, línea de comandos y manuales.
+
 Idioma según el del sistema, con opción de cambiarlo.
 
 | Pieza | Cómo |
@@ -162,6 +164,8 @@ Con **capturas** de la web y del Karoo, y las mismas en el `manifest.json` (`scr
 
 ### 6.5 Primera vez
 
+**Estado:** hecha (guía de 3 pasos en la web y lista «Para empezar» en la app del Karoo).
+
 - Web: si no hay actividades ni segmentos, una guía de 3 pasos (añadir la carpeta de actividades,
   crear un segmento, emparejar el Karoo) en lugar de pantallas vacías.
 - App del Karoo: estado claro de lo que falta (sin paquete del PC, sin emparejar, sin permiso).
@@ -169,7 +173,9 @@ Con **capturas** de la web y del Karoo, y las mismas en el `manifest.json` (`scr
 ### 6.6 Publicación
 
 - Release conjunta: APK + manifiesto + ejecutables del PC + notas, en español e inglés.
-- Propuesta: llamarla **v1.0.0** al terminar la fase 6 (primera versión para usuarios externos).
+- **Decidido (2026-12-05):** antes de la 1.0.0, una **v0.9.0** para marcar la fase beta (incluye la 6.5 y
+  mejoras de la web: delta frente a la AVG, pulso en el resumen, mapa en Actividades y nombre propio de
+  las actividades). La **v1.0.0**, más adelante.
 
 ### Orden propuesto
 

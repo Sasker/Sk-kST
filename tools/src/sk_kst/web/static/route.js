@@ -57,7 +57,7 @@ function drawRoute(d) {
 }
 
 function renderRouteSide(d) {
-  const a = d.activity, t = d.track;
+  const a = d.activity;
   // Velocidad media en movimiento (sin contar las paradas) si se conoce; si no, sobre el tiempo total.
   const moving = a.moving_s || a.elapsed_s;
   const speed = moving ? (a.distance_m / moving) * 3.6 : 0;
@@ -70,8 +70,13 @@ function renderRouteSide(d) {
     </div>`).join("");
   $("routeSide").innerHTML = `
     <section>
-      <h2 class="title">${esc(a.name)}</h2>
-      <p class="muted small">${fmtDateTime(a.started_at)} · ${esc(a.original_name)}</p>
+      <h2 class="title" id="routeTitle">${esc(a.title || a.name)}</h2>
+      <p class="muted small">${fmtDateTime(a.started_at)} · ${a.title ? esc(a.name) + " · " : ""}${esc(a.original_name)}</p>
+      <div class="titleEdit">
+        <input id="actTitle" type="text" maxlength="120" value="${esc(a.title || "")}"
+          placeholder="${t("Nombre o descripción (p. ej. Vuelta al pantano con Luis)", "Name or description (e.g. Reservoir loop with Luis)")}">
+        <button id="actTitleBtn">${t("Guardar", "Save")}</button>
+      </div>
       <div class="buttons"><button class="primary" data-act="create" title="${t("Abre esta salida en «Crear segmentos» para marcar un segmento en ella",
         "Opens this ride in “Create segments” to mark a segment on it")}">${t("✂ Crear un segmento en esta ruta", "✂ Create a segment on this route")}</button></div>
       <div class="stats">
@@ -91,7 +96,18 @@ function renderRouteSide(d) {
         : `<p class="muted small">${t("No pasa por ninguno de tus segmentos.", "It does not go through any of your segments.")}</p>`}
     </section>`;
 }
+async function saveTitle() {
+  if (!RT.data) return;
+  try {
+    const r = await api("POST", `/api/activities/${RT.id}/title`, { title: $("actTitle").value });
+    RT.data.activity.title = r.title;
+    renderRouteSide(RT.data);
+    toast(r.title ? t("Nombre guardado", "Name saved") : t("Nombre quitado", "Name removed"));
+  } catch (err) { toast(err.message, true); }
+}
+$("routeSide").addEventListener("keydown", (e) => { if (e.target.id === "actTitle" && e.key === "Enter") saveTitle(); });
 $("routeSide").addEventListener("click", (e) => {
+  if (e.target.id === "actTitleBtn") return saveTitle();
   if (e.target.closest("[data-act=create]") && RT.id) return go(`crear/act:${RT.id}`);
   const item = e.target.closest(".item"); if (!item || !RT.data) return;
   const ef = RT.data.efforts[Number(item.dataset.i)], P = RT.data.track.points;

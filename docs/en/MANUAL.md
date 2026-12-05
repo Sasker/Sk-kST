@@ -72,11 +72,11 @@ browser. To close it, use the **Quit** button at the top right.
 **If you prefer Python** (3.11 or later), with [pipx](https://pipx.pypa.io):
 
 ```
-pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.5.1#subdirectory=tools"
+pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.9.0#subdirectory=tools"
 sk-kst
 ```
 
-(Replace `v0.5.1` with the latest version.)
+(Replace `v0.9.0` with the latest version.)
 
 ## 4. First steps
 
@@ -135,10 +135,10 @@ are not duplicated.
 | Tab | What it has |
 |---|---|
 | **Create segments** | Open a route, mark start and finish, name and save. **＋ New segment** starts another one on the same route; the list below lets you edit an existing one |
-| **My segments** | All your segments on the map. When you pick one: only that stretch, coloured by grade, with its direction marked; its profile; **PR**, **AVG** (last 6) and the **trend**; and **all your efforts**, most recent on top, each with **View route** |
-| **Activities** | Your ride folders and the list of all your activities (distance, duration, average speed, heart rate, elevation and efforts on segments) |
-| **Summary** | Totals and averages by year and month |
-| **Route** | A whole ride: map, profile coloured by grade, figures and the segments it goes through |
+| **My segments** | All your segments on the map. When you pick one: only that stretch, coloured by grade, with its direction marked; its profile; **PR**, **AVG** (last 6) and the **trend**; and **all your efforts**, most recent on top, with their gap to the PR and to the AVG and **View route** |
+| **Activities** | Your ride folders and the list of all your activities (distance, duration, average speed, heart rate, elevation and efforts on segments). One click shows its route on the map below so you can recognise it; double-click or **View route** opens it in **Route**. The filter also searches the names you give them |
+| **Summary** | Totals and averages by year and month, with average and maximum heart rate |
+| **Route** | A whole ride: map, profile coloured by grade, figures and the segments it goes through. You can give it your own **name or description** (file names are usually “Ride” or the device's) |
 | **Export to Karoo** | Sync, pair over WiFi and Karoo status (USB / WiFi) |
 
 ![My segments](../img/web-segmentos.png)

@@ -167,3 +167,30 @@ table.summary .caret { display: inline-block; width: 12px; color: var(--muted); 
 .closed { margin: 20vh auto; text-align: center; }
 #quitBtn { flex: none; }
 #langSel { flex: none; width: auto; padding: 3px 6px; font-size: 12px; }
+
+/* Guía de primera vez */
+.setup { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px; position: relative; padding: 12px 16px; background: var(--panel); border-bottom: 1px solid var(--border); }
+.setup .intro { flex: 0 0 200px; padding-right: 24px; }
+.setup .intro h2 { margin-bottom: 4px; }
+.setup .step { flex: 1 1 210px; display: flex; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; min-width: 0; }
+.setup .step.done { opacity: .6; }
+.setup .step.done .num { background: var(--ok); }
+.setup .step.next { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.setup .step b { display: block; margin-bottom: 2px; }
+.setup .step p { margin: 0 0 6px; color: var(--muted); font-size: 12.5px; }
+.setup .step .num { flex: none; margin-top: 1px; }
+.setup .close { position: absolute; top: 8px; right: 10px; }
+.setup { padding-right: 44px; }
+@media (max-width: 1100px) { .setup .intro { flex-basis: 100%; } .setup .intro .hint { margin: 0; } }
+
+/* Actividades: lista arriba, mapa de la elegida abajo */
+.actList { flex: 1; overflow: auto; padding: 0 16px 16px; min-height: 0; }
+.actPreview { flex: 0 0 40%; display: flex; flex-direction: column; border-top: 1px solid var(--border); position: relative; min-height: 220px; }
+.actPreviewInfo { position: absolute; left: 56px; top: 10px; z-index: 500; background: var(--panel); border: 1px solid var(--border);
+  border-radius: 6px; padding: 4px 10px; box-shadow: 0 1px 4px rgba(0,0,0,.15); display: flex; gap: 10px; align-items: center; }
+table.acts tbody tr.selected { background: var(--hover); box-shadow: inset 3px 0 0 var(--accent); }
+.acts .title { display: block; }
+.delta { margin-right: 8px; white-space: nowrap; }
+.better { color: var(--ok); }
+.titleEdit { display: flex; gap: 6px; margin: 8px 0 4px; }
+.titleEdit input { margin: 0; }

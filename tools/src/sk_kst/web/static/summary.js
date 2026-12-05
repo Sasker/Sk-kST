@@ -14,7 +14,12 @@ function summarize(acts) {
   const time = acts.reduce((s, a) => s + a.elapsed_s, 0);
   const gain = acts.reduce((s, a) => s + (a.elev_gain_m || 0), 0);
   const maxD = acts.reduce((m, a) => Math.max(m, a.distance_m), 0);
-  return { n, dist, time, gain, maxD, avgD: n ? dist / n : 0, avgT: n ? time / n : 0, avgG: n ? gain / n : 0 };
+  // Pulso: media de las medias ponderada por el tiempo en movimiento (solo las que tienen pulso) y el máximo.
+  const withHr = acts.filter((a) => a.avg_hr);
+  const hrTime = withHr.reduce((s, a) => s + (a.moving_s || a.elapsed_s || 0), 0);
+  const avgHr = hrTime ? withHr.reduce((s, a) => s + a.avg_hr * (a.moving_s || a.elapsed_s || 0), 0) / hrTime : null;
+  const maxHr = acts.reduce((m, a) => Math.max(m, a.max_hr || 0), 0) || null;
+  return { n, dist, time, gain, maxD, avgD: n ? dist / n : 0, avgT: n ? time / n : 0, avgG: n ? gain / n : 0, avgHr, maxHr };
 }
 
 const kmShort = (m) => (m / 1000).toLocaleString(LOCALE, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
@@ -29,7 +34,9 @@ function summaryRow(label, s, cls, attrs = "") {
     <td class="n">${kmShort(s.dist)}</td><td class="n">${hours(s.time)}</td>
     <td class="n">${Math.round(s.gain).toLocaleString(LOCALE)} m</td>
     <td class="n">${kmShort(s.avgD)}</td><td class="n">${fmtTime(s.avgT)}</td>
-    <td class="n">${Math.round(s.avgG).toLocaleString(LOCALE)} m</td><td class="n">${kmShort(s.maxD)}</td></tr>`;
+    <td class="n">${Math.round(s.avgG).toLocaleString(LOCALE)} m</td><td class="n">${kmShort(s.maxD)}</td>
+    <td class="n">${s.avgHr ? Math.round(s.avgHr) : '<span class="muted">--</span>'}</td>
+    <td class="n">${s.maxHr ? s.maxHr : '<span class="muted">--</span>'}</td></tr>`;
 }
 
 async function renderSummary() {

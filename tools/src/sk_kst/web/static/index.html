@@ -30,6 +30,9 @@
           data-en="Quit">Salir</button>
 </header>
 
+<!-- Guía de primera vez: la rellena common.js mientras falte algún paso. -->
+<section id="setupGuide" class="setup" hidden></section>
+
 <!-- 1. Crear segmentos ------------------------------------------------------------------------>
 <main class="tab" id="tab-crear">
   <aside>
@@ -167,7 +170,8 @@
       <div id="actFolder" class="small muted"></div>
     </section>
   </aside>
-  <div class="mainArea scroll">
+  <div class="mainArea">
+   <div class="scroll actList">
     <div class="tableHead">
       <h2><span data-en="All activities">Todas las actividades</span> <span id="actCount" class="badge"></span></h2>
       <input id="actFilter" type="search" placeholder="Filtrar por nombre o fecha (2026-11)" data-en-placeholder="Filter by name or date (2026-11)">
@@ -182,6 +186,11 @@
       <tbody id="actRows"></tbody>
     </table>
     <div id="actEmpty" class="muted empty" hidden data-en="No saved activities. Add them on the left.">No hay actividades guardadas. Añádelas desde la izquierda.</div>
+   </div>
+   <div id="actPreview" class="actPreview" hidden>
+     <div id="actMap" class="map"></div>
+     <div id="actPreviewInfo" class="actPreviewInfo small"></div>
+   </div>
   </div>
 </main>
 
@@ -198,7 +207,10 @@
         <th class="n" data-en="Total time">Tiempo total</th>
         <th class="n" data-en="Elevation">Desnivel</th><th class="n" data-en="Avg distance">Distancia media</th>
         <th class="n" data-en="Avg time">Tiempo medio</th>
-        <th class="n" data-en="Avg elevation">Desnivel medio</th><th class="n" data-en="Max distance">Distancia máx.</th></tr></thead>
+        <th class="n" data-en="Avg elevation">Desnivel medio</th><th class="n" data-en="Max distance">Distancia máx.</th>
+        <th class="n" title="Pulso medio (ppm), ponderado por el tiempo en movimiento" data-en-title="Average heart rate (bpm), weighted by moving time"
+            data-en="Avg HR">Pulso medio</th>
+        <th class="n" title="Pulso máximo (ppm)" data-en-title="Maximum heart rate (bpm)" data-en="Max HR">Pulso máx.</th></tr></thead>
       <tbody id="sumRows"></tbody>
     </table>
     <div id="sumEmpty" class="muted empty" hidden data-en="No saved activities. Add them in &lt;a href=&quot;#actividades&quot;&gt;Activities&lt;/a&gt;.">No hay actividades guardadas. Añádelas en <a href="#actividades">Actividades</a>.</div>

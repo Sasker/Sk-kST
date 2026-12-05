@@ -35,6 +35,13 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var wifiStatus: TextView
     private lateinit var pairCode: TextView
+    private lateinit var setupCard: LinearLayout
+    private lateinit var setupText: TextView
+    private lateinit var setupGo: android.widget.Button
+    private lateinit var scroll: ScrollView
+    private var wifiSection: View? = null
+    /** Segmentos del paquete del PC (de la última lectura del estado). */
+    private var packageSegments = 0
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private var connected = false
     private val dp get() = resources.displayMetrics.density
@@ -55,6 +62,28 @@ class MainActivity : Activity() {
         }
         col.addView(text(getString(R.string.main_title), 20f, bold = true))
         col.addView(text(tr("Versión ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"), 13f))
+        // «Para empezar»: lo que falta (permiso, emparejar, segmentos). Desaparece cuando está todo.
+        setupText = text("", 14f)
+        setupGo = button(tr("Hacerlo ahora ↓", "Do it now ↓")) {
+            wifiSection?.let { v -> scroll.smoothScrollTo(0, v.top) }
+        }
+        setupCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, pad / 2)
+            background = GradientDrawable().apply {
+                cornerRadius = 10 * dp
+                setColor(0x22E8542F)
+                setStroke((1 * dp).toInt(), 0xFFE8542F.toInt())
+            }
+            addView(text(tr("Para empezar", "Getting started"), 16f, bold = true))
+            addView(setupText)
+            addView(setupGo)
+            visibility = View.GONE
+        }
+        col.addView(LinearLayout(this).apply {
+            setPadding(0, pad / 2, 0, 0)
+            addView(setupCard, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        })
         status = text("", 14f).also { it.setPadding(0, pad / 2, 0, 0) }
         col.addView(status)
 
@@ -105,7 +134,7 @@ class MainActivity : Activity() {
             "the grid rearranges itself.")))
         for (m in MultiId.entries.filter { it.configurable }) col.addView(compoundCard(m))
 
-        col.addView(section(tr("Sincronizar con el PC por WiFi", "Sync with the PC over WiFi")))
+        col.addView(section(tr("Sincronizar con el PC por WiFi", "Sync with the PC over WiFi")).also { wifiSection = it })
         col.addView(note(tr("Con el Karoo y el PC en la misma WiFi, y sin actividad en curso, el PC sincroniza sin cable " +
             "(botón «Sincronizar con el Karoo» o «sk-kst karoo sync»). Hay que emparejarlos una vez.",
             "With the Karoo and the PC on the same WiFi and no ride in progress, the PC syncs without a cable " +
@@ -144,7 +173,8 @@ class MainActivity : Activity() {
             "From the PC: “sk-kst karoo sync” (over WiFi or USB) downloads your rides, computes PRs and " +
             "averages and leaves the same records here as on the PC. Manual: github.com/Sasker/Sk-kST")))
 
-        setContentView(ScrollView(this).apply { addView(col) })
+        scroll = ScrollView(this).apply { addView(col) }
+        setContentView(scroll)
 
         karooSystem = KarooSystemService(applicationContext)
         karooSystem.connect { ok -> connected = ok; runOnUiThread { refreshStatus() } }
@@ -187,6 +217,29 @@ class MainActivity : Activity() {
         val code = w.pairing.activeCode()
         pairCode.visibility = if (code != null) View.VISIBLE else View.GONE
         pairCode.text = code?.let { "${it.take(3)} ${it.drop(3)}" } ?: ""
+        refreshSetup(w.hasFitsAccess(), n > 0)
+    }
+
+    /** La lista «Para empezar»: cada paso con ✔ o con lo que hay que hacer; oculta si no falta nada. */
+    private fun refreshSetup(files: Boolean, paired: Boolean) {
+        val segments = packageSegments > 0
+        if (files && paired && segments) {
+            setupCard.visibility = View.GONE
+            return
+        }
+        setupText.text = buildString {
+            appendLine(if (files) tr("✔ Acceso a los archivos permitido", "✔ File access allowed")
+                else tr("1. Permite el acceso a los archivos: así el PC lee tus salidas por WiFi",
+                    "1. Allow file access: so the PC can read your rides over WiFi"))
+            appendLine(if (paired) tr("✔ Emparejado con un PC", "✔ Paired with a PC")
+                else tr("2. Empareja con el PC: «Emparejar con un PC» y escribe el código en el programa del PC (pestaña «Exportar al Karoo»)",
+                    "2. Pair with the PC: “Pair with a PC” and type the code in the PC program (“Export to Karoo” tab)"))
+            append(if (segments) tr("✔ Segmentos del PC: $packageSegments", "✔ Segments from the PC: $packageSegments")
+                else tr("3. Crea segmentos en el programa del PC y pulsa «⇅ Sincronizar con el Karoo»",
+                    "3. Create segments in the PC program and press “⇅ Sync with the Karoo”"))
+        }
+        setupGo.visibility = if (files && paired) View.GONE else View.VISIBLE
+        setupCard.visibility = View.VISIBLE
     }
 
     override fun onDestroy() {
@@ -196,12 +249,13 @@ class MainActivity : Activity() {
 
     private fun refreshStatus() {
         val st = SegmentRuntime.readStatus(this)
+        packageSegments = st.packageSegments
         fun n(count: Int, one: String, many: String) = "$count ${if (count == 1) one else many}"
         val pkg = if (st.packageSegments > 0) {
             val at = st.packageGeneratedAt?.take(16)?.replace('T', ' ')
             tr("${n(st.packageSegments, "segmento", "segmentos")} y ${n(st.packageRecords, "récord", "récords")} (copiado el $at UTC)",
                 "${n(st.packageSegments, "segment", "segments")} and ${n(st.packageRecords, "record", "records")} (copied $at UTC)")
-        } else tr("sin segmentos: cópialos con «sk-kst karoo push»", "no segments: copy them with “sk-kst karoo sync”")
+        } else tr("sin segmentos todavía: sincroniza desde el PC", "no segments yet: sync from the PC")
         status.text = buildString {
             appendLine(if (connected) tr("Conectado con el Karoo", "Connected to the Karoo") else tr("Conectando con el Karoo…", "Connecting to the Karoo…"))
             if (store.current.testMode) appendLine(tr("⚠ MODO PRUEBAS: las actividades no guardan pasadas ni PR", "⚠ TEST MODE: rides do not save efforts or PRs"))

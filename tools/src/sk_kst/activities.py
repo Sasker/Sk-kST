@@ -187,6 +187,20 @@ class ActivityStore:
                 self._write(doc)
                 return
 
+    def set_title(self, act_id: str, title: str) -> dict:
+        """Nombre o descripción propios de una actividad (vacío = quitarlo). Devuelve la actividad."""
+        doc = self._load()
+        for a in doc["activities"]:
+            if a["id"] == act_id:
+                title = " ".join(title.split())[:120]
+                if title:
+                    a["title"] = title
+                else:
+                    a.pop("title", None)
+                self._write(doc)
+                return a
+        raise KeyError(act_id)
+
     # --- FIT ya vistos en el Karoo (para no bajarlos otra vez) ---------------------------------
     def karoo_seen(self) -> dict[str, int]:
         return self._load().get("karoo_seen", {})
@@ -316,6 +330,8 @@ class ActivityStore:
                 self.path(dup).unlink(missing_ok=True)
                 skipped[dup["id"]] = "duplicate"  # si vuelve a aparecer la copia peor, se ignora
             entry = self._store(f, data, act_id, t)
+            if dup is not None and dup.get("title"):  # el FIT que sustituye a otra copia conserva su nombre
+                entry["title"] = dup["title"]
             self._fingerprints()[act_id] = fingerprint(t)
             acts.append(entry)
             by_id[act_id] = entry

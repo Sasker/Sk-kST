@@ -71,11 +71,11 @@ navegador. Para cerrarlo, botón **Salir** arriba a la derecha.
 **Si prefieres Python** (3.11 o posterior), con [pipx](https://pipx.pypa.io):
 
 ```
-pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.5.1#subdirectory=tools"
+pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.9.0#subdirectory=tools"
 sk-kst
 ```
 
-(Cambia `v0.5.1` por la última versión.)
+(Cambia `v0.9.0` por la última versión.)
 
 ## 4. Primeros pasos
 
@@ -135,10 +135,10 @@ no se duplican.
 | Pestaña | Qué tiene |
 |---|---|
 | **Crear segmentos** | Abrir una ruta, marcar inicio y final, nombrar y guardar. **＋ Nuevo segmento** empieza otro sobre la misma ruta; la lista de abajo sirve para editar uno existente |
-| **Mis segmentos** | Todos tus segmentos en el mapa. Al elegir uno: solo ese tramo, coloreado por pendiente, con el sentido marcado; su perfil; **PR**, **AVG** (Media 6) y la **tendencia**; y **todas tus pasadas**, las más recientes arriba, cada una con **Ver ruta** |
-| **Actividades** | Tus carpetas de salidas y la lista de todas tus actividades (distancia, duración, velocidad media, pulso, desnivel y pasadas por segmentos) |
-| **Resumen** | Totales y medias por años y meses |
-| **Ruta** | Una salida completa: mapa, perfil coloreado por pendiente, datos y los segmentos por los que pasa |
+| **Mis segmentos** | Todos tus segmentos en el mapa. Al elegir uno: solo ese tramo, coloreado por pendiente, con el sentido marcado; su perfil; **PR**, **AVG** (Media 6) y la **tendencia**; y **todas tus pasadas**, las más recientes arriba, con su diferencia frente al PR y a la AVG y **Ver ruta** |
+| **Actividades** | Tus carpetas de salidas y la lista de todas tus actividades (distancia, duración, velocidad media, pulso, desnivel y pasadas por segmentos). Un clic muestra su ruta en el mapa de abajo, para reconocerla; doble clic o **Ver ruta** la abre en **Ruta**. El filtro busca también en el nombre que les pongas |
+| **Resumen** | Totales y medias por años y meses, con el pulso medio y el máximo |
+| **Ruta** | Una salida completa: mapa, perfil coloreado por pendiente, datos y los segmentos por los que pasa. Puedes ponerle un **nombre o descripción** propios (los de los ficheros suelen ser «Salida» o el del aparato) |
 | **Exportar al Karoo** | Sincronizar, emparejar por WiFi y estado del Karoo (cable / WiFi) |
 
 ![Mis segmentos](../img/web-segmentos.png)

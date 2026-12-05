@@ -32,9 +32,9 @@ const gradeColor = (g) => GRADE_BANDS.find(([min]) => g >= min)[1];
 
 let toastTimer;
 function toast(msg, error = false) {
-  const t = $("toast");
-  t.textContent = msg; t.className = error ? "error" : ""; t.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), error ? 6000 : 3000);
+  const box = $("toast");
+  box.textContent = msg; box.className = error ? "error" : ""; box.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (box.hidden = true), error ? 6000 : 3000);
 }
 
 async function api(method, url, body) {
@@ -251,9 +251,9 @@ function nearestDist(P, latlng) {
     const ax = (P[i][1] - latlng.lng) * kx, ay = (P[i][0] - latlng.lat) * ky;
     const bx = (P[i + 1][1] - latlng.lng) * kx, by = (P[i + 1][0] - latlng.lat) * ky;
     const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
-    const t = Math.max(0, Math.min(1, len2 ? -(ax * dx + ay * dy) / len2 : 0));
-    const d = Math.hypot(ax + t * dx, ay + t * dy);
-    if (d < best.d) best = { d, m: P[i][3] + t * (P[i + 1][3] - P[i][3]) };
+    const f = Math.max(0, Math.min(1, len2 ? -(ax * dx + ay * dy) / len2 : 0));
+    const d = Math.hypot(ax + f * dx, ay + f * dy);
+    if (d < best.d) best = { d, m: P[i][3] + f * (P[i + 1][3] - P[i][3]) };
   }
   return best;
 }
@@ -282,6 +282,56 @@ function route() {
   App.tabs[tab].show(arg || null);
 }
 window.addEventListener("hashchange", route);
+
+// ---------- guía de primera vez ------------------------------------------------------------------
+// Tres pasos (actividades, primer segmento, emparejar el Karoo) mientras falte alguno. Se puede
+// ocultar; vuelve si falta algo y no se ha ocultado. Se repasa al cambiar de pestaña.
+async function refreshSetup() {
+  const box = $("setupGuide");
+  let st;
+  try { st = await api("GET", "/api/setup"); } catch { return; }
+  const steps = [
+    { done: st.activities > 0, tab: "actividades",
+      title: t("Añade tus actividades", "Add your activities"),
+      text: t("Escribe la carpeta donde guardas tus salidas (FIT, GPX o TCX): se copian sin duplicados.",
+        "Type the folder where you keep your rides (FIT, GPX or TCX): they are copied without duplicates."),
+      button: t("Ir a Actividades", "Go to Activities") },
+    { done: st.segments > 0, tab: "crear",
+      title: t("Crea tu primer segmento", "Create your first segment"),
+      text: t("Abre una ruta, marca el inicio y el final y guárdalo: se buscan tus pasadas solas.",
+        "Open a route, mark the start and finish and save it: your efforts are found automatically."),
+      button: t("Crear segmentos", "Create segments") },
+    { done: st.paired, tab: "exportar",
+      title: t("Empareja el Karoo y sincroniza", "Pair the Karoo and sync"),
+      text: t("En el Karoo, app Sk-kST → «Emparejar con un PC», y escribe aquí el código. Luego, ⇅ Sincronizar.",
+        "On the Karoo, Sk-kST app → “Pair with a PC”, and type the code here. Then ⇅ Sync."),
+      button: t("Exportar al Karoo", "Export to Karoo") },
+  ];
+  let hidden = false;
+  try { hidden = localStorage.getItem("skkst-setup-hidden") === "1"; } catch { /* sin almacenamiento */ }
+  if (steps.every((s) => s.done) || hidden) { box.hidden = true; return; }
+  const next = steps.findIndex((s) => !s.done);
+  box.innerHTML = `<div class="intro"><h2>${t("Para empezar", "Getting started")}</h2>
+      <div class="hint">${t("Tres pasos y tendrás tus segmentos en el Karoo.", "Three steps and your segments will be on the Karoo.")}</div></div>` +
+    steps.map((s, i) => `<div class="step ${s.done ? "done" : i === next ? "next" : ""}">
+      <span class="num">${s.done ? "✔" : i + 1}</span>
+      <div><b>${s.title}</b><p>${s.text}</p>
+        ${s.done ? "" : `<button class="${i === next ? "primary" : ""}" data-go="${s.tab}">${s.button}</button>`}</div></div>`).join("") +
+    `<button class="icon close" data-hide title="${t("Ocultar la guía", "Hide the guide")}">✕</button>`;
+  box.hidden = false;
+  window.dispatchEvent(new Event("resize")); // los mapas recalculan su tamaño
+}
+$("setupGuide").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.go) return go(b.dataset.go);
+  if (b.dataset.hide !== undefined) {
+    try { localStorage.setItem("skkst-setup-hidden", "1"); } catch { /* sin almacenamiento */ }
+    $("setupGuide").hidden = true;
+    window.dispatchEvent(new Event("resize"));
+  }
+});
+window.addEventListener("hashchange", refreshSetup);
+App.onSegments(() => refreshSetup());
 const go = (hash) => { if (location.hash === "#" + hash) route(); else location.hash = hash; };
 
 window.addEventListener("load", async () => {

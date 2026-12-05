@@ -132,6 +132,13 @@ function trendHTML(tr) {
       `↑ getting slower ${fmtTime(tr.delta_s)} (${pct} %) against the last ${tr.n10}`)}</div>`;
 }
 
+// Diferencia de una pasada con una referencia (PR o la AVG actual): rojo si más lenta, verde si más rápida.
+function deltaTag(delta, label) {
+  if (delta == null) return "";
+  const cls = Math.round(delta) > 0 ? "ab" : Math.round(delta) < 0 ? "better" : "muted";
+  return `<span class="delta small ${cls}">${fmtDelta(delta)} ${label}</span>`;
+}
+
 function renderDetail(d) {
   const s = d.segment, st = s.stats, passes = d.passes;
   const rec = s.record, avg = s.average;
@@ -141,7 +148,7 @@ function renderDetail(d) {
       <td class="n muted">${i + 1}</td>
       <td>${fmtDate(p.achieved_at)}<br><span class="muted small">${new Date(p.achieved_at).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })}</span></td>
       <td class="t"><b>${fmtTime(p.time_s)}</b>${p.is_pr ? '<span class="prtag">PR</span>' : ""}
-        <br><span class="small ${p.delta_pr_s > 0 ? "ab" : "muted"}">${p.is_pr ? "" : fmtDelta(p.delta_pr_s)}</span></td>
+        <br>${deltaTag(p.is_pr ? null : p.delta_pr_s, "PR")}${avg ? deltaTag(p.time_s - avg.time_s, "AVG") : ""}</td>
       <td>${p.in_average ? '<span class="avgtag" title="${t("Cuenta para la Media 6", "Counts towards AVG 6")}">AVG</span>' : ""}</td>
       <td class="r">${p.activity_id
         ? `<button class="icon" data-route="${p.activity_id}" title="${t("Ver la ruta completa de ese día", "See that day's full route")}">${t("Ver ruta", "View route")}</button>`

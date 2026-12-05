@@ -242,6 +242,16 @@ def test_import_activities_and_package(client):
     assert all((lib.activities_dir / a["file"]).is_file() for a in listing["activities"])
     assert all(a["passes"] == 1 for a in listing["activities"])
 
+    # Nombre propio: se guarda, se ve en la lista y vacío lo quita. La ruta simplificada, para el mapa.
+    act_id = listing["activities"][0]["id"]
+    assert c.post(f"/api/activities/{act_id}/title", json={"title": "  Vuelta   al pantano "}).json() == {"title": "Vuelta al pantano"}
+    assert c.get("/api/activities").json()["activities"][0]["title"] == "Vuelta al pantano"
+    assert c.get(f"/api/activities/{act_id}").json()["activity"]["title"] == "Vuelta al pantano"
+    assert c.post(f"/api/activities/{act_id}/title", json={"title": ""}).json() == {"title": None}
+    assert c.post("/api/activities/nope/title", json={"title": "x"}).status_code == 404
+    pts = c.get(f"/api/activities/{act_id}/track").json()["points"]
+    assert len(pts) >= 2 and all(len(p) == 2 for p in pts)
+
     # Volver a importar lo mismo (o con otro nombre) no duplica nada.
     again = run_job(c, c.post("/api/activities/import-files",
                    files=[("files", ("otro_nombre.gpx", acts[0][1])), ("files", acts[1])]))
@@ -483,3 +493,10 @@ def test_language_detection(monkeypatch):
     assert i18n.detect() == "en"
     monkeypatch.setenv("SK_KST_LANG", "es")
     assert i18n.detect() == "es"
+
+
+def test_setup_guide_status(client, tmp_path, monkeypatch):
+    monkeypatch.setenv("SK_KST_KAROO_FILE", str(tmp_path / "karoo.json"))
+    c, _ = client
+    st = c.get("/api/setup").json()
+    assert st == {"activities": 0, "folders": 0, "segments": 0, "paired": False}

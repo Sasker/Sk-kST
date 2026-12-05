@@ -36,6 +36,10 @@ MAX_GRADE_WINDOW_M = 100.0
 CONTEXT_M = 250.0  # trozo de ruta antes y después del segmento, para ver el sentido
 
 
+class TitleRequest(BaseModel):
+    title: str = ""
+
+
 class SegmentRequest(BaseModel):
     track_id: str
     start_m: float = Field(ge=0)
@@ -348,7 +352,7 @@ def create_app(library: Library) -> FastAPI:
     # --- actividades ---------------------------------------------------------------------------
     def activity_view(a: dict, counts: dict[str, int]) -> dict:
         keys = ("id", "name", "original_name", "started_at", "elapsed_s", "distance_m", "elev_gain_m", "file")
-        extra = {k: a.get(k) for k in ("moving_s", "avg_hr", "max_hr")}
+        extra = {k: a.get(k) for k in ("moving_s", "avg_hr", "max_hr", "title")}
         return {k: a[k] for k in keys} | extra | {"passes": counts.get(a["id"], 0)}
 
     def import_payload(res: ImportResult) -> dict:
@@ -497,6 +501,29 @@ def create_app(library: Library) -> FastAPI:
             (d / name).write_bytes(await f.read())
             paths.append(d / name)
         return start_job(paths, cleanup=tmp, label=f"{len(paths)} ficheros")
+
+    @app.post("/api/activities/{act_id}/title")
+    def activity_title(act_id: str, req: TitleRequest):
+        """Nombre o descripción propios (los de los ficheros suelen ser «Salida» o el del aparato)."""
+        try:
+            a = store.set_title(act_id, req.title)
+        except KeyError as exc:
+            raise HTTPException(404, tr("Actividad no encontrada", "Activity not found")) from exc
+        return {"title": a.get("title")}
+
+    @app.get("/api/activities/{act_id}/track")
+    def activity_track(act_id: str):
+        """La ruta simplificada (para el mapa de la lista de actividades: rápido, sin buscar segmentos)."""
+        try:
+            store.get(act_id)
+            t = store.track(act_id)
+        except KeyError as exc:
+            raise HTTPException(404, tr("Actividad no encontrada", "Activity not found")) from exc
+        except Exception as exc:
+            raise HTTPException(400, tr(f"No se pudo leer la actividad: {exc}", f"Could not read the activity: {exc}")) from exc
+        proj = geo.LocalProjection(t.points[0].lat, t.points[0].lon)
+        keep = geo.douglas_peucker([proj.to_xy(p.lat, p.lon) for p in t.points], 8.0)
+        return {"points": [[round(t.points[i].lat, 6), round(t.points[i].lon, 6)] for i in keep]}
 
     @app.get("/api/activities/{act_id}")
     def activity_detail(act_id: str):
@@ -657,6 +684,14 @@ def create_app(library: Library) -> FastAPI:
     @app.get("/api/info")
     def info():
         return {"version": __version__, "library": str(library.root.resolve())}
+
+    @app.get("/api/setup")
+    def setup():
+        """Lo que falta para empezar (la guía de primera vez de la web)."""
+        from .. import karoo as k
+
+        return {"activities": len(store.all()), "folders": len(store.folders()),
+                "segments": len(library.segments()), "paired": k.APP_ID in k.paired_devices()}
 
     # El navegador debe comprobar siempre si la página o los scripts han cambiado (con una
     # actualización de Sk-kST, si no, seguiría usando la versión anterior de su caché).

@@ -105,7 +105,7 @@ $("pairBtn").addEventListener("click", async () => {
       `<span class="ok">✔ Paired with ${esc(r.name)} (${esc(r.host)}:${r.port}).</span> You can now sync over WiFi.`);
     $("pairCode").value = "";
     toast(t("Karoo emparejado", "Karoo paired"));
-    refreshKarooLink();
+    refreshKarooLink(); refreshSetup();
   } catch (e) {
     $("pairResult").innerHTML = `<span class="ab">${esc(e.message)}</span>`;
   } finally { b.disabled = false; b.textContent = t("Emparejar", "Pair"); }

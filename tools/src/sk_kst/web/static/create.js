@@ -44,11 +44,11 @@ function nearestAlong(latlng, lo = 0, hi = Infinity) {
     if (P[i + 1][3] < lo || P[i][3] > hi) continue;
     const [ax, ay] = xy(P[i]), [bx, by] = xy(P[i + 1]);
     const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
-    let t = len2 ? -(ax * dx + ay * dy) / len2 : 0;
-    t = Math.max(0, Math.min(1, t));
-    const m = P[i][3] + t * (P[i + 1][3] - P[i][3]);
+    let f = len2 ? -(ax * dx + ay * dy) / len2 : 0;
+    f = Math.max(0, Math.min(1, f));
+    const m = P[i][3] + f * (P[i + 1][3] - P[i][3]);
     if (m < lo || m > hi) continue;
-    const d = Math.hypot(ax + t * dx, ay + t * dy);
+    const d = Math.hypot(ax + f * dx, ay + f * dy);
     if (d < best.d) best = { d, m };
   }
   return best;
