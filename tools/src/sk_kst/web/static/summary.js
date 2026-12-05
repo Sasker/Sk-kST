@@ -72,4 +72,13 @@ $("sumExpand").addEventListener("click", () => {
   renderSummary();
 });
 
-App.tabs.resumen = { show() { renderSummary(); } };
+// #resumen/todo abre todos los años (útil para enlazar o para capturas).
+App.tabs.resumen = {
+  async show(arg) {
+    await renderSummary();
+    if (arg === "todo") {
+      SM.open = new Set([...document.querySelectorAll("#sumRows tr.year")].map((tr) => Number(tr.dataset.year)));
+      renderSummary();
+    }
+  },
+};

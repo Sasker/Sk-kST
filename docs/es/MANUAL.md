@@ -1,5 +1,7 @@
 # Manual de Sk-kST
 
+<sub>Las capturas de este manual usan datos de demostración.</sub>
+
 **Sk-kST** (Karoo Segment Tracker) te deja crear **tus propios segmentos** y seguirlos en el
 **Hammerhead Karoo** en tiempo real: tiempo, PR, tu media reciente, diferencia en cada punto,
 proyección del tiempo final y un perfil con tu posición y la de tu «fantasma». Sin suscripciones:
@@ -78,6 +80,8 @@ sk-kst
 
 ### 4.1 Añade tus actividades
 
+![Actividades](../img/web-actividades.png)
+
 En la pestaña **Actividades**, escribe la ruta de la carpeta donde guardas tus salidas (por ejemplo
 `D:\Actividades`, o la carpeta donde descomprimiste el archivo de Strava) y pulsa **Añadir**.
 
@@ -99,6 +103,8 @@ En la pestaña **Actividades**, escribe la ruta de la carpeta donde guardas tus 
 
 ### 4.3 Crea tu primer segmento
 
+![Crear segmentos](../img/web-crear.png)
+
 1. Pestaña **Crear segmentos → Abrir una ruta**: elige un FIT, GPX o TCX que pase por la subida o el
    tramo que quieras (o, desde **Actividades**, abre una salida y pulsa **✂ Crear un segmento en esta
    ruta**).
@@ -108,6 +114,8 @@ En la pestaña **Actividades**, escribe la ruta de la carpeta donde guardas tus 
    actividades y, al acabar, tu PR y tu media.
 
 ### 4.4 Sincroniza
+
+![Exportar al Karoo](../img/web-exportar.png)
 
 Pestaña **Exportar al Karoo → ⇅ Sincronizar con el Karoo** (el Karoo encendido, en casa y sin
 actividad en curso). En la próxima salida verás tus segmentos en el Karoo.
@@ -132,6 +140,12 @@ no se duplican.
 | **Ruta** | Una salida completa: mapa, perfil coloreado por pendiente, datos y los segmentos por los que pasa |
 | **Exportar al Karoo** | Sincronizar, emparejar por WiFi y estado del Karoo (cable / WiFi) |
 
+![Mis segmentos](../img/web-segmentos.png)
+
+![Ruta](../img/web-ruta.png)
+
+![Resumen](../img/web-resumen.png)
+
 Al pasar el ratón por un perfil verás distancia, altitud y pendiente (`1,23 km · 300 m · 4,6 %`).
 Arriba aparece un aviso cuando hay una versión nueva del programa.
 
@@ -153,7 +167,18 @@ estado y sus colores.
 | **Perfil** | Perfil del segmento coloreado por pendiente, con tu posición (blanco) y la de tu fantasma (azul) |
 | **Compuestos** | Varios datos en un hueco: PR \| AVG, Δ PR \| Δ AVG, Triple, HUD, Panel, Segmento + progreso y **Segmento + panel** (para páginas de 2 filas junto al Perfil). En los configurables eliges el dato de cada casilla en la app Sk-kST |
 
+Algunas páginas posibles (arriba, dentro del segmento; abajo, al terminar con un nuevo PR):
+
+| 2 filas: *Segmento + panel* y *Perfil* | *Segmento + progreso*, *Triple*, *PR \| AVG* y *Δ PR \| Δ AVG* | *Triple* en columna |
+|---|---|---|
+| <img src="../img/karoo-pagina-perfil-dentro.png" width="180"> | <img src="../img/karoo-pagina-paneles-dentro.png" width="180"> | <img src="../img/karoo-pagina-columna-dentro.png" width="180"> |
+| <img src="../img/karoo-pagina-perfil-nuevo-pr.png" width="180"> | <img src="../img/karoo-pagina-paneles-nuevo-pr.png" width="180"> | <img src="../img/karoo-pagina-columna-nuevo-pr.png" width="180"> |
+
 ### 7.2 Durante la ruta
+
+| Aproximación | Vas mejor | Vas peor | Anulado |
+|---|---|---|---|
+| <img src="../img/karoo-aproximacion.png" width="180"> | <img src="../img/karoo-mejor.png" width="180"> | <img src="../img/karoo-peor.png" width="180"> | <img src="../img/karoo-anulado.png" width="180"> |
 
 | Momento | Qué pasa |
 |---|---|

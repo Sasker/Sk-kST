@@ -101,6 +101,9 @@ jobs:
         run: |
           mkdir -p out
           cp karoo/release/skkst.png out/
+          cp docs/img/karoo-pagina-perfil-dentro.png out/screenshot1.png
+          cp docs/img/karoo-pagina-paneles-nuevo-pr.png out/screenshot2.png
+          cp docs/img/karoo-mejor.png out/screenshot3.png
           if [ "$IS_TAG" = "true" ]; then
             cp karoo/app/build/outputs/apk/stable/release/app-stable-release.apk out/skkst.apk
             cp karoo/app/build/release/manifest.json out/
@@ -142,6 +145,9 @@ jobs:
             out/skkst-dev.apk
             out/manifest-dev.json
             out/skkst.png
+            out/screenshot1.png
+            out/screenshot2.png
+            out/screenshot3.png
 
   # --- Herramienta del PC (solo en versiones) -----------------------------------------------------
   pc:
@@ -201,5 +207,8 @@ jobs:
             art/skkst.apk
             art/manifest.json
             art/skkst.png
+            art/screenshot1.png
+            art/screenshot2.png
+            art/screenshot3.png
             art/Sk-kST-windows.zip
             art/sk-kst-linux.tar.gz

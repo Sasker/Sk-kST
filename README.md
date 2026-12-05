@@ -14,6 +14,24 @@ En el PC además guardas todas tus salidas (sin duplicados), ves el historial de
 segmento, la tendencia de tus tiempos y un resumen por años y meses. Todo se queda en tu PC y en tu
 Karoo.
 
+![Mis segmentos: el tramo en el mapa, su perfil por pendiente, PR, media, tendencia y todas las pasadas](docs/img/web-segmentos.png)
+
+En el Karoo (página de ejemplo con *Segmento + progreso*, *Panel* y *Perfil*):
+
+| Aproximación | Vas mejor | Vas peor | Anulado |
+|---|---|---|---|
+| <img src="docs/img/karoo-aproximacion.png" width="180"> | <img src="docs/img/karoo-mejor.png" width="180"> | <img src="docs/img/karoo-peor.png" width="180"> | <img src="docs/img/karoo-anulado.png" width="180"> |
+
+Cada página se monta a tu gusto con los campos de Sk-kST y los del Karoo. Arriba, dentro del segmento;
+abajo, al terminar con un **nuevo PR**:
+
+| 2 filas: *Segmento + panel* y *Perfil* | *Segmento + progreso*, *Triple*, *PR \| AVG* y *Δ PR \| Δ AVG* | *Triple* en columna |
+|---|---|---|
+| <img src="docs/img/karoo-pagina-perfil-dentro.png" width="180"> | <img src="docs/img/karoo-pagina-paneles-dentro.png" width="180"> | <img src="docs/img/karoo-pagina-columna-dentro.png" width="180"> |
+| <img src="docs/img/karoo-pagina-perfil-nuevo-pr.png" width="180"> | <img src="docs/img/karoo-pagina-paneles-nuevo-pr.png" width="180"> | <img src="docs/img/karoo-pagina-columna-nuevo-pr.png" width="180"> |
+
+<sub>Capturas con datos de demostración.</sub>
+
 ## Descargar
 
 En la **[última versión](https://github.com/Sasker/Sk-kST/releases/latest)**:
