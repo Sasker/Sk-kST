@@ -105,7 +105,7 @@ class MainActivity : Activity() {
             val pkgUri = android.net.Uri.parse("package:$packageName")
             val intent = android.content.Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, pkgUri)
             runCatching { startActivity(intent) }.onFailure {
-                android.widget.Toast.makeText(this, "Este Karoo no muestra ese ajuste: concédelo desde el PC (ver MANUAL)",
+                android.widget.Toast.makeText(this, "Este Karoo no muestra ese ajuste: concédelo por cable (ver el manual en github.com/Sasker/Sk-kST)",
                     android.widget.Toast.LENGTH_LONG).show()
             }
         })
@@ -128,7 +128,7 @@ class MainActivity : Activity() {
 
         col.addView(section("Segmentos"))
         col.addView(note("Desde el PC: «sk-kst karoo sync» (por WiFi o por cable) baja tus salidas, calcula PR y " +
-            "Media 6 y deja aquí los mismos récords que en el PC. Más detalles en el MANUAL."))
+            "Media 6 y deja aquí los mismos récords que en el PC. Manual: github.com/Sasker/Sk-kST"))
 
         setContentView(ScrollView(this).apply { addView(col) })
 

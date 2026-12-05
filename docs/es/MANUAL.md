@@ -1,0 +1,228 @@
+# Manual de Sk-kST
+
+**Sk-kST** (Karoo Segment Tracker) te deja crear **tus propios segmentos** y seguirlos en el
+**Hammerhead Karoo** en tiempo real: tiempo, PR, tu media reciente, diferencia en cada punto,
+proyección del tiempo final y un perfil con tu posición y la de tu «fantasma». Sin suscripciones:
+todo se queda en tu Karoo y en tu PC.
+
+Tiene dos partes que trabajan juntas:
+
+| Parte | Para qué |
+|---|---|
+| **Extensión del Karoo** | Campos de datos, avisos y marcas en el mapa durante la ruta |
+| **Programa del PC** (Windows o Linux) | Crear los segmentos sobre tus rutas, guardar tus actividades, calcular PR y medias, y sincronizar con el Karoo por WiFi |
+
+## Índice
+
+1. [Qué necesitas](#1-qué-necesitas)
+2. [Instalar en el Karoo](#2-instalar-en-el-karoo)
+3. [Instalar en el PC](#3-instalar-en-el-pc)
+4. [Primeros pasos](#4-primeros-pasos)
+5. [Después de cada salida](#5-después-de-cada-salida)
+6. [El programa del PC](#6-el-programa-del-pc)
+7. [En el Karoo](#7-en-el-karoo)
+8. [Cómo funciona](#8-cómo-funciona)
+9. [Actualizaciones](#9-actualizaciones)
+10. [Problemas frecuentes](#10-problemas-frecuentes)
+11. [Tus datos](#11-tus-datos)
+12. [Desinstalar](#12-desinstalar)
+
+---
+
+## 1. Qué necesitas
+
+- Un **Hammerhead Karoo** con un sistema reciente (Karoo OS 1.634 o posterior). Probado en el Karoo 3.
+- Un **PC con Windows o Linux**.
+- El Karoo y el PC en la **misma red WiFi** (la de casa) para sincronizar sin cable. Opcional: cable USB.
+- Tus salidas en ficheros **FIT, GPX o TCX** (las del propio Karoo valen; también el archivo que
+  descargas de Strava).
+
+## 2. Instalar en el Karoo
+
+1. Instala la extensión con la app **Hammerhead Companion** del móvil, usando el enlace de la
+   última versión:
+   `https://github.com/Sasker/Sk-kST/releases/latest/download/skkst.apk`
+   (en Companion, la opción para instalar una app a partir de un enlace).
+2. En el Karoo, abre **Sk-kST** una vez desde el menú de apps.
+3. **Reinicia el Karoo** (apagar y encender).
+4. Añade los campos a una página de datos: **Perfiles → (tu perfil) → Páginas → editar una página →
+   añadir campo → Sk-kST**. Ver [7. En el Karoo](#7-en-el-karoo).
+
+Las siguientes versiones se instalan solas: el Karoo te las ofrece como cualquier otra app.
+
+## 3. Instalar en el PC
+
+**Lo normal, sin instalar nada más:** en la
+[última versión](https://github.com/Sasker/Sk-kST/releases/latest) descarga
+
+- **Windows:** `Sk-kST-windows.zip`. Descomprímelo y abre **Sk-kST.exe**.
+- **Linux:** `sk-kst-linux.tar.gz`. Descomprímelo y abre **sk-kst**.
+
+Se abre una ventana de texto (déjala abierta mientras lo uses) y el programa aparece en tu
+navegador. Para cerrarlo, botón **Salir** arriba a la derecha.
+
+> Windows puede avisar de que el programa no es conocido («Windows protegió su PC»): pulsa **Más
+> información → Ejecutar de todas formas**. Pasa con los programas que no están firmados por una
+> empresa.
+
+**Si prefieres Python** (3.11 o posterior), con [pipx](https://pipx.pypa.io):
+
+```
+pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.6.0#subdirectory=tools"
+sk-kst
+```
+
+(Cambia `v0.6.0` por la última versión.)
+
+## 4. Primeros pasos
+
+### 4.1 Añade tus actividades
+
+En la pestaña **Actividades**, escribe la ruta de la carpeta donde guardas tus salidas (por ejemplo
+`D:\Actividades`, o la carpeta donde descomprimiste el archivo de Strava) y pulsa **Añadir**.
+
+- Se guarda una **copia** de cada salida en tu carpeta de Sk-kST, sin duplicados: la misma salida
+  llegada por dos caminos (Strava y el Karoo) se guarda una vez.
+- La primera vez tarda unos minutos si tienes cientos de salidas; verás el progreso. Después,
+  **Actualizar mis carpetas** solo lee las nuevas.
+- Las rutas planificadas (sin hora en cada punto) no se guardan como actividades.
+
+### 4.2 Empareja el Karoo (una sola vez)
+
+1. En el Karoo, app **Sk-kST** → **Sincronizar con el PC por WiFi**:
+   - pulsa **Permitir acceso a los archivos (FIT)**, activa Sk-kST en la pantalla que se abre y
+     vuelve (así el PC puede leer tus salidas por WiFi);
+   - pulsa **Emparejar con un PC**: aparece un código de 6 dígitos.
+2. En el PC, pestaña **Exportar al Karoo → Emparejar por WiFi**, escribe el código y pulsa
+   **Emparejar**. El PC encuentra el Karoo solo; si no, escribe también la IP que muestra la app del
+   Karoo.
+
+### 4.3 Crea tu primer segmento
+
+1. Pestaña **Crear segmentos → Abrir una ruta**: elige un FIT, GPX o TCX que pase por la subida o el
+   tramo que quieras (o, desde **Actividades**, abre una salida y pulsa **✂ Crear un segmento en esta
+   ruta**).
+2. Haz clic en la ruta para marcar el **inicio** y después el **final** (o arrastra sobre el perfil).
+   Puedes mover los marcadores.
+3. Ponle **nombre** y pulsa **Guardar segmento**. Debajo verás cómo busca tus pasadas en todas tus
+   actividades y, al acabar, tu PR y tu media.
+
+### 4.4 Sincroniza
+
+Pestaña **Exportar al Karoo → ⇅ Sincronizar con el Karoo** (el Karoo encendido, en casa y sin
+actividad en curso). En la próxima salida verás tus segmentos en el Karoo.
+
+## 5. Después de cada salida
+
+1. En casa, con el Karoo encendido (WiFi) o conectado por cable.
+2. En el PC, **⇅ Sincronizar con el Karoo**. Baja la salida, calcula tus tiempos y deja en el Karoo
+   tus PR y medias al día.
+
+Si además descargas tus salidas de Strava a una carpeta, **Actividades → Actualizar mis carpetas**:
+no se duplican.
+
+## 6. El programa del PC
+
+| Pestaña | Qué tiene |
+|---|---|
+| **Crear segmentos** | Abrir una ruta, marcar inicio y final, nombrar y guardar. **＋ Nuevo segmento** empieza otro sobre la misma ruta; la lista de abajo sirve para editar uno existente |
+| **Mis segmentos** | Todos tus segmentos en el mapa. Al elegir uno: solo ese tramo, coloreado por pendiente, con el sentido marcado; su perfil; **PR**, **AVG** (Media 6) y la **tendencia**; y **todas tus pasadas**, las más recientes arriba, cada una con **Ver ruta** |
+| **Actividades** | Tus carpetas de salidas y la lista de todas tus actividades (distancia, duración, velocidad media, pulso, desnivel y pasadas por segmentos) |
+| **Resumen** | Totales y medias por años y meses |
+| **Ruta** | Una salida completa: mapa, perfil coloreado por pendiente, datos y los segmentos por los que pasa |
+| **Exportar al Karoo** | Sincronizar, emparejar por WiFi y estado del Karoo (cable / WiFi) |
+
+Al pasar el ratón por un perfil verás distancia, altitud y pendiente (`1,23 km · 300 m · 4,6 %`).
+Arriba aparece un aviso cuando hay una versión nueva del programa.
+
+## 7. En el Karoo
+
+### 7.1 Campos de datos
+
+En el editor de páginas, los campos de Sk-kST muestran ejemplos que van cambiando, para que veas cada
+estado y sus colores.
+
+| Campo | Muestra |
+|---|---|
+| **Segmento** | Nombre del próximo segmento o del actual, y el resultado al terminar |
+| **Tiempo** | Tiempo dentro del segmento |
+| **PR** · **Media 6** | Tu mejor tiempo · la media de tus 6 últimas pasadas |
+| **Δ PR** · **Δ Media 6** | Diferencia con el PR · con tu media, **en el mismo punto** del segmento (verde: vas mejor; rojo: peor; gris: casi igual) |
+| **Proyección** | Tiempo final estimado si mantienes la diferencia actual |
+| **Restante** | Distancia hasta la meta (antes de empezar, hasta el inicio). En km: `0,25` son 250 m |
+| **Perfil** | Perfil del segmento coloreado por pendiente, con tu posición (blanco) y la de tu fantasma (azul) |
+| **Compuestos** | Varios datos en un hueco: PR \| AVG, Δ PR \| Δ AVG, Triple, HUD, Panel, Segmento + progreso y **Segmento + panel** (para páginas de 2 filas junto al Perfil). En los configurables eliges el dato de cada casilla en la app Sk-kST |
+
+### 7.2 Durante la ruta
+
+| Momento | Qué pasa |
+|---|---|
+| Te acercas a un inicio | Los campos muestran el segmento que viene y, a **100 m**, un aviso con tu PR y tu media. Solo si vas **hacia** el inicio y en su sentido |
+| Cruzas la salida | Pitido y aviso «▶ nombre» en cuanto llevas unos metros por el segmento. El tiempo cuenta desde la línea |
+| Terminas | Tu tiempo y la diferencia con el PR y la media; si es PR, melodía y «¡NUEVO PR!» en verde |
+| Te sales del trazado o te saltas un tramo | El intento se anula (pitido grave) |
+
+En el **mapa** verás dos marcas por segmento cercano: «kST inicio» y «kST meta».
+
+### 7.3 Ajustes (app Sk-kST)
+
+Refresco de los campos, umbral de color (cuántos segundos se consideran «igual»), referencia de la
+proyección y del fantasma (PR o media), cuánto tiempo se muestra el resultado, distancia a la que
+empieza la aproximación, pitidos, avisos, marcas en el mapa, las casillas de los campos compuestos y la
+sincronización por WiFi.
+
+## 8. Cómo funciona
+
+- **PR**: tu mejor tiempo en el segmento.
+- **Media 6 (AVG)**: la media de tus **6 últimas pasadas** completadas, por fecha (no las 6 mejores).
+  Dice cómo vas *últimamente*.
+- **Tendencia**: compara la media de las 6 últimas con la de las 10 últimas: «↓ mejorando» o
+  «↑ empeorando» y cuánto.
+- **Checkpoints**: puntos de control a lo largo del segmento. Hay que pasar por todos, en orden, sin
+  salirse del trazado; así no valen los atajos.
+- **Sentido**: un segmento tiene sentido. Pasar por él al revés no cuenta ni avisa.
+- **Editar un segmento**: si cambias su inicio, su final o sus checkpoints, es un segmento nuevo a
+  efectos de tiempos: el PR y la media empiezan de cero (las pasadas antiguas se conservan en el
+  historial).
+- **Quién manda**: el PC. Al sincronizar, el PC calcula tus tiempos a partir de tus salidas y el Karoo
+  se queda con lo mismo. Las salidas de prueba o simuladas se detectan y no cuentan.
+
+## 9. Actualizaciones
+
+- **Karoo**: te ofrece las versiones nuevas como cualquier otra app.
+- **PC**: el programa avisa arriba cuando hay una versión nueva; descárgala de la misma página.
+  Tus datos se conservan.
+
+## 10. Problemas frecuentes
+
+| Síntoma | Qué hacer |
+|---|---|
+| Los campos de Sk-kST no aparecen en el Karoo | Abre la app Sk-kST una vez y reinicia el Karoo |
+| Los campos dicen «Sin segmentos cerca» | No hay segmentos en unos 5–10 km, o aún no has sincronizado (la app muestra cuántos segmentos tiene) |
+| Los campos solo muestran «--» con la actividad en marcha | Aún no hay GPS |
+| El PC no encuentra el Karoo por WiFi | Karoo encendido, en la misma WiFi y **sin actividad en curso** (durante la ruta la WiFi de Sk-kST se apaga). Si sigue sin encontrarlo, escribe la IP que muestra la app del Karoo al emparejar |
+| «El Karoo no reconoce este PC» | Vuelve a emparejar (código nuevo en la app del Karoo) |
+| «El Karoo no deja leer sus actividades» | En la app Sk-kST del Karoo, **Permitir acceso a los archivos** |
+| No sale el aviso de los 100 m | Revisa que los avisos estén activados. Muy rápido, puede saltar directamente el de inicio |
+| Windows no deja abrir Sk-kST.exe | **Más información → Ejecutar de todas formas** |
+
+## 11. Tus datos
+
+- Todo se queda en tu PC y en tu Karoo; Sk-kST no envía tus datos a ningún sitio. Solo consulta en
+  GitHub si hay una versión nueva.
+- En el PC, en la carpeta `.sk-kst` de tu usuario (`%USERPROFILE%\.sk-kst` en Windows,
+  `~/.sk-kst` en Linux): `library` (segmentos, PR, medias, pasadas) y `activities` (copias de tus
+  salidas). Haz copia de seguridad de esa carpeta.
+- La sincronización por WiFi solo funciona en tu red local y con el PC emparejado.
+
+## 12. Desinstalar
+
+- **Karoo**: desinstala Sk-kST como cualquier app (se borran sus datos en el Karoo; los del PC se
+  quedan).
+- **PC**: borra el programa. Si quieres borrar también tus datos, borra la carpeta `.sk-kst` de tu
+  usuario.
+
+---
+
+Más detalles: [especificación de los campos](../CAMPOS.md) · [desarrollo](../DESARROLLO.md) ·
+licencia [MIT](../../LICENSE).

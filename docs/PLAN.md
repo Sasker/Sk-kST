@@ -149,6 +149,8 @@ después el resto).
 
 ### 6.4 Documentación para usuarios vs. desarrollo
 
+**Estado:** hecha en español (README, docs/es/MANUAL.md, docs/DESARROLLO.md; MANUAL.md queda como índice). Faltan las capturas y la versión en inglés (6.3).
+
 | Documento | Para | Contenido |
 |---|---|---|
 | `README.md` (+ `README.en.md`) | Todos | Qué es, capturas, descargas, enlace al manual |

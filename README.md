@@ -1,32 +1,51 @@
-# Sk-kST
-Karoo Segment Tracker
+# Sk-kST · Karoo Segment Tracker
 
-Seguimiento de segmentos propios en el Hammerhead Karoo 3, sin Strava Premium. Defines tus
-segmentos a partir de rutas GPX, FIT o TCX en el PC, se envían al Karoo, y unos campos de datos te
-muestran en tiempo real:
+<img src="karoo/release/skkst.png" alt="Sk-kST" width="96" align="right">
 
-- el tiempo en el segmento;
-- tu PR;
-- el delta y la proyección, en colores;
-- la distancia restante;
-- tu **Media 6** (AVG: la media de tus últimas 6 pasadas) y el delta frente a ella;
-- un perfil de desnivel con tu posición y la del fantasma del PR;
-- avisos a 100 m del inicio, al empezar y al terminar, y el inicio y la meta marcados en el mapa.
+**Tus propios segmentos en el Hammerhead Karoo**, en tiempo real y sin suscripciones. Los creas en el
+PC sobre tus rutas, se sincronizan con el Karoo por WiFi y, al pasar por ellos, ves:
 
-📘 **[Manual de uso](MANUAL.md)**: qué herramientas hay y cómo ejecutarlas.
-📐 **[Campos de datos](docs/CAMPOS.md)**: especificación de los campos simples y compuestos del Karoo, avisos y ajustes.
+- el tiempo en el segmento, tu **PR** y tu **media reciente** (Media 6);
+- la **diferencia** con ambos en cada punto, en colores, y la **proyección** del tiempo final;
+- la distancia que queda y un **perfil** coloreado por pendiente con tu posición y la de tu fantasma;
+- avisos al acercarte, al empezar y al terminar, y el inicio y la meta marcados en el mapa.
 
-| Carpeta | Contenido | Estado |
-|---|---|---|
-| [`shared/format`](shared/format) | Contrato de datos PC ↔ Karoo (JSON Schema, ejemplos y escenarios de paridad) | v1 |
-| [`tools`](tools) | Herramienta del PC en Python: editor visual, segmentos, PR del histórico, paquete | Hecha |
-| [`karoo`](karoo) | Extensión karoo-ext (Kotlin): motor de segmentos, simulador y campos de datos | Campos, avisos, ajustes y POI hechos y probados con salida simulada (fase 3) |
+En el PC además guardas todas tus salidas (sin duplicados), ves el historial de pasadas de cada
+segmento, la tendencia de tus tiempos y un resumen por años y meses. Todo se queda en tu PC y en tu
+Karoo.
 
-## Prioridades de diseño
+## Descargar
 
-- **Batería.** Los segmentos se agrupan en celdas geohash de unos 5 km. El Karoo solo mantiene en
-  memoria su celda y las 8 vecinas, y espacia las comprobaciones según la distancia al inicio más
-  cercano.
-- **Antitrampas.** Las líneas de salida y meta son perpendiculares al trazado. Hay checkpoints en
-  orden dentro de un pasillo; si alguno se salta, el intento se anula.
-- **Sin cables.** La sincronización será por WiFi en la red local (fase 4).
+En la **[última versión](https://github.com/Sasker/Sk-kST/releases/latest)**:
+
+| Para | Fichero |
+|---|---|
+| Karoo | `skkst.apk` (instalar con la app Hammerhead Companion; luego se actualiza solo) |
+| PC con Windows | `Sk-kST-windows.zip` → `Sk-kST.exe` |
+| PC con Linux | `sk-kst-linux.tar.gz` → `sk-kst` |
+
+## Documentación
+
+- 📘 **[Manual de usuario](docs/es/MANUAL.md)**: instalar, primeros pasos, sincronizar, los campos y
+  preguntas frecuentes.
+- 📐 [Campos de datos](docs/CAMPOS.md): especificación detallada de campos, avisos y ajustes.
+- 🛠️ [Desarrollo](docs/DESARROLLO.md): compilar, probar, línea de comandos y publicar.
+
+## Cómo está hecho
+
+| Parte | Contenido |
+|---|---|
+| [`karoo`](karoo) | Extensión [karoo-ext](https://github.com/hammerheadnav/karoo-ext) en Kotlin: motor de segmentos, campos, avisos, mapa y sincronización WiFi |
+| [`tools`](tools) | Programa del PC en Python: web local, segmentos, actividades, cálculo de PR y medias, sincronización |
+| [`shared/format`](shared/format) | Contrato de datos PC ↔ Karoo (esquemas, ejemplos, escenarios de paridad y protocolo WiFi) |
+
+- **Batería**: el Karoo solo vigila los segmentos de su zona (celdas de ~5 km) y espacia las
+  comprobaciones según la distancia al inicio más cercano; la WiFi de Sk-kST se apaga durante la ruta.
+- **Antitrampas**: líneas de salida y meta perpendiculares al trazado, checkpoints en orden y sentido
+  de la marcha.
+- **El PC manda**: calcula los tiempos a partir de tus salidas y deja el Karoo igual; las salidas
+  simuladas se detectan y no cuentan.
+
+## Licencia
+
+[MIT](LICENSE).

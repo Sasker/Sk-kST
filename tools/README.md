@@ -92,7 +92,7 @@ sk-kst fit ruta.gpx --speed 25 -o prueba.fit
 
 > `karoo sync` descarta las salidas simuladas (modo pruebas y reproducciones de karoo-ride-replay).
 > Con `karoo pull` no hay ese filtro: tras una prueba a 2× sin modo pruebas, los tiempos salen a la
-> mitad. Más detalles en el [manual](../MANUAL.md).
+> mitad. Más detalles en [desarrollo](../docs/DESARROLLO.md).
 
 La biblioteca se guarda en `~/.sk-kst/library`. Se puede cambiar con `--library` o con la
 variable de entorno `SK_KST_LIBRARY`.

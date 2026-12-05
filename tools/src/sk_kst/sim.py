@@ -38,7 +38,7 @@ def java_exe() -> str:
             return str(exe)
     found = shutil.which("java")
     if not found:
-        raise SimError("No se encuentra Java: define JAVA_HOME (ver MANUAL.md, sección 8)")
+        raise SimError("No se encuentra Java: define JAVA_HOME (docs/DESARROLLO.md, sección 10)")
     return found
 
 

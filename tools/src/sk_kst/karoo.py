@@ -58,7 +58,7 @@ def adb_exe() -> str:
         exe = Path(home) / "platform-tools" / ("adb.exe" if os.name == "nt" else "adb")
         if exe.exists():
             return str(exe)
-    raise KarooError("No se encuentra adb: revisa ANDROID_HOME y el PATH (MANUAL.md, sección 8)")
+    raise KarooError("No se encuentra adb (solo hace falta para el cable; por WiFi no): instala las «platform-tools» de Android y añádelas al PATH, o define ANDROID_HOME (docs/DESARROLLO.md)")
 
 
 def _adb(*args: str, check: bool = True) -> str:
@@ -483,7 +483,7 @@ class WifiTransport(Transport):
         code, data = self._req("GET", "/fits")
         if code == 403:
             raise KarooError("El Karoo no deja leer sus actividades: en la app Sk-kST del Karoo pulsa «Permitir acceso "
-                             "a los archivos» (o ver MANUAL para concederlo por cable)")
+                             "a los archivos» (o concédelo por cable: docs/DESARROLLO.md, sección 5)")
         if code >= 400:
             raise KarooError(f"El Karoo respondió {code} al pedir la lista de actividades")
         rows = [(f["name"], int(f["size"]), int(f["mtime"])) for f in json.loads(data.decode("utf-8"))]
