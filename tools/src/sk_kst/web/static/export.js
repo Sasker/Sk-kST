@@ -4,8 +4,8 @@
 function renderPkgSummary() {
   const segs = App.segments, withPr = segs.filter((s) => s.record).length;
   $("pkgSummary").innerHTML = [
-    [String(segs.length), "segmentos"], [String(withPr), "con PR"],
-    [String(segs.filter((s) => s.average).length), "con Media 6"],
+    [String(segs.length), t("segmentos", "segments")], [String(withPr), t("con PR", "with PR")],
+    [String(segs.filter((s) => s.average).length), t("con Media 6", "with AVG 6")],
   ].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
 }
 App.onSegments(renderPkgSummary);
@@ -13,23 +13,25 @@ App.onSegments(renderPkgSummary);
 $("pkgBtn").addEventListener("click", async () => {
   try {
     const r = await api("POST", "/api/package");
-    $("pkgResult").innerHTML = `<p>Paquete generado: ${r.segment_count} segmentos en ${r.cells} celdas.<br>
+    $("pkgResult").innerHTML = `<p>${t(`Paquete generado: ${r.segment_count} segmentos en ${r.cells} celdas.`,
+      `Package built: ${r.segment_count} segments in ${r.cells} cells.`)}<br>
       <code>${esc(r.path)}</code></p>`;
-    toast("Paquete generado");
+    toast(t("Paquete generado", "Package built"));
   } catch (e) { toast(e.message, true); }
 });
 
 $("pushBtn").addEventListener("click", async () => {
   const b = $("pushBtn");
-  b.disabled = true; b.textContent = "Enviando…";
+  b.disabled = true; b.textContent = t("Enviando…", "Sending…");
   try {
     const r = await api("POST", "/api/karoo/push");
-    $("pkgResult").innerHTML = `<p class="ok">Enviado al Karoo ${esc(r.serial)}: ${r.segment_count} segmentos en ${r.cells} celdas.</p>`;
-    toast("Paquete enviado al Karoo");
+    $("pkgResult").innerHTML = `<p class="ok">${t(`Enviado al Karoo ${esc(r.serial)}: ${r.segment_count} segmentos en ${r.cells} celdas.`,
+      `Sent to Karoo ${esc(r.serial)}: ${r.segment_count} segments in ${r.cells} cells.`)}</p>`;
+    toast(t("Paquete enviado al Karoo", "Package sent to the Karoo"));
   } catch (e) {
     $("pkgResult").innerHTML = `<div class="warn">${esc(e.message)}</div>`;
     toast(e.message, true);
-  } finally { b.disabled = false; b.textContent = "Enviar al Karoo sin bajar actividades"; }
+  } finally { b.disabled = false; b.textContent = t("Enviar al Karoo sin bajar actividades", "Send to the Karoo without downloading activities"); }
 });
 
 // ---------- sincronizar ----------------------------------------------------------------------------
@@ -38,32 +40,35 @@ $("syncBtn").addEventListener("click", async () => {
   b.disabled = true;
   $("syncBox").hidden = false;
   $("syncBar").classList.add("indeterminate"); $("syncBar").style.width = "";
-  $("syncText").textContent = "Conectando con el Karoo…";
+  $("syncText").textContent = t("Conectando con el Karoo…", "Connecting to the Karoo…");
   try {
     const { job } = await api("POST", "/api/karoo/sync");
     await pollJob(job, (st) => {
       const importing = st.files && st.done;
       $("syncBar").classList.toggle("indeterminate", !importing);
       if (importing) $("syncBar").style.width = `${Math.round((st.done / st.files) * 100)}%`;
-      $("syncText").innerHTML = esc(st.current || (importing ? `Analizando ${st.done} de ${st.files}` : "Trabajando…"));
+      $("syncText").innerHTML = esc(st.current || (importing ? t(`Analizando ${st.done} de ${st.files}`, `Analysing ${st.done} of ${st.files}`) : t("Trabajando…", "Working…")));
     });
     const r = await api("GET", `/api/karoo/sync/${job}`);
     $("syncBar").classList.remove("indeterminate"); $("syncBar").style.width = "100%";
     const sims = r.simulated.map((s) => `<li>${esc(s.file)}: ${esc(s.why)}</li>`).join("");
     const diffs = r.differ.map((c) => `<li class="ab">${esc(c.segment)} ${fmtDateTime(c.started_at)}: Karoo ${fmtTime(c.karoo_s)} · PC ${fmtTime(c.pc_s)}</li>`).join("");
-    const only = r.only_karoo.map((c) => `<li>${esc(c.segment)} ${fmtDateTime(c.started_at)}: ${fmtTime(c.karoo_s)} (solo en el Karoo, añadida)</li>`).join("");
+    const only = r.only_karoo.map((c) => `<li>${esc(c.segment)} ${fmtDateTime(c.started_at)}: ${fmtTime(c.karoo_s)} (${t("solo en el Karoo, añadida", "only on the Karoo, added")})</li>`).join("");
     const ok = r.checked - r.differ.length - r.only_karoo.length;
-    $("syncText").innerHTML = `<b>✔ Sincronizado</b><br>
-      ${r.fits_on_device} actividades en el Karoo · ${r.downloaded} nuevas bajadas · ${r.added} guardadas ·
-      ${r.passes_added} ${r.passes_added === 1 ? "pasada nueva" : "pasadas nuevas"}<br>
-      ${r.checked ? `Pasadas medidas por el Karoo: ${r.checked} · <b>${ok}</b> cuadran con el PC<br>` : ""}
-      ${r.pushed ? `Paquete forzado enviado (${r.segment_count} segmentos): el Karoo lo cargará al empezar la próxima actividad.` : ""}
-      ${sims ? `<details open><summary>Salidas simuladas descartadas</summary><ul>${sims}</ul></details>` : ""}
-      ${diffs ? `<details open><summary>No cuadran</summary><ul>${diffs}</ul></details>` : ""}
-      ${only ? `<details open><summary>Solo las tenía el Karoo</summary><ul>${only}</ul></details>` : ""}`;
+    $("syncText").innerHTML = `<b>${t("✔ Sincronizado", "✔ Synced")}</b><br>
+      ${t(`${r.fits_on_device} actividades en el Karoo · ${r.downloaded} nuevas bajadas · ${r.added} guardadas · `,
+        `${r.fits_on_device} activities on the Karoo · ${r.downloaded} new downloaded · ${r.added} saved · `)}
+      ${plural(r.passes_added, "pasada nueva", "pasadas nuevas", "new effort", "new efforts")}<br>
+      ${r.checked ? t(`Pasadas medidas por el Karoo: ${r.checked} · <b>${ok}</b> cuadran con el PC<br>`,
+        `Efforts measured by the Karoo: ${r.checked} · <b>${ok}</b> match the PC<br>`) : ""}
+      ${r.pushed ? t(`Paquete forzado enviado (${r.segment_count} segmentos): el Karoo lo cargará al empezar la próxima actividad.`,
+        `Forced package sent (${r.segment_count} segments): the Karoo will load it when the next ride starts.`) : ""}
+      ${sims ? `<details open><summary>${t("Salidas simuladas descartadas", "Simulated rides discarded")}</summary><ul>${sims}</ul></details>` : ""}
+      ${diffs ? `<details open><summary>${t("No cuadran", "Do not match")}</summary><ul>${diffs}</ul></details>` : ""}
+      ${only ? `<details open><summary>${t("Solo las tenía el Karoo", "Only the Karoo had them")}</summary><ul>${only}</ul></details>` : ""}`;
     await App.loadSegments();
     refreshKarooLink();
-    toast("Sincronizado con el Karoo");
+    toast(t("Sincronizado con el Karoo", "Synced with the Karoo"));
   } catch (e) {
     $("syncBar").classList.remove("indeterminate"); $("syncBar").style.width = "0%";
     $("syncText").innerHTML = `<span class="ab">${esc(e.message)}</span>`;
@@ -74,33 +79,36 @@ $("syncBtn").addEventListener("click", async () => {
 // ---------- cómo se llega al Karoo (cable / WiFi) y emparejar ----------------------------------------
 async function refreshKarooLink() {
   const el = $("karooLink");
-  el.textContent = "Buscando el Karoo…";
+  el.textContent = t("Buscando el Karoo…", "Looking for the Karoo…");
   try {
     const s = await api("GET", "/api/karoo/status");
     const parts = [];
-    if (s.cable) parts.push(`🔌 por cable (${esc(s.cable)})`);
-    if (s.wifi && s.wifi.ok) parts.push(`📶 por WiFi (${esc(s.wifi.name || "Karoo")}, ${esc(s.wifi.host)})`);
-    else if (s.wifi && !s.wifi.ok) parts.push(`<span class="ab">el Karoo de ${esc(s.wifi.host)} no reconoce este PC: vuelve a emparejar</span>`);
-    else if (s.paired) parts.push(`WiFi: emparejado con ${esc(s.paired.name || "Karoo")}, pero ahora no responde (¿apagado, otra red o actividad en curso?)`);
-    else parts.push("WiFi: sin emparejar");
-    el.innerHTML = `Karoo: ${parts.join(" · ")}` + (s.cable || (s.wifi && s.wifi.ok) ? "" : ' · <span class="ab">no disponible</span>');
-  } catch (e) { el.textContent = "No se pudo comprobar el Karoo: " + e.message; }
+    if (s.cable) parts.push(t(`🔌 por cable (${esc(s.cable)})`, `🔌 over USB (${esc(s.cable)})`));
+    if (s.wifi && s.wifi.ok) parts.push(t(`📶 por WiFi (${esc(s.wifi.name || "Karoo")}, ${esc(s.wifi.host)})`, `📶 over WiFi (${esc(s.wifi.name || "Karoo")}, ${esc(s.wifi.host)})`));
+    else if (s.wifi && !s.wifi.ok) parts.push(`<span class="ab">${t(`el Karoo de ${esc(s.wifi.host)} no reconoce este PC: vuelve a emparejar`,
+      `the Karoo at ${esc(s.wifi.host)} does not recognise this PC: pair again`)}</span>`);
+    else if (s.paired) parts.push(t(`WiFi: emparejado con ${esc(s.paired.name || "Karoo")}, pero ahora no responde (¿apagado, otra red o actividad en curso?)`,
+      `WiFi: paired with ${esc(s.paired.name || "Karoo")}, but not answering now (off, another network or a ride in progress?)`));
+    else parts.push(t("WiFi: sin emparejar", "WiFi: not paired"));
+    el.innerHTML = `Karoo: ${parts.join(" · ")}` + (s.cable || (s.wifi && s.wifi.ok) ? "" : ` · <span class="ab">${t("no disponible", "not available")}</span>`);
+  } catch (e) { el.textContent = t("No se pudo comprobar el Karoo: ", "Could not check the Karoo: ") + e.message; }
 }
 
 $("pairBtn").addEventListener("click", async () => {
   const code = $("pairCode").value.replace(/\s/g, "");
-  if (!/^\d{6}$/.test(code)) return toast("El código tiene 6 dígitos", true);
+  if (!/^\d{6}$/.test(code)) return toast(t("El código tiene 6 dígitos", "The code has 6 digits"), true);
   const b = $("pairBtn");
-  b.disabled = true; b.textContent = "Emparejando…";
+  b.disabled = true; b.textContent = t("Emparejando…", "Pairing…");
   try {
     const r = await api("POST", "/api/karoo/pair", { code, host: $("pairHost").value.trim() });
-    $("pairResult").innerHTML = `<span class="ok">✔ Emparejado con ${esc(r.name)} (${esc(r.host)}:${r.port}).</span> Ya puedes sincronizar por WiFi.`;
+    $("pairResult").innerHTML = t(`<span class="ok">✔ Emparejado con ${esc(r.name)} (${esc(r.host)}:${r.port}).</span> Ya puedes sincronizar por WiFi.`,
+      `<span class="ok">✔ Paired with ${esc(r.name)} (${esc(r.host)}:${r.port}).</span> You can now sync over WiFi.`);
     $("pairCode").value = "";
-    toast("Karoo emparejado");
+    toast(t("Karoo emparejado", "Karoo paired"));
     refreshKarooLink();
   } catch (e) {
     $("pairResult").innerHTML = `<span class="ab">${esc(e.message)}</span>`;
-  } finally { b.disabled = false; b.textContent = "Emparejar"; }
+  } finally { b.disabled = false; b.textContent = t("Emparejar", "Pair"); }
 });
 
 App.tabs.exportar = { show() { renderPkgSummary(); refreshKarooLink(); } };

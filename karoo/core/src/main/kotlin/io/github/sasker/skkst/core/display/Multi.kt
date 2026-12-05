@@ -17,7 +17,6 @@ import kotlin.math.roundToInt
  */
 enum class MultiId(
     val typeId: String,
-    val title: String,
     val defaults: List<FieldId>,
     val configurable: Boolean,
     /** Columnas en un hueco ancho (p. ej. fila completa) y en uno estrecho o casi cuadrado (media fila). */
@@ -26,15 +25,15 @@ enum class MultiId(
     /** Lleva encima la franja "Segmento + progreso" (nombre, %, lo que queda y barra). */
     val withProgress: Boolean = false,
 ) {
-    PR_AVERAGE("pr-average", "PR | AVG", listOf(PR, AVERAGE), false, wideCols = 2, narrowCols = 1),
-    DELTAS("deltas", "Δ PR | Δ AVG", listOf(DELTA_PR, DELTA_AVERAGE), false, wideCols = 2, narrowCols = 1),
-    TRIPLE("triple", "Triple", listOf(TIME, REMAINING, PROJECTION), true, wideCols = 3, narrowCols = 1),
-    HUD("hud", "HUD", listOf(TIME, REMAINING, DELTA_PR, DELTA_AVERAGE), true, wideCols = 4, narrowCols = 2),
-    HUD_REFS("hud-refs", "HUD referencias", listOf(PR, AVERAGE, DELTA_PR, DELTA_AVERAGE), true, wideCols = 4, narrowCols = 2),
-    PANEL("panel", "Panel", listOf(TIME, REMAINING, PROJECTION, PR, DELTA_PR, DELTA_AVERAGE), true, wideCols = 3, narrowCols = 2),
+    PR_AVERAGE("pr-average", listOf(PR, AVERAGE), false, wideCols = 2, narrowCols = 1),
+    DELTAS("deltas", listOf(DELTA_PR, DELTA_AVERAGE), false, wideCols = 2, narrowCols = 1),
+    TRIPLE("triple", listOf(TIME, REMAINING, PROJECTION), true, wideCols = 3, narrowCols = 1),
+    HUD("hud", listOf(TIME, REMAINING, DELTA_PR, DELTA_AVERAGE), true, wideCols = 4, narrowCols = 2),
+    HUD_REFS("hud-refs", listOf(PR, AVERAGE, DELTA_PR, DELTA_AVERAGE), true, wideCols = 4, narrowCols = 2),
+    PANEL("panel", listOf(TIME, REMAINING, PROJECTION, PR, DELTA_PR, DELTA_AVERAGE), true, wideCols = 3, narrowCols = 2),
 
     /** Para páginas de 2 filas: Segmento + progreso arriba y el panel debajo, en un solo campo. */
-    SEGMENT_PANEL("segment-panel", "Segmento + panel", listOf(TIME, REMAINING, PROJECTION, PR, DELTA_PR, DELTA_AVERAGE),
+    SEGMENT_PANEL("segment-panel", listOf(TIME, REMAINING, PROJECTION, PR, DELTA_PR, DELTA_AVERAGE),
         true, wideCols = 3, narrowCols = 2, withProgress = true);
 
     /** Etiquetas pequeñas (9 sp) en los de 6 casillas, para que los números quepan a su lado. */
@@ -50,10 +49,7 @@ enum class MultiId(
         val SLOT_CHOICES = listOf(TIME, REMAINING, PROJECTION, PR, AVERAGE, DELTA_PR, DELTA_AVERAGE)
 
         /** Nombre corto para los selectores de la pantalla de ajustes. */
-        fun choiceName(id: FieldId) = when (id) {
-            TIME -> "Tiempo"; REMAINING -> "Restante"; PROJECTION -> "Proyección"; PR -> "PR"
-            AVERAGE -> "AVG"; DELTA_PR -> "Δ PR"; DELTA_AVERAGE -> "Δ AVG"; FieldId.SEGMENT -> "Segmento"
-        }
+        fun choiceName(id: FieldId, lang: Lang = Lang.ES) = Texts.of(lang).choiceName(id)
 
         /** Lectura tolerante de una composición guardada ("time,remaining,projection"). */
         fun parse(id: MultiId, csv: String?): List<FieldId> {
@@ -79,24 +75,26 @@ data class ProgressView(
 )
 
 object Progress {
-    fun render(d: Display, s: DisplaySettings): ProgressView = when (d) {
-        Display.NotRiding -> ProgressView("SEGMENTO", "Sk-kST", "sin actividad", null, null)
+    fun render(d: Display, s: DisplaySettings): ProgressView = with(Texts.of(s.lang)) { renderIn(d, s) }
+
+    private fun UiText.renderIn(d: Display, s: DisplaySettings): ProgressView = when (d) {
+        Display.NotRiding -> ProgressView(headerSegment, "Sk-kST", noActivity, null, null)
         is Display.Far -> if (d.next != null && d.distanceM != null) {
-            ProgressView("PRÓXIMO", d.next.name, Fields.distance(d.distanceM, s.metric), null, null)
-        } else ProgressView("SEGMENTO", "Sin segmentos cerca", null, null, null)
+            ProgressView(headerNext, d.next.name, Fields.distance(d.distanceM, s), null, null)
+        } else ProgressView(headerSegment, noSegmentsNear, null, null, null)
         is Display.Approach -> ProgressView(
-            "EN ${Fields.distance(d.distanceM, s.metric).uppercase()}", d.segment.name,
-            "${Fields.distance(d.segment.lengthM, s.metric)} · +${d.segment.elevGainM.roundToInt()} m", 0.0, null,
+            headerAt(Fields.distance(d.distanceM, s).uppercase()), d.segment.name,
+            "${Fields.distance(d.segment.lengthM, s)} · +${d.segment.elevGainM.roundToInt()} m", 0.0, null,
         )
         is Display.Active -> {
             val len = d.live.segment.lengthM.coerceAtLeast(1.0)
             val frac = (d.live.progressM / len).coerceIn(0.0, 1.0)
             val left = Profiles.ascentLeft(d.live.segment, d.live.progressM).roundToInt()
             ProgressView(
-                header = "SEGMENTO · ${(frac * 100).roundToInt()} %",
+                header = headerProgress((frac * 100).roundToInt()),
                 name = d.live.segment.name,
-                right = if (d.live.offCourse) "⚠ Vuelve al trazado"
-                else "quedan ${Fields.distance(d.live.remainingM, s.metric)} · +$left m",
+                right = if (d.live.offCourse) backOnCourse
+                else leftWithGain(Fields.distance(d.live.remainingM, s), left),
                 fraction = frac,
                 ghost = d.live.ghostProgressM?.let { (it / len).coerceIn(0.0, 1.0) },
                 tone = if (d.live.offCourse) Tone.WORSE else Tone.NONE,
@@ -104,7 +102,7 @@ object Progress {
         }
         is Display.Result -> {
             val seg = Fields.render(FieldId.SEGMENT, d, s) // mismo texto de resultado que el campo Segmento
-            ProgressView("RESULTADO", seg.value, d.segment.name, if (d.completed) 1.0 else null, null, seg.tone)
+            ProgressView(headerResult, seg.value, d.segment.name, if (d.completed) 1.0 else null, null, seg.tone)
         }
     }
 

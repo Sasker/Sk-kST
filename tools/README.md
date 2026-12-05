@@ -13,7 +13,7 @@ funciona como la orden `sk-kst` (p. ej. `Sk-kST.exe karoo sync`).
 **Con Python** (3.11 o posterior), con [pipx](https://pipx.pypa.io):
 
 ```powershell
-pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.6.0#subdirectory=tools"
+pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.5.1#subdirectory=tools"
 ```
 
 Después, `sk-kst` (sin nada) abre la web. Para actualizar, el mismo comando con la versión nueva.

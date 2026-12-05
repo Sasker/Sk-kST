@@ -1,5 +1,7 @@
 # Sk-kST · Karoo Segment Tracker
 
+<sub>🇬🇧 [English](README.en.md)</sub>
+
 <img src="karoo/release/skkst.png" alt="Sk-kST" width="96" align="right">
 
 **Tus propios segmentos en el Hammerhead Karoo**, en tiempo real y sin suscripciones. Los creas en el
@@ -44,7 +46,7 @@ En la **[última versión](https://github.com/Sasker/Sk-kST/releases/latest)**:
 
 ## Documentación
 
-- 📘 **[Manual de usuario](docs/es/MANUAL.md)**: instalar, primeros pasos, sincronizar, los campos y
+- 📘 **[Manual de usuario](docs/es/MANUAL.md)** (🇬🇧 [en inglés](docs/en/MANUAL.md)): instalar, primeros pasos, sincronizar, los campos y
   preguntas frecuentes.
 - 📐 [Campos de datos](docs/CAMPOS.md): especificación detallada de campos, avisos y ajustes.
 - 🛠️ [Desarrollo](docs/DESARROLLO.md): compilar, probar, línea de comandos y publicar.
@@ -61,6 +63,7 @@ En la **[última versión](https://github.com/Sasker/Sk-kST/releases/latest)**:
   comprobaciones según la distancia al inicio más cercano; la WiFi de Sk-kST se apaga durante la ruta.
 - **Antitrampas**: líneas de salida y meta perpendiculares al trazado, checkpoints en orden y sentido
   de la marcha.
+- **Bilingüe**: español e inglés en el Karoo, la web y la línea de comandos.
 - **El PC manda**: calcula los tiempos a partir de tus salidas y deja el Karoo igual; las salidas
   simuladas se detectan y no cuentan.
 

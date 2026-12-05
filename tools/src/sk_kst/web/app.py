@@ -23,6 +23,7 @@ from .. import __version__
 from .. import geo
 from ..activities import ActivityStore, ImportResult, near_start, ride_stats
 from ..history import seed_reference
+from ..i18n import set_lang, tr
 from ..io import SUPPORTED, is_supported, iter_activity_files, read_track
 from ..library import Library, media6, now_iso
 from ..matcher import find_efforts, iso
@@ -51,6 +52,13 @@ class ScanPathRequest(BaseModel):
 
 def create_app(library: Library) -> FastAPI:
     app = FastAPI(title="Sk-kST", version=__version__)
+
+    @app.middleware("http")
+    async def page_language(request, call_next):
+        # La página manda su idioma en cada petición; los mensajes (y el progreso de los trabajos) lo siguen.
+        if "x-lang" in request.headers:
+            set_lang(request.headers["x-lang"])
+        return await call_next(request)
     sources_dir = library.root / "sources"
     store = ActivityStore(library)
     import_lock = threading.Lock()  # una sola importación de actividades a la vez
@@ -70,7 +78,7 @@ def create_app(library: Library) -> FastAPI:
             t = read_track(p)
             remember(track_id, t)
             return t
-        raise HTTPException(404, "Ruta no cargada; vuelve a abrir el fichero")
+        raise HTTPException(404, tr("Ruta no cargada; vuelve a abrir el fichero", "Route not loaded; open the file again"))
 
     def track_payload(track_id: str, t: Track, filename: str) -> dict:
         cum = t.distances()
@@ -120,7 +128,8 @@ def create_app(library: Library) -> FastAPI:
     async def upload_track(file: UploadFile = File(...)):
         name = Path(file.filename or "ruta").name
         if not is_supported(name):
-            raise HTTPException(400, f"Formato no soportado: {name} (se admite {', '.join(SUPPORTED)})")
+            raise HTTPException(400, tr(f"Formato no soportado: {name} (se admite {', '.join(SUPPORTED)})",
+                                        f"Unsupported format: {name} (supported: {', '.join(SUPPORTED)})"))
         data = await file.read()
         track_id = hashlib.sha1(data).hexdigest()[:12]
         sources_dir.mkdir(parents=True, exist_ok=True)
@@ -131,10 +140,10 @@ def create_app(library: Library) -> FastAPI:
             t = read_track(path)
         except Exception as exc:
             path.unlink(missing_ok=True)
-            raise HTTPException(400, f"No se pudo leer {name}: {exc}") from exc
+            raise HTTPException(400, tr(f"No se pudo leer {name}: {exc}", f"Could not read {name}: {exc}")) from exc
         if len(t.points) < 2:
             path.unlink(missing_ok=True)
-            raise HTTPException(400, f"{name} no contiene puntos con posición")
+            raise HTTPException(400, tr(f"{name} no contiene puntos con posición", f"{name} has no points with a position"))
         remember(track_id, t)
         return track_payload(track_id, t, name)
 
@@ -146,7 +155,7 @@ def create_app(library: Library) -> FastAPI:
 
         def build(every: float | None) -> dict:
             try:
-                return build_segment(t, req.start_m, req.end_m, req.name or "Nuevo segmento",
+                return build_segment(t, req.start_m, req.end_m, req.name or tr("Nuevo segmento", "New segment"),
                                      SegmentOptions(checkpoint_every_m=every),
                                      segment_id=req.segment_id, allow_short=True)
             except SegmentError as exc:
@@ -156,15 +165,18 @@ def create_app(library: Library) -> FastAPI:
         policy = checkpoint_policy(seg["length_m"])
         manual = req.checkpoint_every_m
         if manual is not None and manual < policy.min_m:
-            warnings.append(f"Con esta longitud el mínimo es un checkpoint cada {policy.min_m:.0f} m: "
-                            f"se usa el automático ({policy.default_m:.0f} m)")
+            warnings.append(tr(f"Con esta longitud el mínimo es un checkpoint cada {policy.min_m:.0f} m: "
+                               f"se usa el automático ({policy.default_m:.0f} m)",
+                               f"With this length the minimum is a checkpoint every {policy.min_m:.0f} m: "
+                               f"the automatic one is used ({policy.default_m:.0f} m)"))
             manual = None
         if manual is not None and manual != policy.default_m:
             seg = build(manual)
         if seg["length_m"] < SegmentOptions().min_length_m:
-            warnings.append(f"Segmento corto ({seg['length_m']:.0f} m): el error del GPS pesa mucho en el tiempo")
+            warnings.append(tr(f"Segmento corto ({seg['length_m']:.0f} m): el error del GPS pesa mucho en el tiempo",
+                               f"Short segment ({seg['length_m']:.0f} m): GPS error weighs heavily on the time"))
         if not t.has_ele:
-            warnings.append("La ruta no tiene elevación: el perfil será plano")
+            warnings.append(tr("La ruta no tiene elevación: el perfil será plano", "The route has no elevation: the profile will be flat"))
         cp = {"mode": "manual" if manual is not None else "auto",
               "used_m": manual if manual is not None else policy.default_m,
               "min_m": policy.min_m, "default_m": policy.default_m, "allowed_m": policy.allowed()}
@@ -178,16 +190,16 @@ def create_app(library: Library) -> FastAPI:
     @app.post("/api/segments")
     def save_segment(req: SegmentRequest):
         if not req.name.strip():
-            raise HTTPException(400, "Ponle un nombre al segmento")
+            raise HTTPException(400, tr("Ponle un nombre al segmento", "Give the segment a name"))
         old = None
         if req.segment_id:
             try:
                 old = library.load_segment(req.segment_id)
             except KeyError as exc:
-                raise HTTPException(404, "Segmento no encontrado") from exc
+                raise HTTPException(404, tr("Segmento no encontrado", "Segment not found")) from exc
         seg, warnings, t, cp = _build(req)
         if seg["length_m"] < SegmentOptions().min_length_m and not req.force:
-            raise HTTPException(400, "Segmento de menos de 300 m: marca «forzar» si lo quieres igualmente")
+            raise HTTPException(400, tr("Segmento de menos de 300 m: marca «forzar» si lo quieres igualmente", "Segment shorter than 300 m: tick “force” if you want it anyway"))
 
         meta = {
             "source": str(next(sources_dir.glob(f"{req.track_id}_*"), "")),
@@ -216,8 +228,11 @@ def create_app(library: Library) -> FastAPI:
         # Pasada de referencia (si la ruta es una actividad grabada): PR inicial y primera de Media 6.
         # En un segmento ya existente con la misma versión no añade nada (se ignoran duplicados).
         seeded = seed_reference(library, seg, t, act_id)
+        no_pass = busy = None
         if t.has_time and not seeded.added and old is None:
-            warnings.append("No se detectó una pasada completa en esta actividad (¿empieza justo en el inicio?)")
+            no_pass = tr("No se detectó una pasada completa en esta actividad (¿empieza justo en el inicio?)",
+                         "No complete effort detected in this activity (does it start right at the start?)")
+            warnings.append(no_pass)
         # El resto de pasadas, en las actividades ya guardadas: en segundo plano y con progreso,
         # porque con cientos de actividades tarda (la página lo sigue con /api/jobs/<id>).
         job = None
@@ -225,9 +240,11 @@ def create_app(library: Library) -> FastAPI:
             job = start_job([], label=seg["name"], kind="segment",
                             run=lambda r: store.scan_segment(seg, r))["job"]
         except HTTPException:
-            warnings.append("Hay otra búsqueda en marcha: busca sus pasadas luego con «Buscar pasadas»")
+            busy = tr("Hay otra búsqueda en marcha: busca sus pasadas luego con «Buscar pasadas»",
+                      "Another search is running: find its efforts later with “Find efforts”")
+            warnings.append(busy)
         return {"segment": segment_view(seg, library.records()), "warnings": warnings, "checkpoints": cp,
-                "seeded": seeded.added, "job": job}
+                "seeded": seeded.added, "job": job, "no_pass": no_pass, "busy": busy}
 
     @app.get("/api/segments")
     def list_segments():
@@ -239,12 +256,12 @@ def create_app(library: Library) -> FastAPI:
         try:
             doc = library.load_segment(seg_id)
         except KeyError as exc:
-            raise HTTPException(404, "Segmento no encontrado") from exc
+            raise HTTPException(404, tr("Segmento no encontrado", "Segment not found")) from exc
         meta = doc["meta"]
         track_id = meta.get("track_id")
         src = Path(meta.get("source", ""))
         if not track_id or not src.is_file():
-            raise HTTPException(404, "No se conserva la ruta original de este segmento")
+            raise HTTPException(404, tr("No se conserva la ruta original de este segmento", "The original route of this segment is not kept"))
         t = get_track(track_id)
         return {
             "track": track_payload(track_id, t, src.name.split("_", 1)[-1]),
@@ -258,7 +275,7 @@ def create_app(library: Library) -> FastAPI:
         try:
             library.remove_segment(seg_id)
         except FileNotFoundError as exc:
-            raise HTTPException(404, "Segmento no encontrado") from exc
+            raise HTTPException(404, tr("Segmento no encontrado", "Segment not found")) from exc
         return {"ok": True}
 
     # --- detalle de un segmento ----------------------------------------------------------------
@@ -266,7 +283,7 @@ def create_app(library: Library) -> FastAPI:
         try:
             return library.load_segment(seg_id)
         except KeyError as exc:
-            raise HTTPException(404, "Segmento no encontrado") from exc
+            raise HTTPException(404, tr("Segmento no encontrado", "Segment not found")) from exc
 
     def context(meta: dict) -> dict:
         """Hasta 250 m de la ruta original antes y después del segmento, para ver el sentido."""
@@ -372,7 +389,7 @@ def create_app(library: Library) -> FastAPI:
         if not import_lock.acquire(blocking=False):
             if cleanup:
                 shutil.rmtree(cleanup, ignore_errors=True)
-            raise HTTPException(409, "Ya hay una importación o búsqueda en marcha: espera a que termine")
+            raise HTTPException(409, tr("Ya hay una importación o búsqueda en marcha: espera a que termine", "An import or search is already running: wait for it to finish"))
         job_id = uuid.uuid4().hex[:12]
         res = ImportResult(files=len(files))
         job = {"id": job_id, "state": "running", "label": label, "kind": kind, "res": res, "result": None, "error": None,
@@ -407,7 +424,7 @@ def create_app(library: Library) -> FastAPI:
     def job_status(job_id: str):
         job = jobs.get(job_id)
         if job is None:
-            raise HTTPException(404, "Importación no encontrada (¿se reinició el servidor?)")
+            raise HTTPException(404, tr("Importación no encontrada (¿se reinició el servidor?)", "Import not found (was the server restarted?)"))
         res: ImportResult = job["res"]
         return {
             "state": job["state"], "label": job["label"], "kind": job["kind"], "error": job["error"], "result": job["result"],
@@ -428,7 +445,7 @@ def create_app(library: Library) -> FastAPI:
         try:
             act = store.get(act_id)
         except KeyError as exc:
-            raise HTTPException(404, "Actividad no encontrada") from exc
+            raise HTTPException(404, tr("Actividad no encontrada", "Activity not found")) from exc
         src = store.path(act)
         data = src.read_bytes()
         track_id = hashlib.sha1(data).hexdigest()[:12]
@@ -446,7 +463,7 @@ def create_app(library: Library) -> FastAPI:
     def import_path(req: ScanPathRequest):
         p = Path(req.path.strip().strip('"'))
         if not p.exists():
-            raise HTTPException(400, f"No existe: {p}")
+            raise HTTPException(400, tr(f"No existe: {p}", f"Does not exist: {p}"))
         files = iter_activity_files([p])
         if p.is_dir():
             store.remember_folder(p)  # para poder pulsar «Actualizar» más adelante
@@ -458,7 +475,7 @@ def create_app(library: Library) -> FastAPI:
         missing = [str(f) for f in folders if not f.is_dir()]
         files = iter_activity_files([f for f in folders if f.is_dir()])
         if not folders:
-            raise HTTPException(400, "No hay carpetas recordadas: añade una escribiendo su ruta")
+            raise HTTPException(400, tr("No hay carpetas recordadas: añade una escribiendo su ruta", "No remembered folders: add one by typing its path"))
         out = start_job(files, label=" · ".join(str(f) for f in folders))
         return out | {"missing": missing}
 
@@ -486,11 +503,11 @@ def create_app(library: Library) -> FastAPI:
         try:
             act = store.get(act_id)
         except KeyError as exc:
-            raise HTTPException(404, "Actividad no encontrada") from exc
+            raise HTTPException(404, tr("Actividad no encontrada", "Activity not found")) from exc
         try:
             t = store.track(act_id)
         except Exception as exc:
-            raise HTTPException(400, f"No se pudo leer la actividad: {exc}") from exc
+            raise HTTPException(400, tr(f"No se pudo leer la actividad: {exc}", f"Could not read the activity: {exc}")) from exc
         cum = t.distances()
         t0 = t.points[0].time
         secs = [(p.time - t0).total_seconds() for p in t.points]
@@ -602,7 +619,7 @@ def create_app(library: Library) -> FastAPI:
 
         r = sync_holders.get(job_id, {}).get("r")
         if r is None:
-            raise HTTPException(404, "Sin resultado todavía")
+            raise HTTPException(404, tr("Sin resultado todavía", "No result yet"))
         imp = r.imported
         return {
             "text": sync_summary(r), "fits_on_device": r.fits_on_device, "downloaded": r.downloaded,
@@ -633,7 +650,7 @@ def create_app(library: Library) -> FastAPI:
         """Botón «Salir»: termina el programa (cuando se arranca con run())."""
         server = getattr(app.state, "server", None)
         if server is None:
-            raise HTTPException(409, "Este servidor no se puede cerrar desde la web")
+            raise HTTPException(409, tr("Este servidor no se puede cerrar desde la web", "This server cannot be closed from the web"))
         server.should_exit = True
         return {"ok": True}
 
@@ -689,15 +706,15 @@ def run(library: Library, host: str = "127.0.0.1", port: int = 8765, open_browse
 
     url = f"http://{host}:{port}/"
     if _already_running(url):
-        print(f"Sk-kST ya está abierto en {url}: abro el navegador.")
+        print(tr(f"Sk-kST ya está abierto en {url}: abro el navegador.", f"Sk-kST is already open at {url}: opening the browser."))
         if open_browser:
             webbrowser.open(url)
         return
     app = create_app(library)
     server = uvicorn.Server(uvicorn.Config(app, host=host, port=port, log_level="warning"))
     app.state.server = server  # para el botón «Salir»
-    print(f"Sk-kST {__version__} abierto en {url}  (biblioteca: {library.root})")
-    print("Para cerrarlo: botón «Salir» de la web, o Ctrl+C aquí.")
+    print(tr(f"Sk-kST {__version__} abierto en {url}  (biblioteca: {library.root})", f"Sk-kST {__version__} open at {url}  (library: {library.root})"))
+    print(tr("Para cerrarlo: botón «Salir» de la web, o Ctrl+C aquí.", "To close it: the “Quit” button on the web page, or Ctrl+C here."))
     if open_browser:
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
     server.run()

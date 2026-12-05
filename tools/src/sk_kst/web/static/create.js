@@ -1,8 +1,6 @@
 "use strict";
 // Pestaña 1: abrir una ruta y crear o editar segmentos sobre ella.
 
-const ABORT = { off_course: "se salió del trazado", missed_checkpoint: "checkpoint saltado",
-  ride_stopped: "actividad terminada a mitad", timeout: "tiempo máximo superado" };
 
 // ---------- estado --------------------------------------------------------------------------
 const S = {
@@ -18,7 +16,7 @@ const S = {
 // ---------- mapa ----------------------------------------------------------------------------
 const map = makeMap("map");
 const savedLayers = L.layerGroup().addTo(map);
-map._layersControl.addOverlay(savedLayers, "Mis segmentos");
+map._layersControl.addOverlay(savedLayers, t("Mis segmentos", "My segments"));
 
 const trackLayer = L.layerGroup().addTo(map);
 const selLayer = L.layerGroup().addTo(map);
@@ -72,7 +70,7 @@ map.on("click", (e) => {
   if (!S.track) return;
   const near = nearestAlong(e.latlng);
   const px = map.latLngToContainerPoint(e.latlng).distanceTo(map.latLngToContainerPoint(L.latLng(pointAt(near.m))));
-  if (px > 25) { toast("Haz clic sobre la ruta"); return; }
+  if (px > 25) { toast(t("Haz clic sobre la ruta", "Click on the route")); return; }
   onPickPoint(e.latlng);
 });
 
@@ -169,12 +167,13 @@ async function runPreview() {
 function applyCheckpointPolicy(cp) {
   const sel = $("cpEvery");
   for (const opt of sel.options) {
-    if (opt.value === "auto") opt.textContent = `Automático (${cp.default_m} m)`;
+    if (opt.value === "auto") opt.textContent = t(`Automático (${cp.default_m} m)`, `Automatic (${cp.default_m} m)`);
     else opt.disabled = Number(opt.value) < cp.min_m;
   }
   // Si el valor manual elegido ya no está permitido, el servidor ha usado el automático.
   if (cp.mode === "auto" && sel.value !== "auto") sel.value = "auto";
-  $("cpHint").textContent = `Con ${fmtKm(S.preview.length_m)}: mínimo ${cp.min_m} m, automático ${cp.default_m} m`;
+  $("cpHint").textContent = t(`Con ${fmtKm(S.preview.length_m)}: mínimo ${cp.min_m} m, automático ${cp.default_m} m`,
+    `With ${fmtKm(S.preview.length_m)}: minimum ${cp.min_m} m, automatic ${cp.default_m} m`);
 }
 
 function drawPreview(seg) {
@@ -190,16 +189,18 @@ function renderStats(seg, warnings = []) {
   const el = $("stats"), w = $("warnings");
   w.innerHTML = warnings.map((x) => `<div class="warn">${esc(x)}</div>`).join("");
   if (S.editing && seg && geometryChanged()) {
-    w.innerHTML += `<div class="warn">Has cambiado inicio, final o checkpoints: se guardará como versión ${S.editing.version + 1}` +
-      `${S.editing.record ? " y el PR actual dejará de contar" : ""}.</div>`;
+    w.innerHTML += `<div class="warn">` + t(`Has cambiado inicio, final o checkpoints: se guardará como versión ${S.editing.version + 1}` +
+      `${S.editing.record ? " y el PR actual dejará de contar" : ""}.`,
+      `You changed the start, finish or checkpoints: it will be saved as version ${S.editing.version + 1}` +
+      `${S.editing.record ? " and the current PR will no longer count" : ""}.`) + `</div>`;
   }
   $("forceRow").hidden = !(seg && seg.length_m < 300);
   if (!seg) { el.innerHTML = ""; return; }
   const st = seg.stats;
   el.innerHTML = [
-    [fmtKm(seg.length_m), "distancia"], [`+${Math.round(seg.elev_gain_m)} m`, "desnivel"],
-    [`${st.avg_grade.toFixed(1)} %`, "pendiente media"], [`${st.max_grade.toFixed(1)} %`, "máx. (100 m)"],
-    [String(seg.checkpoints.length), "checkpoints"], [seg.cell, "celda"],
+    [fmtKm(seg.length_m), t("distancia", "distance")], [`+${Math.round(seg.elev_gain_m)} m`, t("desnivel", "elevation")],
+    [`${dec(st.avg_grade, 1)} %`, t("pendiente media", "average grade")], [`${dec(st.max_grade, 1)} %`, t("máx. (100 m)", "max (100 m)")],
+    [String(seg.checkpoints.length), "checkpoints"], [seg.cell, t("celda", "cell")],
   ].map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join("");
 }
 
@@ -216,47 +217,49 @@ for (const id of ["startKm", "endKm"]) {
     const L0 = S.track.length_m;
     let a = Number($("startKm").value) * 1000, b = $("endKm").value === "" ? null : Number($("endKm").value) * 1000;
     a = Math.max(0, Math.min(a, L0)); if (b != null) b = Math.max(0, Math.min(b, L0));
-    if (b != null && b <= a) { toast("El final debe estar después del inicio", true); return setRange(S.start, S.end); }
+    if (b != null && b <= a) { toast(t("El final debe estar después del inicio", "The finish must be after the start"), true); return setRange(S.start, S.end); }
     setRange(a, b);
   });
 }
 
 $("saveBtn").addEventListener("click", async () => {
   const btn = $("saveBtn"), label = btn.textContent;
-  btn.disabled = true; btn.textContent = "Guardando…";
-  saveStep(null, "Guardando el segmento…");
+  btn.disabled = true; btn.textContent = t("Guardando…", "Saving…");
+  saveStep(null, t("Guardando el segmento…", "Saving the segment…"));
   try {
     const r = await api("POST", "/api/segments", segBody());
     const name = r.segment.name;
-    const noPass = (r.warnings || []).find((w) => w.startsWith("No se detectó"));
-    const other = (r.warnings || []).find((w) => w.startsWith("Hay otra búsqueda"));
+    const noPass = r.no_pass, other = r.busy; // avisos ya traducidos por el servidor
     await App.loadSegments();
     startEdit(S.segments.find((x) => x.id === r.segment.id) || r.segment, false);
-    btn.disabled = true; btn.textContent = "Buscando pasadas…";
+    btn.disabled = true; btn.textContent = t("Buscando pasadas…", "Finding efforts…");
     let added = 0, files = 0;
     if (r.job) {
       // 2.º paso: buscar sus pasadas en todas tus actividades guardadas (en segundo plano).
       const st = await pollJob(r.job, (st) => saveStep(st.files ? st.done / st.files : null,
-        `Guardado. Buscando pasadas en tus actividades: <b>${st.done}</b> de <b>${st.files}</b>` +
+        t(`Guardado. Buscando pasadas en tus actividades: <b>${st.done}</b> de <b>${st.files}</b>`,
+          `Saved. Finding efforts in your activities: <b>${st.done}</b> of <b>${st.files}</b>`) +
         `<br><span class="muted">${esc(st.current || "")}</span>`));
       added = st.result.passes_added; files = st.files;
       await App.loadSegments();
       startEdit(S.segments.find((x) => x.id === r.segment.id) || r.segment, false);
     }
     const seg = S.segments.find((x) => x.id === r.segment.id) || r.segment;
-    const parts = [`<b>✔ «${esc(name)}» guardado</b>`];
-    if (r.seeded) parts.push(`pasada de referencia ${fmtTime(seg.record.time_s)}`);
-    if (r.job) parts.push(added ? `${added} ${added === 1 ? "pasada nueva" : "pasadas nuevas"} en ${files} actividades cercanas`
-      : `ninguna pasada más en tus actividades (${files} pasan cerca)`);
+    const parts = [t(`<b>✔ «${esc(name)}» guardado</b>`, `<b>✔ “${esc(name)}” saved</b>`)];
+    if (r.seeded) parts.push(t(`pasada de referencia ${fmtTime(seg.record.time_s)}`, `reference effort ${fmtTime(seg.record.time_s)}`));
+    if (r.job) parts.push(added
+      ? t(`${plural(added, "pasada nueva", "pasadas nuevas")} en ${files} actividades cercanas`,
+        `${plural(added, "", "", "new effort", "new efforts")} in ${files} nearby activities`)
+      : t(`ninguna pasada más en tus actividades (${files} pasan cerca)`, `no more efforts in your activities (${files} pass nearby)`));
     if (seg.record) parts.push(`PR ${fmtTime(seg.record.time_s)}${seg.average ? ` · AVG ${fmtTime(seg.average.time_s)}` : ""}`);
     saveStep(1, parts.join(" · ") + (noPass ? `<br><span class="ab">${esc(noPass)}</span>` : "") +
       (other ? `<br><span class="ab">${esc(other)}</span>` : "") +
-      `<br><a href="#segmentos/${seg.id}">Ver sus pasadas en Mis segmentos →</a>`);
-    toast(`«${name}» guardado`, !!noPass);
+      `<br><a href="#segmentos/${seg.id}">${t("Ver sus pasadas en Mis segmentos →", "See its efforts in My segments →")}</a>`);
+    toast(t(`«${name}» guardado`, `“${name}” saved`), !!noPass);
   } catch (e) {
     saveStep(0, `<span class="ab">${esc(e.message)}</span>`);
     toast(e.message, true);
-  } finally { btn.textContent = S.editing ? "Guardar cambios" : label; updateSaveBtn(); }
+  } finally { btn.textContent = S.editing ? t("Guardar cambios", "Save changes") : label; updateSaveBtn(); }
 });
 
 // Progreso del guardado (frac null = sin porcentaje todavía).
@@ -270,7 +273,7 @@ function saveStep(frac, html) {
 $("resetBtn").addEventListener("click", () => resetSelection());
 $("newSegBtn").addEventListener("click", () => {
   resetSelection();
-  toast("Marca el inicio y el final del nuevo segmento en la ruta");
+  toast(t("Marca el inicio y el final del nuevo segmento en la ruta", "Mark the start and finish of the new segment on the route"));
 });
 
 function resetSelection() {
@@ -278,9 +281,9 @@ function resetSelection() {
   S.editing = null; S.editOrig = null; S.preview = null;
   selLayer.clearLayers(); previewLayer.clearLayers(); startMarker = endMarker = null;
   $("segName").value = ""; $("force").checked = false; $("cpEvery").value = "auto";
-  for (const opt of $("cpEvery").options) { opt.disabled = false; if (opt.value === "auto") opt.textContent = "Automático"; }
-  $("cpHint").textContent = "Automático: 100 m si < 1,4 km · 200 m hasta 3 km · 300 m si > 3 km (también mínimo)";
-  $("segTitle").textContent = "Nuevo segmento"; $("saveBtn").textContent = "Guardar segmento";
+  for (const opt of $("cpEvery").options) { opt.disabled = false; if (opt.value === "auto") opt.textContent = t("Automático", "Automatic"); }
+  $("cpHint").textContent = t("Automático: 100 m si < 1,4 km · 200 m hasta 3 km · 300 m si > 3 km (también mínimo)", "Automatic: 100 m if < 1.4 km · 200 m up to 3 km · 300 m if > 3 km (also the minimum)");
+  $("segTitle").textContent = t("Nuevo segmento", "New segment"); $("saveBtn").textContent = t("Guardar segmento", "Save segment");
   $("newSegBtn").hidden = true;
   if (S.track) setRange(null, null);
   renderSegList();
@@ -290,16 +293,16 @@ function resetSelection() {
 // ---------- carga de rutas ------------------------------------------------------------------
 async function uploadTrack(file) {
   const fd = new FormData(); fd.append("file", file);
-  $("trackInfo").textContent = `Leyendo ${file.name}…`;
+  $("trackInfo").textContent = t(`Leyendo ${file.name}…`, `Reading ${file.name}…`);
   try { showTrack(await api("POST", "/api/tracks", fd)); resetSelection(); }
   catch (e) { $("trackInfo").textContent = ""; toast(e.message, true); }
 }
-function showTrack(t) {
-  S.track = t;
+function showTrack(tr) {
+  S.track = tr;
   $("segSection").classList.remove("disabled");
-  $("trackInfo").innerHTML = `<b>${esc(t.name)}</b> · ${fmtKm(t.length_m)} · ${t.points.length} puntos` +
-    (t.has_ele ? "" : " · <span class='ab'>sin elevación</span>") +
-    (t.has_time ? " · con tiempos" : " · ruta planificada");
+  $("trackInfo").innerHTML = `<b>${esc(tr.name)}</b> · ${fmtKm(tr.length_m)} · ${tr.points.length} ${t("puntos", "points")}` +
+    (tr.has_ele ? "" : ` · <span class='ab'>${t("sin elevación", "no elevation")}</span>`) +
+    (tr.has_time ? t(" · con tiempos", " · with times") : t(" · ruta planificada", " · planned route"));
   $("profileEmpty").hidden = true;
   drawTrack(); drawProfile();
 }
@@ -415,7 +418,7 @@ function renderSaved() {
   for (const s of S.segments) {
     if (S.editing && S.editing.id === s.id) continue; // el que se edita ya se ve coloreado
     L.polyline(s.polyline, { color: "#7b3fe4", weight: 4, opacity: 0.75 })
-      .bindTooltip(`${esc(s.name)} · ${fmtKm(s.length_m)} · clic para editar`, { sticky: true })
+      .bindTooltip(`${esc(s.name)} · ${fmtKm(s.length_m)} · ${t("clic para editar", "click to edit")}`, { sticky: true })
       .on("click", (e) => { L.DomEvent.stop(e); editSegment(s.id); })
       .addTo(savedLayers);
     L.circleMarker([s.start.lat, s.start.lon], { radius: 5, color: "#fff", weight: 2, fillColor: "#7b3fe4", fillOpacity: 1 })
@@ -426,14 +429,14 @@ function renderSegList() {
   renderSaved();
   $("segCount").textContent = S.segments.length || "";
   const el = $("segList");
-  if (!S.segments.length) { el.innerHTML = `<div class="muted small">Todavía no hay segmentos.</div>`; return; }
+  if (!S.segments.length) { el.innerHTML = `<div class="muted small">${t("Todavía no hay segmentos.", "No segments yet.")}</div>`; return; }
   el.innerHTML = S.segments.map((s) => `
     <div class="item ${S.editing && S.editing.id === s.id ? "active" : ""}" data-id="${s.id}">
       <div class="top"><span class="name">${esc(s.name)}</span>
-        <span class="pr">${s.record ? "PR " + fmtTime(s.record.time_s) : '<span class="muted">sin PR</span>'}</span></div>
-      <div class="meta"><span>${fmtKm(s.length_m)} · +${Math.round(s.elev_gain_m)} m · ${s.stats.avg_grade.toFixed(1)} % · v${s.version}</span>
-        <span class="actions"><button class="icon" data-act="info" title="PR, Media 6 y todas las pasadas">Pasadas</button>
-        <button class="icon" data-act="del" title="Eliminar">Borrar</button></span></div>
+        <span class="pr">${s.record ? "PR " + fmtTime(s.record.time_s) : `<span class="muted">${t("sin PR", "no PR")}</span>`}</span></div>
+      <div class="meta"><span>${fmtKm(s.length_m)} · +${Math.round(s.elev_gain_m)} m · ${dec(s.stats.avg_grade, 1)} % · v${s.version}</span>
+        <span class="actions"><button class="icon" data-act="info" title="${t("PR, Media 6 y todas las pasadas", "PR, AVG 6 and every effort")}">${t("Pasadas", "Efforts")}</button>
+        <button class="icon" data-act="del" title="${t("Eliminar", "Delete")}">${t("Borrar", "Delete")}</button></span></div>
     </div>`).join("");
 }
 $("segList").addEventListener("click", async (e) => {
@@ -446,11 +449,12 @@ $("segList").addEventListener("click", async (e) => {
 });
 
 async function deleteSegment(s) {
-  if (!confirm(`¿Eliminar «${s.name}», su PR y todas sus pasadas? No se puede deshacer.`)) return false;
+  if (!confirm(t(`¿Eliminar «${s.name}», su PR y todas sus pasadas? No se puede deshacer.`,
+    `Delete “${s.name}”, its PR and all its efforts? This cannot be undone.`))) return false;
   try {
     await api("DELETE", `/api/segments/${s.id}`);
     if (S.editing && S.editing.id === s.id) resetSelection();
-    await App.loadSegments(); toast("Segmento eliminado");
+    await App.loadSegments(); toast(t("Segmento eliminado", "Segment deleted"));
     return true;
   } catch (err) { toast(err.message, true); return false; }
 }
@@ -471,9 +475,9 @@ function geometryChanged() {
 function startEdit(seg, fit, src) {
   S.editing = seg;
   selLayer.clearLayers(); startMarker = endMarker = null;
-  $("segTitle").textContent = `Editar «${seg.name}»`;
+  $("segTitle").textContent = t(`Editar «${seg.name}»`, `Edit “${seg.name}”`);
   $("newSegBtn").hidden = false;
-  $("saveBtn").textContent = "Guardar cambios";
+  $("saveBtn").textContent = t("Guardar cambios", "Save changes");
   $("segName").value = seg.name;
   if (src) $("cpEvery").value = src.checkpoint_every_m == null ? "auto" : String(src.checkpoint_every_m);
   const start = src ? src.start_m : S.start, end = src ? src.end_m : S.end;
@@ -485,15 +489,16 @@ function startEdit(seg, fit, src) {
 
 // Una actividad guardada (desde la pestaña Ruta), abierta como ruta para marcar un segmento.
 async function openActivity(actId) {
-  $("trackInfo").textContent = "Abriendo la actividad…";
+  $("trackInfo").textContent = t("Abriendo la actividad…", "Opening the activity…");
   try {
     showTrack(await api("POST", `/api/activities/${actId}/open`));
     resetSelection(); // deja el hash en #crear
-    toast("Marca el inicio y el final del segmento en la ruta");
+    toast(t("Marca el inicio y el final del segmento en la ruta", "Mark the start and finish of the segment on the route"));
   } catch (e) { $("trackInfo").textContent = ""; toast(e.message, true); }
 }
 
 // ---------- pestaña ----------------------------------------------------------------------------
+$("cpHint").textContent = t("Automático: 100 m si < 1,4 km · 200 m hasta 3 km · 300 m si > 3 km (también mínimo)", "Automatic: 100 m if < 1.4 km · 200 m up to 3 km · 300 m if > 3 km (also the minimum)");
 let createFirstShow = true;
 App.tabs.crear = {
   show(segId) {

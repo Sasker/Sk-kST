@@ -6,7 +6,8 @@ import io.github.sasker.skkst.R
 import io.github.sasker.skkst.core.TimeFormat
 import io.github.sasker.skkst.core.display.Display
 import io.github.sasker.skkst.core.display.DisplayModel
-import io.github.sasker.skkst.core.display.Fields
+import io.github.sasker.skkst.core.display.Lang
+import io.github.sasker.skkst.core.display.Texts
 import io.github.sasker.skkst.core.model.Segment
 import io.github.sasker.skkst.core.pkg.EffortLog
 import io.github.sasker.skkst.core.pkg.FileRecordStore
@@ -242,11 +243,12 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
                 preAlerted = d.segment.id
                 val s = settingsStore.current
                 if (!s.alerts) return
+                val t = Texts.of(Lang.current())
                 val refs = listOfNotNull(
                     d.refs.prS?.let { "PR ${TimeFormat.elapsed(it)}" },
                     d.refs.averageS?.let { "AVG ${TimeFormat.elapsed(it)}" },
-                ).joinToString(" · ").ifEmpty { "Primera pasada" }
-                alert("segment", "En ${(d.distanceM / 10).toInt() * 10} m: ${d.segment.name}", refs, R.color.kst_alert_bg, 5_000)
+                ).joinToString(" · ").ifEmpty { t.firstPass }
+                alert("segment", t.alertInMeters((d.distanceM / 10).toInt() * 10, d.segment.name), refs, R.color.kst_alert_bg, 5_000)
             }
             is Display.Far -> preAlerted = null
             else -> Unit
@@ -269,6 +271,7 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
         if (events.isEmpty()) return
         model?.onEvents(events, nowS)
         val s = settingsStore.current
+        val tx = Texts.of(Lang.current())
         for (e in events) {
             when (e) {
                 is EngineEvent.Started -> {
@@ -280,9 +283,9 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
                         val detail = listOfNotNull(
                             refs?.prS?.let { "PR ${TimeFormat.elapsed(it)}" },
                             refs?.averageS?.let { "AVG ${TimeFormat.elapsed(it)}" },
-                        ).joinToString(" · ").ifEmpty { "Primera pasada" }
+                        ).joinToString(" · ").ifEmpty { tx.firstPass }
                         // Mismo hueco ("segment") que el aviso de los 100 m: lo sustituye si sigue en pantalla.
-                        alert("segment", "▶ ${e.segment.name}", detail, R.color.kst_alert_bg, 6_000)
+                        alert("segment", tx.alertStarted(e.segment.name), detail, R.color.kst_alert_bg, 6_000)
                     }
                 }
                 is EngineEvent.Completed -> {
@@ -290,12 +293,12 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
                     val t = TimeFormat.elapsed(e.effort.elapsedS)
                     Log.i(TAG, "Completado «${e.segment.name}» en $t (PR nuevo=${e.isNewRecord})")
                     val vsPr = e.previousRecord?.let { "${TimeFormat.delta(e.effort.elapsedS - it.timeS)} PR" }
-                    val vsAvg = e.previousAverageS?.let { "${TimeFormat.delta(e.effort.elapsedS - it)} Media" }
+                    val vsAvg = e.previousAverageS?.let { tx.vsAverage(TimeFormat.delta(e.effort.elapsedS - it)) }
                     if (e.isNewRecord && e.previousRecord != null) {
                         if (s.beeps) beep(Tones.PR_TONES)
-                        if (s.alerts) alert("finish", "¡NUEVO PR! $t", "${e.segment.name} · $vsPr", R.color.kst_better, 10_000)
+                        if (s.alerts) alert("finish", tx.alertNewPr(t), "${e.segment.name} · $vsPr", R.color.kst_better, 10_000)
                     } else if (s.alerts) {
-                        alert("finish", "${e.segment.name}: $t", listOfNotNull(vsPr, vsAvg).joinToString(" · "),
+                        alert("finish", tx.alertFinished(e.segment.name, t), listOfNotNull(vsPr, vsAvg).joinToString(" · "),
                             R.color.kst_alert_bg, 10_000)
                     }
                 }
@@ -304,7 +307,7 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
                     Log.i(TAG, "Anulado «${e.segment.name}»: ${e.effort.abortReason}")
                     if (s.beeps) beep(Tones.ABORT_TONES)
                     if (s.alerts) {
-                        alert("abort", "Anulado: ${e.segment.name}", Fields.abortText(e.effort.abortReason),
+                        alert("abort", tx.alertVoided(e.segment.name), tx.abortReason(e.effort.abortReason),
                             R.color.kst_worse, 8_000)
                     }
                 }

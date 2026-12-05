@@ -4,6 +4,9 @@ import io.github.sasker.skkst.core.display.Display
 import io.github.sasker.skkst.core.display.DisplayModel
 import io.github.sasker.skkst.core.display.DisplaySettings
 import io.github.sasker.skkst.core.display.FieldId
+import io.github.sasker.skkst.core.display.Lang
+import io.github.sasker.skkst.core.display.Texts
+import io.github.sasker.skkst.core.display.forCell
 import io.github.sasker.skkst.core.display.Fields
 import io.github.sasker.skkst.core.display.MultiId
 import io.github.sasker.skkst.core.display.Previews
@@ -148,5 +151,32 @@ class DisplayTest {
         assertEquals(listOf("Approach", "Active", "Result", "Far"), seen)
         // El resultado se mantiene los 30 s configurados (fixes cada segundo).
         assertEquals(30.0, farAgainAt - finishedAt, 1.0)
+    }
+
+    @Test
+    fun englishTexts() {
+        val en = DisplaySettings(lang = Lang.EN)
+        val approach = Previews.SEQUENCE[0]
+        assertEquals("TO START", Fields.render(FieldId.REMAINING, approach, en).label)
+        assertEquals("0.18", Fields.render(FieldId.REMAINING, approach, en).value)
+        assertEquals("6 efforts", Fields.render(FieldId.AVERAGE, approach, en).sub)
+        assertEquals("AVG 6", Fields.render(FieldId.AVERAGE, approach, en).label)
+        val newPr = Previews.SEQUENCE.last() as Display.Result
+        assertEquals("✔ NEW PR! 6:45", Fields.render(FieldId.SEGMENT, newPr, en).value)
+        assertEquals("No segments nearby", Progress.render(Display.Far(null, null), en).name)
+        assertEquals("LEFT", Fields.render(FieldId.REMAINING, Previews.SEQUENCE[1], en).forCell(FieldId.REMAINING, Texts.EN).label)
+        assertEquals("Projection", MultiId.choiceName(FieldId.PROJECTION, Lang.EN))
+        // Ningún texto en español se cuela en inglés.
+        val spanish = Regex("SEGMENTO|TIEMPO|RESTA|PROY|MEDIA|pasada|sin |Anulado|NUEVO|INICIO|quedan|próximo")
+        for (id in FieldId.entries) for (d in Previews.SEGMENT_SEQUENCE + Display.NotRiding + Display.Far(null, null)) {
+            val v = Fields.render(id, d, en)
+            assertTrue(!spanish.containsMatchIn("${v.label} ${v.value} ${v.sub}"), "$id en $d: $v")
+        }
+        for (d in Previews.SEGMENT_SEQUENCE) {
+            val p = Progress.render(d, en)
+            assertTrue(!spanish.containsMatchIn("${p.header} ${p.name} ${p.right}"), "$d: $p")
+        }
+        assertEquals(Lang.ES, Lang.of("es-ES"))
+        assertEquals(Lang.EN, Lang.of("fr"))
     }
 }

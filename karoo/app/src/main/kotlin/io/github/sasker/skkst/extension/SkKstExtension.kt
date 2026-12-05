@@ -1,5 +1,7 @@
 package io.github.sasker.skkst.extension
 
+import io.github.sasker.skkst.core.display.Lang
+import io.github.sasker.skkst.core.display.Texts
 import android.util.Log
 import io.github.sasker.skkst.BuildConfig
 import io.github.sasker.skkst.core.display.FieldId
@@ -64,14 +66,14 @@ class SkKstExtension : KarooExtension(EXTENSION_ID, BuildConfig.VERSION_NAME) {
                                 lat = seg.start.lat,
                                 lng = seg.start.lon,
                                 type = Symbol.POI.Types.CONTROL,
-                                name = "kST inicio · ${seg.name}",
+                                name = "kST ${Texts.of(Lang.current()).poiStart} · ${seg.name}",
                             ),
                             Symbol.POI(
                                 id = "skkst-${seg.id}-end",
                                 lat = seg.end.lat,
                                 lng = seg.end.lon,
                                 type = Symbol.POI.Types.GENERIC,
-                                name = "kST meta · ${seg.name}",
+                                name = "kST ${Texts.of(Lang.current()).poiFinish} · ${seg.name}",
                             ),
                         )
                     }

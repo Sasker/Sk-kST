@@ -15,6 +15,7 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .i18n import tr
 from .library import Library
 from .model import Track
 from .package import build_package
@@ -38,7 +39,8 @@ def java_exe() -> str:
             return str(exe)
     found = shutil.which("java")
     if not found:
-        raise SimError("No se encuentra Java: define JAVA_HOME (docs/DESARROLLO.md, sección 10)")
+        raise SimError(tr("No se encuentra Java: define JAVA_HOME (docs/DESARROLLO.md, sección 10)",
+                          "Java not found: set JAVA_HOME (docs/DESARROLLO.md, section 10)"))
     return found
 
 
@@ -46,11 +48,12 @@ def ensure_runner(rebuild: bool = False, log=print) -> Path:
     """Compila core-sim si no está (o si se pide). Devuelve la carpeta con los jar."""
     if rebuild or not any(SIM_LIB.glob("core.jar")):
         gradlew = KAROO_DIR / ("gradlew.bat" if os.name == "nt" else "gradlew")
-        log("Compilando el motor del Karoo para el simulador (solo la primera vez, ~30 s)…")
+        log(tr("Compilando el motor del Karoo para el simulador (solo la primera vez, ~30 s)…",
+               "Building the Karoo engine for the simulator (first time only, ~30 s)…"))
         res = subprocess.run([str(gradlew), ":core-sim:installDist", "-q"], cwd=KAROO_DIR,
                              capture_output=True, text=True)
         if res.returncode != 0:
-            raise SimError("Falló la compilación de core-sim:\n" + (res.stderr or res.stdout)[-2000:])
+            raise SimError(tr("Falló la compilación de core-sim:", "core-sim build failed:") + "\n" + (res.stderr or res.stdout)[-2000:])
     return SIM_LIB
 
 
@@ -70,7 +73,8 @@ class SimResult:
 def run(library: Library, track: Track, every_s: float = 10.0, reference: str = "pr", log=print) -> SimResult:
     """`reference`: "pr" o "average" (Media 6) para la proyección y el fantasma."""
     if not track.has_time:
-        raise SimError("La traza necesita tiempos (las rutas planificadas se cronometran con --speed)")
+        raise SimError(tr("La traza necesita tiempos (las rutas planificadas se cronometran con --speed)",
+                       "The track needs times (planned routes are timed with --speed)"))
     lib_dir = ensure_runner(log=log)
     with tempfile.TemporaryDirectory(prefix="skkst-sim-") as tmp:
         tmp_p = Path(tmp)
@@ -82,18 +86,19 @@ def run(library: Library, track: Track, every_s: float = 10.0, reference: str = 
                "--reference", "average" if reference == "average" else "pr"]
         res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
     if res.returncode != 0:
-        raise SimError("El motor falló:\n" + res.stderr[-2000:])
+        raise SimError(tr("El motor falló:", "The engine failed:") + "\n" + res.stderr[-2000:])
     return SimResult([json.loads(line) for line in res.stdout.splitlines() if line.strip()])
 
 
 # --- presentación ---------------------------------------------------------------------------
 
-REASONS = {
-    "off_course": "se salió del trazado",
-    "missed_checkpoint": "se saltó un checkpoint",
-    "ride_stopped": "la actividad terminó a mitad",
-    "timeout": "tiempo máximo superado",
-}
+def reason(code: str) -> str:
+    return {
+        "off_course": tr("se salió del trazado", "left the course"),
+        "missed_checkpoint": tr("se saltó un checkpoint", "missed a checkpoint"),
+        "ride_stopped": tr("la actividad terminó a mitad", "the ride ended halfway"),
+        "timeout": tr("tiempo máximo superado", "time limit exceeded"),
+    }.get(code, code)
 
 
 def fmt_t(s: float) -> str:
@@ -109,7 +114,7 @@ def fmt_delta(s: float) -> str:
 
 
 def fmt_km(m: float) -> str:
-    return f"{m / 1000:.2f}".replace(".", ",") + " km"
+    return f"{m / 1000:.2f}".replace(".", tr(",", ".")) + " km"
 
 
 def render(result: SimResult, idle_every_s: float = 300.0, out=sys.stdout) -> None:
@@ -120,46 +125,56 @@ def render(result: SimResult, idle_every_s: float = 300.0, out=sys.stdout) -> No
         if kind == "idle":
             nxt = e.get("next")
             if nxt != last_next or t - last_idle_t >= idle_every_s:
-                where = f"próximo «{nxt}» a {fmt_km(e['next_dist'])}" if nxt else "sin segmentos cerca"
+                where = (tr(f"próximo «{nxt}» a {fmt_km(e['next_dist'])}", f"next “{nxt}” in {fmt_km(e['next_dist'])}")
+                         if nxt else tr("sin segmentos cerca", "no segments nearby"))
                 print(f"{fmt_t(t):>8}  · {where}", file=out)
                 last_idle_t, last_next = t, nxt
         elif kind == "started":
-            print(f"{fmt_t(e['start']):>8}  ▶ Empieza «{e['segment']}»", file=out)
+            print(f"{fmt_t(e['start']):>8}  ▶ " + tr(f"Empieza «{e['segment']}»", f"Starts “{e['segment']}”"), file=out)
             last_next = None
         elif kind == "live":
             parts = [f"{fmt_t(e['elapsed'])}", f"{fmt_km(e['progress'])} / {fmt_km(e['length'])}",
-                     f"quedan {fmt_km(e['remaining'])}"]
+                     tr(f"quedan {fmt_km(e['remaining'])}", f"{fmt_km(e['remaining'])} left")]
             if "delta" in e:
                 parts.append(f"Δ PR {fmt_delta(e['delta'])}")
                 if "delta_average" in e:
-                    parts.append(f"Δ Media6 {fmt_delta(e['delta_average'])}")
-                parts.append(f"proyección {fmt_t(e['projected'])}")
+                    parts.append(tr("Δ Media6 ", "Δ AVG6 ") + fmt_delta(e['delta_average']))
+                parts.append(tr("proyección ", "projection ") + fmt_t(e['projected']))
             else:
-                parts.append("sin PR")
+                parts.append(tr("sin PR", "no PR"))
             if e.get("off_course"):
-                parts.append("⚠ fuera del trazado")
+                parts.append(tr("⚠ fuera del trazado", "⚠ off course"))
             print(f"{fmt_t(t):>8}    «{e['segment']}» " + " · ".join(parts), file=out)
         elif kind == "completed":
             pr = ""
             if e["new_pr"]:
-                pr = f" · ¡NUEVO PR! (antes {fmt_t(e['previous_pr'])})" if "previous_pr" in e else " · primer tiempo (PR)"
+                pr = (tr(f" · ¡NUEVO PR! (antes {fmt_t(e['previous_pr'])})", f" · NEW PR! (was {fmt_t(e['previous_pr'])})")
+                      if "previous_pr" in e else tr(" · primer tiempo (PR)", " · first time (PR)"))
             elif "previous_pr" in e:
                 pr = f" · PR {fmt_t(e['previous_pr'])} ({fmt_delta(e['elapsed'] - e['previous_pr'])})"
             if "previous_average" in e:
-                pr += f" · Media6 era {fmt_t(e['previous_average'])} ({fmt_delta(e['elapsed'] - e['previous_average'])})"
-            pr += f" → ahora {fmt_t(e['average'])} ({e['average_count']})"
-            print(f"{fmt_t(t):>8}  ✔ Completado «{e['segment']}» en {fmt_t(e['elapsed'])}{pr}", file=out)
+                pr += tr(" · Media6 era ", " · AVG6 was ") + f"{fmt_t(e['previous_average'])} ({fmt_delta(e['elapsed'] - e['previous_average'])})"
+            pr += tr(" → ahora ", " → now ") + f"{fmt_t(e['average'])} ({e['average_count']})"
+            print(f"{fmt_t(t):>8}  ✔ " + tr(f"Completado «{e['segment']}» en {fmt_t(e['elapsed'])}",
+                                            f"Completed “{e['segment']}” in {fmt_t(e['elapsed'])}") + pr, file=out)
         elif kind == "aborted":
-            why = REASONS.get(e["reason"], e["reason"])
-            print(f"{fmt_t(t):>8}  ✖ Anulado «{e['segment']}» tras {fmt_t(e['elapsed'])}: {why}", file=out)
+            why = reason(e["reason"])
+            print(f"{fmt_t(t):>8}  ✖ " + tr(f"Anulado «{e['segment']}» tras {fmt_t(e['elapsed'])}",
+                                            f"Voided “{e['segment']}” after {fmt_t(e['elapsed'])}") + f": {why}", file=out)
 
     s = result.stats
     done, aborted = len(result.of("completed")), len(result.of("aborted"))
-    print(f"\nResultado: {done} completados, {aborted} anulados", file=out)
+    print("\n" + tr(f"Resultado: {done} completados, {aborted} anulados", f"Result: {done} completed, {aborted} voided"), file=out)
     if s:
-        print(f"Coste del motor: {s['fixes']} posiciones · {s['cell_changes']} cambios de celda · "
-              f"{s['disk_reads']} lecturas de disco · {s['proximity_checks']} comprobaciones de proximidad · "
-              f"{s['tracker_steps']} pasos de seguimiento", file=out)
+        print(tr(f"Coste del motor: {s['fixes']} posiciones · {s['cell_changes']} cambios de celda · "
+                 f"{s['disk_reads']} lecturas de disco · {s['proximity_checks']} comprobaciones de proximidad · "
+                 f"{s['tracker_steps']} pasos de seguimiento",
+                 f"Engine cost: {s['fixes']} positions · {s['cell_changes']} cell changes · "
+                 f"{s['disk_reads']} disk reads · {s['proximity_checks']} proximity checks · "
+                 f"{s['tracker_steps']} tracking steps"), file=out)
         if s["fixes"]:
-            print(f"                 ({s['proximity_checks'] / s['fixes']:.1%} de las posiciones "
-                  f"comprueban proximidad; {s['segments_in_package']} segmentos en el paquete)", file=out)
+            pct = s['proximity_checks'] / s['fixes']
+            print("                 " + tr(f"({pct:.1%} de las posiciones comprueban proximidad; "
+                                           f"{s['segments_in_package']} segmentos en el paquete)",
+                                           f"({pct:.1%} of positions check proximity; "
+                                           f"{s['segments_in_package']} segments in the package)"), file=out)

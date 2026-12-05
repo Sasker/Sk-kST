@@ -1,6 +1,6 @@
 # Manual de Sk-kST
 
-<sub>Las capturas de este manual usan datos de demostración.</sub>
+<sub>🇬🇧 [English version](../en/MANUAL.md) · Las capturas de este manual usan datos de demostración.</sub>
 
 **Sk-kST** (Karoo Segment Tracker) te deja crear **tus propios segmentos** y seguirlos en el
 **Hammerhead Karoo** en tiempo real: tiempo, PR, tu media reciente, diferencia en cada punto,
@@ -24,10 +24,11 @@ Tiene dos partes que trabajan juntas:
 6. [El programa del PC](#6-el-programa-del-pc)
 7. [En el Karoo](#7-en-el-karoo)
 8. [Cómo funciona](#8-cómo-funciona)
-9. [Actualizaciones](#9-actualizaciones)
-10. [Problemas frecuentes](#10-problemas-frecuentes)
-11. [Tus datos](#11-tus-datos)
-12. [Desinstalar](#12-desinstalar)
+9. [Idioma](#9-idioma)
+10. [Actualizaciones](#10-actualizaciones)
+11. [Problemas frecuentes](#11-problemas-frecuentes)
+12. [Tus datos](#12-tus-datos)
+13. [Desinstalar](#13-desinstalar)
 
 ---
 
@@ -70,11 +71,11 @@ navegador. Para cerrarlo, botón **Salir** arriba a la derecha.
 **Si prefieres Python** (3.11 o posterior), con [pipx](https://pipx.pypa.io):
 
 ```
-pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.6.0#subdirectory=tools"
+pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.5.1#subdirectory=tools"
 sk-kst
 ```
 
-(Cambia `v0.6.0` por la última versión.)
+(Cambia `v0.5.1` por la última versión.)
 
 ## 4. Primeros pasos
 
@@ -212,13 +213,24 @@ sincronización por WiFi.
 - **Quién manda**: el PC. Al sincronizar, el PC calcula tus tiempos a partir de tus salidas y el Karoo
   se queda con lo mismo. Las salidas de prueba o simuladas se detectan y no cuentan.
 
-## 9. Actualizaciones
+## 9. Idioma
+
+Sk-kST está en español y en inglés:
+
+- **Karoo**: sigue el idioma del Karoo (español si está en español; si no, inglés). En inglés los
+  decimales van con punto (`0.25`) y en español con coma (`0,25`).
+- **Programa del PC**: selector **ES / EN** arriba a la derecha de la página. La primera vez usa el
+  idioma del navegador.
+- **Línea de comandos** (`sk-kst`): el idioma del sistema. Para forzar uno, la variable
+  `SK_KST_LANG=es` (o `en`).
+
+## 10. Actualizaciones
 
 - **Karoo**: te ofrece las versiones nuevas como cualquier otra app.
 - **PC**: el programa avisa arriba cuando hay una versión nueva; descárgala de la misma página.
   Tus datos se conservan.
 
-## 10. Problemas frecuentes
+## 11. Problemas frecuentes
 
 | Síntoma | Qué hacer |
 |---|---|
@@ -231,7 +243,7 @@ sincronización por WiFi.
 | No sale el aviso de los 100 m | Revisa que los avisos estén activados. Muy rápido, puede saltar directamente el de inicio |
 | Windows no deja abrir Sk-kST.exe | **Más información → Ejecutar de todas formas** |
 
-## 11. Tus datos
+## 12. Tus datos
 
 - Todo se queda en tu PC y en tu Karoo; Sk-kST no envía tus datos a ningún sitio. Solo consulta en
   GitHub si hay una versión nueva.
@@ -240,7 +252,7 @@ sincronización por WiFi.
   salidas). Haz copia de seguridad de esa carpeta.
 - La sincronización por WiFi solo funciona en tu red local y con el PC emparejado.
 
-## 12. Desinstalar
+## 13. Desinstalar
 
 - **Karoo**: desinstala Sk-kST como cualquier app (se borran sus datos en el Karoo; los del PC se
   quedan).

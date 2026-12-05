@@ -7,6 +7,7 @@ import random
 from datetime import datetime, timedelta, timezone
 
 from . import geo
+from .i18n import tr
 from .model import Track, TrackPoint
 
 DEFAULT_START = datetime(2026, 6, 1, 8, 0, 0, tzinfo=timezone.utc)
@@ -27,11 +28,11 @@ def retime(
     limitado a 0,35–1,6·v0), para que el perfil temporal se parezca más a una salida real.
     """
     if speed_kmh <= 0:
-        raise ValueError("La velocidad debe ser positiva")
+        raise ValueError(tr("La velocidad debe ser positiva", "Speed must be positive"))
     pts = track.points
     cum = track.distances()
     if len(pts) < 2 or cum[-1] <= 0:
-        raise ValueError("La ruta no tiene recorrido")
+        raise ValueError(tr("La ruta no tiene recorrido", "The route has no length"))
     lats = [p.lat for p in pts]
     lons = [p.lon for p in pts]
     has_ele = track.has_ele

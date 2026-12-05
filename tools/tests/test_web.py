@@ -464,3 +464,22 @@ def test_no_arguments_opens_the_web(monkeypatch):
     assert default_argv(["karoo", "sync"]) == ["karoo", "sync"]
     monkeypatch.setattr("sys.argv", ["Sk-kST.exe"])
     assert default_argv(None) == ["ui"]
+
+
+def test_messages_follow_page_language(client):
+    c, _ = client
+    r = c.post("/api/segments", json={"track_id": "nope", "start_m": 0, "end_m": 1, "name": " "},
+               headers={"X-Lang": "en"})
+    assert r.json()["detail"] == "Give the segment a name"
+    r = c.post("/api/segments", json={"track_id": "nope", "start_m": 0, "end_m": 1, "name": " "},
+               headers={"X-Lang": "es-ES"})
+    assert r.json()["detail"] == "Ponle un nombre al segmento"
+
+
+def test_language_detection(monkeypatch):
+    from sk_kst import i18n
+    assert i18n.normalize("es_ES.UTF-8") == "es" and i18n.normalize("en-GB") == "en" and i18n.normalize(None) == "en"
+    monkeypatch.setenv("SK_KST_LANG", "en")
+    assert i18n.detect() == "en"
+    monkeypatch.setenv("SK_KST_LANG", "es")
+    assert i18n.detect() == "es"

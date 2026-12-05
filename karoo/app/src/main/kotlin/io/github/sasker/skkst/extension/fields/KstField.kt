@@ -17,6 +17,7 @@ import io.github.sasker.skkst.core.display.Previews
 import io.github.sasker.skkst.core.display.Progress
 import io.github.sasker.skkst.core.display.ProgressView
 import io.github.sasker.skkst.core.display.Tone
+import io.github.sasker.skkst.core.display.Texts
 import io.github.sasker.skkst.core.display.forCell
 import io.github.sasker.skkst.extension.ViewPacer
 import io.github.sasker.skkst.extension.isVisibleFlow
@@ -76,7 +77,7 @@ class KstField private constructor(
     private fun views(d: Display, s: Settings, metric: Boolean): Frame = s.display(metric).let { ds ->
         val ids = parts(s)
         // En las casillas de los compuestos, etiquetas cortas: dejan más sitio al número.
-        val cells = if (single != null) ids.map { Fields.render(it, d, ds) } else ids.map { Fields.render(it, d, ds).forCell(it) }
+        val cells = if (single != null) ids.map { Fields.render(it, d, ds) } else ids.map { Fields.render(it, d, ds).forCell(it, Texts.of(ds.lang)) }
         val progress = if (multi?.withProgress == true) with(ProgressRenderer) { Progress.render(d, ds).quantized() } else null
         Frame(cells, progress)
     }

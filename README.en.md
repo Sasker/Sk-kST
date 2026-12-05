@@ -1,0 +1,74 @@
+# Sk-kST · Karoo Segment Tracker
+
+<sub>🇪🇸 [Español](README.md)</sub>
+
+<img src="karoo/release/skkst.png" alt="Sk-kST" width="96" align="right">
+
+**Your own segments on the Hammerhead Karoo**, in real time and with no subscriptions. You create
+them on the PC on your routes, they sync with the Karoo over WiFi and, when you ride through them,
+you see:
+
+- the time on the segment, your **PR** and your **recent average** (AVG 6);
+- the **gap** to both at every point, in colour, and the **projected** finish time;
+- the distance left and a **profile** coloured by grade with your position and your ghost's;
+- alerts when approaching, starting and finishing, and the start and finish marked on the map.
+
+On the PC you also keep all your rides (without duplicates) and see the effort history of every
+segment, the trend of your times and a summary by year and month. Everything stays on your PC and
+your Karoo.
+
+![My segments: the stretch on the map, its profile by grade, PR, average, trend and every effort](docs/img/web-segmentos.png)
+
+On the Karoo (example page with *Segment + progress*, *Panel* and *Profile*):
+
+| Approach | Faster | Slower | Voided |
+|---|---|---|---|
+| <img src="docs/img/karoo-aproximacion.png" width="180"> | <img src="docs/img/karoo-mejor.png" width="180"> | <img src="docs/img/karoo-peor.png" width="180"> | <img src="docs/img/karoo-anulado.png" width="180"> |
+
+Each page is laid out as you like with the Sk-kST fields and the Karoo's own. Top: inside the
+segment; bottom: finishing with a **new PR**:
+
+| 2 rows: *Segment + panel* and *Profile* | *Segment + progress*, *Triple*, *PR \| AVG* and *Δ PR \| Δ AVG* | *Triple* in a column |
+|---|---|---|
+| <img src="docs/img/karoo-pagina-perfil-dentro.png" width="180"> | <img src="docs/img/karoo-pagina-paneles-dentro.png" width="180"> | <img src="docs/img/karoo-pagina-columna-dentro.png" width="180"> |
+| <img src="docs/img/karoo-pagina-perfil-nuevo-pr.png" width="180"> | <img src="docs/img/karoo-pagina-paneles-nuevo-pr.png" width="180"> | <img src="docs/img/karoo-pagina-columna-nuevo-pr.png" width="180"> |
+
+<sub>Screenshots with demo data, showing the Spanish interface (in English the same screens appear
+with English texts).</sub>
+
+## Download
+
+From the **[latest release](https://github.com/Sasker/Sk-kST/releases/latest)**:
+
+| For | File |
+|---|---|
+| Karoo | `skkst.apk` (install it with the Hammerhead Companion app; it then updates itself) |
+| Windows PC | `Sk-kST-windows.zip` → `Sk-kST.exe` |
+| Linux PC | `sk-kst-linux.tar.gz` → `sk-kst` |
+
+## Documentation
+
+- 📘 **[User manual](docs/en/MANUAL.md)**: install, first steps, sync, the fields and
+  troubleshooting.
+- 📐 [Data fields](docs/CAMPOS.md) (Spanish): detailed specification of fields, alerts and settings.
+- 🛠️ [Development](docs/DESARROLLO.md) (Spanish): build, test, command line and release.
+
+## How it is built
+
+| Part | Contents |
+|---|---|
+| [`karoo`](karoo) | [karoo-ext](https://github.com/hammerheadnav/karoo-ext) extension in Kotlin: segment engine, fields, alerts, map and WiFi sync |
+| [`tools`](tools) | PC program in Python: local web app, segments, activities, PR and average computation, sync |
+| [`shared/format`](shared/format) | PC ↔ Karoo data contract (schemas, examples, parity scenarios and WiFi protocol) |
+
+- **Battery**: the Karoo only watches the segments in its area (cells of ~5 km) and spaces out the
+  checks according to the distance to the nearest start; Sk-kST's WiFi turns off during the ride.
+- **Anti-cheating**: start and finish lines perpendicular to the course, checkpoints in order and
+  direction of travel.
+- **Bilingual**: Spanish and English on the Karoo, the web app and the command line.
+- **The PC is in charge**: it computes the times from your rides and leaves the Karoo the same;
+  simulated rides are detected and do not count.
+
+## Licence
+
+[MIT](LICENSE).

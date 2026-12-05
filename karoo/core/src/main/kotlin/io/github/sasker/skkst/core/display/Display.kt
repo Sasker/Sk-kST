@@ -16,6 +16,8 @@ data class DisplaySettings(
     val resultHoldS: Double = 30.0,
     val approachRadiusM: Double = 250.0,
     val metric: Boolean = true,
+    /** Idioma de los textos (el del Karoo). */
+    val lang: Lang = Lang.ES,
 )
 
 /** Resumen de referencias de un segmento (PR y Media 6). */

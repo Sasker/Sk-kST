@@ -15,7 +15,7 @@ const routeChart = new ElevationChart($("routeProfile"), $("routeProfileTip"), (
 async function openRoute(id) {
   $("routeTabLink").hidden = false;
   if (RT.id === id && RT.data) { routeMap.invalidateSize(); routeChart.draw(); return; }
-  $("routeSide").innerHTML = `<div class="empty muted">Cargando la ruta…</div>`;
+  $("routeSide").innerHTML = `<div class="empty muted">${t("Cargando la ruta…", "Loading the route…")}</div>`;
   let d;
   try { d = await api("GET", `/api/activities/${id}`); }
   catch (e) { $("routeSide").innerHTML = `<div class="empty"><span class="ab">${esc(e.message)}</span></div>`; return; }
@@ -65,27 +65,30 @@ function renderRouteSide(d) {
     <div class="item" data-i="${i}">
       <div class="top"><span class="name"><span class="dot" style="background:${SEG_COLORS[i % SEG_COLORS.length]}"></span>${esc(e.name)}</span>
         <span class="pr">${fmtTime(e.time_s)}${e.is_pr ? '<span class="prtag">PR</span>' : ""}</span></div>
-      <div class="meta"><span>km ${(e.start_m / 1000).toFixed(1).replace(".", ",")} – ${(e.end_m / 1000).toFixed(1).replace(".", ",")}</span>
+      <div class="meta"><span>km ${dec(e.start_m / 1000, 1)} – ${dec(e.end_m / 1000, 1)}</span>
         <span class="${e.delta_pr_s > 0 ? "ab" : "muted"}">${e.is_pr || e.delta_pr_s == null ? "" : fmtDelta(e.delta_pr_s) + " PR"}</span></div>
     </div>`).join("");
   $("routeSide").innerHTML = `
     <section>
       <h2 class="title">${esc(a.name)}</h2>
       <p class="muted small">${fmtDateTime(a.started_at)} · ${esc(a.original_name)}</p>
-      <div class="buttons"><button class="primary" data-act="create" title="Abre esta salida en «Crear segmentos» para marcar un segmento en ella">✂ Crear un segmento en esta ruta</button></div>
+      <div class="buttons"><button class="primary" data-act="create" title="${t("Abre esta salida en «Crear segmentos» para marcar un segmento en ella",
+        "Opens this ride in “Create segments” to mark a segment on it")}">${t("✂ Crear un segmento en esta ruta", "✂ Create a segment on this route")}</button></div>
       <div class="stats">
-        ${[[fmtKm(a.distance_m), "distancia"], [fmtTime(a.elapsed_s), "duración total"],
-           [a.moving_s ? fmtTime(a.moving_s) : "--", "en movimiento"], [`+${Math.round(a.elev_gain_m)} m`, "desnivel"],
-           [`${speed.toFixed(1).replace(".", ",")} km/h`, "velocidad media"],
-           [a.avg_hr ? `${a.avg_hr} ppm` : "--", a.max_hr ? `pulso medio · máx. ${a.max_hr}` : "pulso medio"],
-           [String(d.efforts.length), "segmentos"]]
+        ${[[fmtKm(a.distance_m), t("distancia", "distance")], [fmtTime(a.elapsed_s), t("duración total", "total time")],
+           [a.moving_s ? fmtTime(a.moving_s) : "--", t("en movimiento", "moving")], [`+${Math.round(a.elev_gain_m)} m`, t("desnivel", "elevation")],
+           [`${dec(speed, 1)} km/h`, t("velocidad media", "average speed")],
+           [a.avg_hr ? `${a.avg_hr} ${t("ppm", "bpm")}` : "--",
+            a.max_hr ? t(`pulso medio · máx. ${a.max_hr}`, `average HR · max ${a.max_hr}`) : t("pulso medio", "average HR")],
+           [String(d.efforts.length), t("segmentos", "segments")]]
           .map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join("")}
       </div>
     </section>
     <section>
-      <h2>Segmentos en esta salida</h2>
-      ${effs ? `<p class="hint">Clic en uno para verlo en el mapa. Doble clic para abrir su ficha.</p><div class="list">${effs}</div>`
-        : `<p class="muted small">No pasa por ninguno de tus segmentos.</p>`}
+      <h2>${t("Segmentos en esta salida", "Segments on this ride")}</h2>
+      ${effs ? `<p class="hint">${t("Clic en uno para verlo en el mapa. Doble clic para abrir su ficha.",
+          "Click one to see it on the map. Double-click to open its page.")}</p><div class="list">${effs}</div>`
+        : `<p class="muted small">${t("No pasa por ninguno de tus segmentos.", "It does not go through any of your segments.")}</p>`}
     </section>`;
 }
 $("routeSide").addEventListener("click", (e) => {

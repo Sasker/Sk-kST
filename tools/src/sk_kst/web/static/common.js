@@ -19,10 +19,10 @@ function fmtDelta(s) {
   const r = Math.round(s);
   return r === 0 ? "0:00" : (r > 0 ? "+" : "-") + fmtTime(Math.abs(r));
 }
-const fmtKm = (m) => (m / 1000).toFixed(2).replace(".", ",") + " km";
+const fmtKm = (m) => dec(m / 1000, 2) + " km";
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const fmtDate = (iso) => new Date(iso).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
-const fmtDateTime = (iso) => new Date(iso).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const fmtDate = (iso) => new Date(iso).toLocaleDateString(LOCALE, { day: "2-digit", month: "2-digit", year: "numeric" });
+const fmtDateTime = (iso) => new Date(iso).toLocaleString(LOCALE, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 // Bandas "Turbo" de pendiente (las mismas que el campo de perfil del Karoo).
@@ -38,9 +38,9 @@ function toast(msg, error = false) {
 }
 
 async function api(method, url, body) {
-  const opts = { method };
+  const opts = { method, headers: { "X-Lang": LANG } }; // el servidor responde en el mismo idioma
   if (body instanceof FormData) opts.body = body;
-  else if (body !== undefined) { opts.body = JSON.stringify(body); opts.headers = { "Content-Type": "application/json" }; }
+  else if (body !== undefined) { opts.body = JSON.stringify(body); opts.headers["Content-Type"] = "application/json"; }
   const r = await fetch(url, opts);
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : `Error ${r.status}`);
@@ -52,7 +52,7 @@ async function api(method, url, body) {
 async function pollJob(job, onTick) {
   for (;;) {
     const st = await api("GET", `/api/jobs/${job}`);
-    if (st.state === "error") throw new Error(st.error || "La tarea falló");
+    if (st.state === "error") throw new Error(st.error || t("La tarea falló", "The task failed"));
     if (onTick) onTick(st);
     if (st.state === "done") return st;
     await new Promise((r) => setTimeout(r, 500));
@@ -106,7 +106,7 @@ function smoothGrade(elev, k, step_m) {
 // Leyenda de las bandas de pendiente (las mismas del Karoo).
 function gradeLegendHTML() {
   const labels = ["≥15", "12", "9", "6", "3", "0", "−3", "−6", "−9", "<−9"];
-  return `<span class="glabel">Pendiente %</span>` + GRADE_BANDS.map(([, c], i) =>
+  return `<span class="glabel">${t("Pendiente %", "Grade %")}</span>` + GRADE_BANDS.map(([, c], i) =>
     `<span class="gchip" style="background:${c}"></span><span class="glabel">${labels[i]}</span>`).join("");
 }
 
@@ -174,7 +174,7 @@ class ElevationChart {
         const e = this.eleAt(m), g = this.gradeAt(m);
         this.tip.hidden = false;
         this.tip.textContent = `${fmtKm(m)}${e != null ? " · " + Math.round(e) + " m" : ""}` +
-          `${g != null ? " · " + g.toFixed(1).replace(".", ",") + " %" : ""}`;
+          `${g != null ? " · " + dec(g, 1) + " %" : ""}`;
         this.tip.style.left = `${Math.min(this.scale.x(m) + 8, this.scale.W - 120)}px`;
       }
     }
@@ -291,17 +291,18 @@ window.addEventListener("load", async () => {
     api("GET", "/api/update").then((u) => { // aviso de versión nueva (consulta GitHub; sin conexión no pasa nada)
       if (!u.newer) return;
       const b = $("updateBanner");
-      b.href = u.url; b.textContent = `⬆ Nueva versión ${u.latest} disponible`; b.hidden = false;
+      b.href = u.url; b.textContent = t(`⬆ Nueva versión ${u.latest} disponible`, `⬆ New version ${u.latest} available`); b.hidden = false;
     }).catch(() => {});
     await App.loadSegments();
-  } catch (e) { toast("No se pudo conectar con el servidor: " + e.message, true); }
+  } catch (e) { toast(t("No se pudo conectar con el servidor: ", "Could not connect to the server: ") + e.message, true); }
   route();
 });
 
 // Botón «Salir»: cierra el programa del PC (el servidor local) y lo dice en la página.
 $("quitBtn").addEventListener("click", async () => {
-  if (!confirm("¿Cerrar Sk-kST? Podrás volver a abrirlo cuando quieras.")) return;
+  if (!confirm(t("¿Cerrar Sk-kST? Podrás volver a abrirlo cuando quieras.", "Close Sk-kST? You can open it again whenever you like."))) return;
   try { await api("POST", "/api/quit"); } catch (e) { return toast(e.message, true); }
-  document.body.innerHTML = `<div class="closed"><h2>Sk-kST se ha cerrado</h2>
-    <p class="muted">Ya puedes cerrar esta pestaña. Para volver a usarlo, abre de nuevo el programa.</p></div>`;
+  document.body.innerHTML = `<div class="closed"><h2>${t("Sk-kST se ha cerrado", "Sk-kST has closed")}</h2>
+    <p class="muted">${t("Ya puedes cerrar esta pestaña. Para volver a usarlo, abre de nuevo el programa.",
+      "You can close this tab now. To use it again, open the program again.")}</p></div>`;
 });

@@ -38,14 +38,15 @@ function drawAll(segs) {
 function renderBrowse(segs) {
   const el = $("segBrowse");
   if (!segs.length) {
-    el.innerHTML = `<div class="muted small">Todavía no hay segmentos. Créalos en <a href="#crear">Crear segmentos</a>.</div>`;
+    el.innerHTML = `<div class="muted small">${t('Todavía no hay segmentos. Créalos en <a href="#crear">Crear segmentos</a>.',
+      'No segments yet. Create them in <a href="#crear">Create segments</a>.')}</div>`;
     return;
   }
   el.innerHTML = segs.map((s) => `
     <div class="item ${s.id === SG.selected ? "active" : ""}" data-id="${s.id}">
       <div class="top"><span class="name">${esc(s.name)}</span>
-        <span class="pr">${s.record ? "PR " + fmtTime(s.record.time_s) : '<span class="muted">sin PR</span>'}</span></div>
-      <div class="meta"><span>${fmtKm(s.length_m)} · +${Math.round(s.elev_gain_m)} m · ${s.stats.avg_grade.toFixed(1)} %</span>
+        <span class="pr">${s.record ? "PR " + fmtTime(s.record.time_s) : `<span class="muted">${t("sin PR", "no PR")}</span>`}</span></div>
+      <div class="meta"><span>${fmtKm(s.length_m)} · +${Math.round(s.elev_gain_m)} m · ${dec(s.stats.avg_grade, 1)} %</span>
         <span class="avg">${s.average ? `AVG <b>${fmtTime(s.average.time_s)}</b>` : ""}</span></div>
     </div>`).join("");
 }
@@ -60,7 +61,7 @@ function clearDetail() {
   segChart.set(null);
   $("segLegend").hidden = true;
   $("segProfileEmpty").hidden = false;
-  $("segDetail").innerHTML = `<div class="empty muted">Elige un segmento de la lista o del mapa.</div>`;
+  $("segDetail").innerHTML = `<div class="empty muted">${t("Elige un segmento de la lista o del mapa.", "Pick a segment from the list or the map.")}</div>`;
   renderBrowse(App.segments); drawAll(App.segments);
 }
 
@@ -117,14 +118,18 @@ function arrows(poly, cum) {
 }
 
 // Tendencia: media de las 6 últimas frente a la de las 10 últimas (negativo = vas más rápido).
-function trendHTML(t) {
-  if (!t) return `<div class="trend muted" title="Hacen falta al menos 7 pasadas">tendencia: faltan pasadas</div>`;
-  const pct = Math.abs(t.pct).toFixed(1).replace(".", ",");
-  const title = `Media de las 6 últimas ${fmtTime(t.avg6_s)} · de las ${t.n10} últimas ${fmtTime(t.avg10_s)}`;
-  if (Math.abs(t.delta_s) < 1) return `<div class="trend muted" title="${title}">→ estable</div>`;
-  return t.delta_s < 0
-    ? `<div class="trend better" title="${title}">↓ mejorando ${fmtTime(-t.delta_s)} (${pct} %) frente a las ${t.n10} últimas</div>`
-    : `<div class="trend worse" title="${title}">↑ empeorando ${fmtTime(t.delta_s)} (${pct} %) frente a las ${t.n10} últimas</div>`;
+function trendHTML(tr) {
+  if (!tr) return `<div class="trend muted" title="${t("Hacen falta al menos 7 pasadas", "At least 7 efforts are needed")}">` +
+    `${t("tendencia: faltan pasadas", "trend: not enough efforts")}</div>`;
+  const pct = dec(Math.abs(tr.pct), 1);
+  const title = t(`Media de las 6 últimas ${fmtTime(tr.avg6_s)} · de las ${tr.n10} últimas ${fmtTime(tr.avg10_s)}`,
+    `Average of the last 6 ${fmtTime(tr.avg6_s)} · of the last ${tr.n10} ${fmtTime(tr.avg10_s)}`);
+  if (Math.abs(tr.delta_s) < 1) return `<div class="trend muted" title="${title}">${t("→ estable", "→ steady")}</div>`;
+  return tr.delta_s < 0
+    ? `<div class="trend better" title="${title}">${t(`↓ mejorando ${fmtTime(-tr.delta_s)} (${pct} %) frente a las ${tr.n10} últimas`,
+      `↓ improving ${fmtTime(-tr.delta_s)} (${pct} %) against the last ${tr.n10}`)}</div>`
+    : `<div class="trend worse" title="${title}">${t(`↑ empeorando ${fmtTime(tr.delta_s)} (${pct} %) frente a las ${tr.n10} últimas`,
+      `↑ getting slower ${fmtTime(tr.delta_s)} (${pct} %) against the last ${tr.n10}`)}</div>`;
 }
 
 function renderDetail(d) {
@@ -134,41 +139,45 @@ function renderDetail(d) {
   const rows = passes.map((p, i) => [p, i]).reverse().map(([p, i]) => `
     <tr class="${p.is_pr ? "isPr" : ""}">
       <td class="n muted">${i + 1}</td>
-      <td>${fmtDate(p.achieved_at)}<br><span class="muted small">${new Date(p.achieved_at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}</span></td>
+      <td>${fmtDate(p.achieved_at)}<br><span class="muted small">${new Date(p.achieved_at).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })}</span></td>
       <td class="t"><b>${fmtTime(p.time_s)}</b>${p.is_pr ? '<span class="prtag">PR</span>' : ""}
         <br><span class="small ${p.delta_pr_s > 0 ? "ab" : "muted"}">${p.is_pr ? "" : fmtDelta(p.delta_pr_s)}</span></td>
-      <td>${p.in_average ? '<span class="avgtag" title="Cuenta para la Media 6">AVG</span>' : ""}</td>
+      <td>${p.in_average ? '<span class="avgtag" title="${t("Cuenta para la Media 6", "Counts towards AVG 6")}">AVG</span>' : ""}</td>
       <td class="r">${p.activity_id
-        ? `<button class="icon" data-route="${p.activity_id}" title="Ver la ruta completa de ese día">Ver ruta</button>`
-        : `<span class="muted small" title="${esc(p.source === "karoo" ? "Pasada registrada en el Karoo: no hay actividad guardada" : "La actividad no está en tu carpeta de actividades")}">${p.source === "karoo" ? "Karoo" : "sin ruta"}</span>`}</td>
+        ? `<button class="icon" data-route="${p.activity_id}" title="${t("Ver la ruta completa de ese día", "See that day's full route")}">${t("Ver ruta", "View route")}</button>`
+        : `<span class="muted small" title="${esc(p.source === "karoo"
+          ? t("Pasada registrada en el Karoo: no hay actividad guardada", "Effort recorded on the Karoo: no saved activity")
+          : t("La actividad no está en tu carpeta de actividades", "The activity is not in your activities folder"))}">${p.source === "karoo" ? "Karoo" : t("sin ruta", "no route")}</span>`}</td>
     </tr>`).join("");
   $("segDetail").innerHTML = `
     <section>
       <h2 class="title">${esc(s.name)}</h2>
       <div class="stats">
-        ${[[fmtKm(s.length_m), "distancia"], [`+${Math.round(s.elev_gain_m)} m`, "desnivel"],
-           [`${st.avg_grade.toFixed(1)} %`, "pendiente media"], [`${st.max_grade.toFixed(1)} %`, "máx. (100 m)"],
-           [String(s.checkpoints.length), "checkpoints"], [`v${s.version}`, "versión"]]
+        ${[[fmtKm(s.length_m), t("distancia", "distance")], [`+${Math.round(s.elev_gain_m)} m`, t("desnivel", "elevation")],
+           [`${dec(st.avg_grade, 1)} %`, t("pendiente media", "average grade")], [`${dec(st.max_grade, 1)} %`, t("máx. (100 m)", "max (100 m)")],
+           [String(s.checkpoints.length), "checkpoints"], [`v${s.version}`, t("versión", "version")]]
           .map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join("")}
       </div>
       <div class="refs">
         <div class="ref"><span>PR</span><b>${rec ? fmtTime(rec.time_s) : "--"}</b>
-          <small class="muted">${rec ? fmtDate(rec.achieved_at) : "sin pasadas"}</small></div>
-        <div class="ref"><span>AVG · Media 6</span><b>${avg ? fmtTime(avg.time_s) : "--"}</b>
-          <small class="muted">${avg ? `${avg.count} ${avg.count === 1 ? "pasada" : "últimas pasadas"}` : "sin pasadas"}</small>
+          <small class="muted">${rec ? fmtDate(rec.achieved_at) : t("sin pasadas", "no efforts")}</small></div>
+        <div class="ref"><span>${t("AVG · Media 6", "AVG · last 6")}</span><b>${avg ? fmtTime(avg.time_s) : "--"}</b>
+          <small class="muted">${avg ? plural(avg.count, "pasada", "últimas pasadas", "effort", "latest efforts") : t("sin pasadas", "no efforts")}</small>
           ${trendHTML(d.trend)}</div>
       </div>
       <div class="buttons">
-        <button data-act="edit">Editar</button>
-        <button data-act="rescan" title="Busca este segmento en todas tus actividades guardadas">Buscar pasadas</button>
-        <button data-act="del">Borrar</button>
+        <button data-act="edit">${t("Editar", "Edit")}</button>
+        <button data-act="rescan" title="${t("Busca este segmento en todas tus actividades guardadas", "Looks for this segment in all your saved activities")}">${t("Buscar pasadas", "Find efforts")}</button>
+        <button data-act="del">${t("Borrar", "Delete")}</button>
       </div>
     </section>
     <section>
-      <h2>Pasadas <span class="badge">${passes.length}</span></h2>
-      ${passes.length ? `<p class="hint">Las más recientes arriba. <span class="avgtag">AVG</span> marca las 6 últimas, las que forman la Media 6.</p>
-        <table class="passes"><thead><tr><th></th><th>Fecha</th><th>Tiempo</th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table>`
-        : `<p class="muted small">Ninguna todavía. Añade actividades en <a href="#actividades">Actividades</a> o pulsa «Buscar pasadas».</p>`}
+      <h2>${t("Pasadas", "Efforts")} <span class="badge">${passes.length}</span></h2>
+      ${passes.length ? `<p class="hint">${t('Las más recientes arriba. <span class="avgtag">AVG</span> marca las 6 últimas, las que forman la Media 6.',
+          'Most recent on top. <span class="avgtag">AVG</span> marks the last 6, the ones that make up AVG 6.')}</p>
+        <table class="passes"><thead><tr><th></th><th>${t("Fecha", "Date")}</th><th>${t("Tiempo", "Time")}</th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table>`
+        : `<p class="muted small">${t('Ninguna todavía. Añade actividades en <a href="#actividades">Actividades</a> o pulsa «Buscar pasadas».',
+          'None yet. Add activities in <a href="#actividades">Activities</a> or press “Find efforts”.')}</p>`}
     </section>`;
 }
 
@@ -179,15 +188,16 @@ $("segDetail").addEventListener("click", async (e) => {
   if (b.dataset.act === "edit") return go(`crear/${s.id}`);
   if (b.dataset.act === "del") { if (await deleteSegment(s)) go("segmentos"); return; }
   if (b.dataset.act === "rescan") {
-    b.disabled = true; b.textContent = "Buscando…";
+    b.disabled = true; b.textContent = t("Buscando…", "Searching…");
     try {
       const { job } = await api("POST", `/api/segments/${s.id}/rescan`);
-      const st = await pollJob(job, (st) => { b.textContent = `Buscando… ${st.done} de ${st.files}`; });
+      const st = await pollJob(job, (st) => { b.textContent = t(`Buscando… ${st.done} de ${st.files}`, `Searching… ${st.done} of ${st.files}`); });
       const added = st.result.passes_added;
-      toast(added ? `${added} ${added === 1 ? "pasada nueva" : "pasadas nuevas"} en ${st.files} actividades cercanas`
-        : `Nada nuevo (${st.files} actividades pasan cerca)`);
+      toast(added ? t(`${plural(added, "pasada nueva", "pasadas nuevas")} en ${st.files} actividades cercanas`,
+          `${plural(added, "", "", "new effort", "new efforts")} in ${st.files} nearby activities`)
+        : t(`Nada nuevo (${st.files} actividades pasan cerca)`, `Nothing new (${st.files} activities pass nearby)`));
       await App.loadSegments(); await selectSegment(s.id);
-    } catch (err) { toast(err.message, true); b.disabled = false; b.textContent = "Buscar pasadas"; }
+    } catch (err) { toast(err.message, true); b.disabled = false; b.textContent = t("Buscar pasadas", "Find efforts"); }
   }
 });
 
@@ -196,21 +206,23 @@ async function rescanAll() {
   const b = $("rescanAllBtn");
   b.disabled = true;
   $("rescanAll").hidden = false; $("rescanBar").style.width = "0%";
-  $("rescanText").textContent = "Empezando…";
+  $("rescanText").textContent = t("Empezando…", "Starting…");
   try {
     const { job } = await api("POST", "/api/segments/rescan-all");
     for (;;) {
       const st = await api("GET", `/api/jobs/${job}`);
-      if (st.state === "error") throw new Error(st.error || "La búsqueda falló");
+      if (st.state === "error") throw new Error(st.error || t("La búsqueda falló", "The search failed"));
       $("rescanBar").style.width = `${st.files ? Math.round((st.done / st.files) * 100) : 100}%`;
       if (st.state === "done") {
         const r = st.result;
-        $("rescanText").innerHTML = `<b>Terminado</b>: ${st.files} actividades pasan cerca de tus segmentos · ` +
-          `${r.passes_added ? `<b>${r.passes_added}</b> ${r.passes_added === 1 ? "pasada nueva" : "pasadas nuevas"}` : "nada nuevo"}` +
-          (st.errors ? ` · <span class="ab">${st.errors} con error</span>` : "");
+        $("rescanText").innerHTML = t(`<b>Terminado</b>: ${st.files} actividades pasan cerca de tus segmentos · `,
+            `<b>Done</b>: ${st.files} activities pass near your segments · `) +
+          (r.passes_added ? `<b>${r.passes_added}</b> ${r.passes_added === 1 ? t("pasada nueva", "new effort") : t("pasadas nuevas", "new efforts")}`
+            : t("nada nuevo", "nothing new")) +
+          (st.errors ? ` · <span class="ab">${st.errors} ${t("con error", "with errors")}</span>` : "");
         break;
       }
-      $("rescanText").innerHTML = `Actividad <b>${st.done}</b> de <b>${st.files}</b><br><span class="muted">${esc(st.current || "")}</span>`;
+      $("rescanText").innerHTML = t(`Actividad <b>${st.done}</b> de <b>${st.files}</b>`, `Activity <b>${st.done}</b> of <b>${st.files}</b>`) + `<br><span class="muted">${esc(st.current || "")}</span>`;
       await new Promise((r) => setTimeout(r, 500));
     }
     await App.loadSegments();

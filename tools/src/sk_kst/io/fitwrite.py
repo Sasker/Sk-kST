@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ..model import Track
+from ..i18n import tr
 
 FIT_EPOCH = datetime(1989, 12, 31, tzinfo=timezone.utc)
 _SEMI = 2**31 / 180.0
@@ -78,7 +79,8 @@ def _alt(ele: float | None, scale: int) -> int | None:
 def write_fit(track: Track, path: str | Path) -> Path:
     """Escribe una actividad FIT. La traza debe tener tiempo en todos los puntos."""
     if not track.has_time or len(track.points) < 2:
-        raise ValueError("La traza necesita tiempo en cada punto (usa retime() para rutas planificadas)")
+        raise ValueError(tr("La traza necesita tiempo en cada punto (usa retime() para rutas planificadas)",
+                             "The track needs a time on every point (use retime() for planned routes)"))
     pts = track.points
     cum = track.distances()
     t_start, t_end = pts[0].time, pts[-1].time
@@ -115,6 +117,7 @@ def write_fit(track: Track, path: str | Path) -> Path:
     data = header + bytes(body)
     data += struct.pack("<H", fit_crc(data))
     out = Path(path)
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(data)
     return out
 
@@ -123,4 +126,4 @@ def track_summary(track: Track) -> str:
     total = int((track.points[-1].time - track.points[0].time).total_seconds())
     h, rem = divmod(total, 3600)
     dur = f"{h}:{rem // 60:02d}:{rem % 60:02d}" if h else f"{rem // 60}:{rem % 60:02d}"
-    return f"{len(track.points)} puntos · {track.length_m / 1000:.2f} km · {dur}"
+    return f"{len(track.points)} " + tr("puntos", "points") + f" · {track.length_m / 1000:.2f} km · {dur}"

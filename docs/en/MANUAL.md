@@ -1,0 +1,262 @@
+# Sk-kST manual
+
+<sub>🇪🇸 [Versión en español](../es/MANUAL.md) · The screenshots use demo data and show the Spanish
+interface; in English the same screens appear with English texts.</sub>
+
+**Sk-kST** (Karoo Segment Tracker) lets you create **your own segments** and follow them on the
+**Hammerhead Karoo** in real time: time, PR, your recent average, the gap at every point, the
+projected finish time and a profile with your position and your “ghost”. No subscriptions:
+everything stays on your Karoo and your PC.
+
+It has two parts that work together:
+
+| Part | What for |
+|---|---|
+| **Karoo extension** | Data fields, alerts and map markers during the ride |
+| **PC program** (Windows or Linux) | Create segments on your routes, keep your activities, compute PRs and averages, and sync with the Karoo over WiFi |
+
+## Contents
+
+1. [What you need](#1-what-you-need)
+2. [Install on the Karoo](#2-install-on-the-karoo)
+3. [Install on the PC](#3-install-on-the-pc)
+4. [First steps](#4-first-steps)
+5. [After every ride](#5-after-every-ride)
+6. [The PC program](#6-the-pc-program)
+7. [On the Karoo](#7-on-the-karoo)
+8. [How it works](#8-how-it-works)
+9. [Language](#9-language)
+10. [Updates](#10-updates)
+11. [Troubleshooting](#11-troubleshooting)
+12. [Your data](#12-your-data)
+13. [Uninstall](#13-uninstall)
+
+---
+
+## 1. What you need
+
+- A **Hammerhead Karoo** with a recent system (Karoo OS 1.634 or later). Tested on the Karoo 3.
+- A **PC with Windows or Linux**.
+- The Karoo and the PC on the **same WiFi network** (your home one) to sync without a cable.
+  Optional: a USB cable.
+- Your rides as **FIT, GPX or TCX** files (the Karoo's own ones work; so does the archive you
+  download from Strava).
+
+## 2. Install on the Karoo
+
+1. Install the extension with the **Hammerhead Companion** phone app, using the link to the latest
+   version:
+   `https://github.com/Sasker/Sk-kST/releases/latest/download/skkst.apk`
+   (in Companion, the option to install an app from a link).
+2. On the Karoo, open **Sk-kST** once from the apps menu.
+3. **Restart the Karoo** (turn it off and on).
+4. Add the fields to a data page: **Profiles → (your profile) → Pages → edit a page → add field →
+   Sk-kST**. See [7. On the Karoo](#7-on-the-karoo).
+
+Later versions install themselves: the Karoo offers them like any other app.
+
+## 3. Install on the PC
+
+**The usual way, nothing else to install:** from the
+[latest release](https://github.com/Sasker/Sk-kST/releases/latest) download
+
+- **Windows:** `Sk-kST-windows.zip`. Unzip it and open **Sk-kST.exe**.
+- **Linux:** `sk-kst-linux.tar.gz`. Unpack it and open **sk-kst**.
+
+A text window opens (leave it open while you use the program) and the program appears in your
+browser. To close it, use the **Quit** button at the top right.
+
+> Windows may warn that the program is not recognised (“Windows protected your PC”): press **More
+> info → Run anyway**. It happens with programs that are not signed by a company.
+
+**If you prefer Python** (3.11 or later), with [pipx](https://pipx.pypa.io):
+
+```
+pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.5.1#subdirectory=tools"
+sk-kst
+```
+
+(Replace `v0.5.1` with the latest version.)
+
+## 4. First steps
+
+### 4.1 Add your activities
+
+![Activities](../img/web-actividades.png)
+
+In the **Activities** tab, type the path of the folder where you keep your rides (for example
+`D:\Activities`, or the folder where you unzipped your Strava archive) and press **Add**.
+
+- A **copy** of every ride is kept in your Sk-kST folder, without duplicates: the same ride arriving
+  two ways (Strava and the Karoo) is stored once.
+- The first time takes a few minutes if you have hundreds of rides; you will see the progress. After
+  that, **Update my folders** only reads the new ones.
+- Planned routes (without a time on every point) are not stored as activities.
+
+### 4.2 Pair the Karoo (only once)
+
+1. On the Karoo, **Sk-kST** app → **Sync with the PC over WiFi**:
+   - press **Allow file access (FIT)**, enable Sk-kST on the screen that opens and come back (so the
+     PC can read your rides over WiFi);
+   - press **Pair with a PC**: a 6-digit code appears.
+2. On the PC, **Export to Karoo → Pair over WiFi** tab, type the code and press **Pair**. The PC
+   finds the Karoo by itself; if not, also type the IP shown by the Karoo app.
+
+### 4.3 Create your first segment
+
+![Create segments](../img/web-crear.png)
+
+1. **Create segments → Open a route** tab: choose a FIT, GPX or TCX that goes through the climb or
+   stretch you want (or, from **Activities**, open a ride and press **✂ Create a segment on this
+   route**).
+2. Click on the route to mark the **start** and then the **finish** (or drag over the profile). You
+   can move the markers.
+3. Give it a **name** and press **Save segment**. Below you will see it looking for your efforts in
+   all your activities and, when done, your PR and your average.
+
+### 4.4 Sync
+
+![Export to Karoo](../img/web-exportar.png)
+
+**Export to Karoo → ⇅ Sync with the Karoo** tab (the Karoo on, at home and with no ride in
+progress). On your next ride you will see your segments on the Karoo.
+
+## 5. After every ride
+
+1. At home, with the Karoo on (WiFi) or connected by cable.
+2. On the PC, **⇅ Sync with the Karoo**. It downloads the ride, computes your times and leaves your
+   PRs and averages up to date on the Karoo.
+
+If you also download your rides from Strava to a folder, **Activities → Update my folders**: they
+are not duplicated.
+
+## 6. The PC program
+
+| Tab | What it has |
+|---|---|
+| **Create segments** | Open a route, mark start and finish, name and save. **＋ New segment** starts another one on the same route; the list below lets you edit an existing one |
+| **My segments** | All your segments on the map. When you pick one: only that stretch, coloured by grade, with its direction marked; its profile; **PR**, **AVG** (last 6) and the **trend**; and **all your efforts**, most recent on top, each with **View route** |
+| **Activities** | Your ride folders and the list of all your activities (distance, duration, average speed, heart rate, elevation and efforts on segments) |
+| **Summary** | Totals and averages by year and month |
+| **Route** | A whole ride: map, profile coloured by grade, figures and the segments it goes through |
+| **Export to Karoo** | Sync, pair over WiFi and Karoo status (USB / WiFi) |
+
+![My segments](../img/web-segmentos.png)
+
+![Route](../img/web-ruta.png)
+
+![Summary](../img/web-resumen.png)
+
+Hovering over a profile shows distance, altitude and grade (`1.23 km · 300 m · 4.6 %`). A notice
+appears at the top when there is a new version of the program.
+
+## 7. On the Karoo
+
+### 7.1 Data fields
+
+In the page editor, the Sk-kST fields show changing examples so you can see every state and its
+colours.
+
+| Field | Shows |
+|---|---|
+| **Segment** | Name of the next or current segment, and the result when you finish |
+| **Time** | Time inside the segment |
+| **PR** · **AVG 6** | Your best time · the average of your last 6 efforts |
+| **Δ PR** · **Δ AVG 6** | Gap to your PR · to your average, **at the same point** of the segment (green: faster; red: slower; grey: about the same) |
+| **Projection** | Estimated finish time if you keep the current gap |
+| **Remaining** | Distance to the finish (before starting, to the start). In km: `0.25` is 250 m |
+| **Profile** | Segment profile coloured by grade, with your position (white) and your ghost's (blue) |
+| **Composite** | Several values in one slot: PR \| AVG 6, Δ PR \| Δ AVG 6, Triple, HUD, Panel, Segment + progress and **Segment + panel** (for 2-row pages next to the Profile). In the configurable ones you choose the value of each cell in the Sk-kST app |
+
+Some possible pages (top: inside the segment; bottom: finishing with a new PR):
+
+| 2 rows: *Segment + panel* and *Profile* | *Segment + progress*, *Triple*, *PR \| AVG* and *Δ PR \| Δ AVG* | *Triple* in a column |
+|---|---|---|
+| <img src="../img/karoo-pagina-perfil-dentro.png" width="180"> | <img src="../img/karoo-pagina-paneles-dentro.png" width="180"> | <img src="../img/karoo-pagina-columna-dentro.png" width="180"> |
+| <img src="../img/karoo-pagina-perfil-nuevo-pr.png" width="180"> | <img src="../img/karoo-pagina-paneles-nuevo-pr.png" width="180"> | <img src="../img/karoo-pagina-columna-nuevo-pr.png" width="180"> |
+
+### 7.2 During the ride
+
+| Approach | Faster | Slower | Voided |
+|---|---|---|---|
+| <img src="../img/karoo-aproximacion.png" width="180"> | <img src="../img/karoo-mejor.png" width="180"> | <img src="../img/karoo-peor.png" width="180"> | <img src="../img/karoo-anulado.png" width="180"> |
+
+| Moment | What happens |
+|---|---|
+| You approach a start | The fields show the coming segment and, at **100 m**, an alert with your PR and your average. Only if you are heading **towards** the start and in its direction |
+| You cross the start | A beep and an “▶ name” alert once you are a few metres into the segment. Time counts from the line |
+| You finish | Your time and the gap to your PR and average; if it is a PR, a tune and “NEW PR!” in green |
+| You leave the course or skip a stretch | The attempt is voided (low beep) |
+
+On the **map** you will see two markers per nearby segment: “kST start” and “kST finish”.
+
+### 7.3 Settings (Sk-kST app)
+
+Field refresh, colour threshold (how many seconds count as “the same”), projection and ghost
+reference (PR or average), how long the result is shown, the distance at which the approach starts,
+beeps, alerts, map markers, the cells of the composite fields and WiFi sync.
+
+## 8. How it works
+
+- **PR**: your best time on the segment.
+- **AVG 6**: the average of your **last 6 completed efforts**, by date (not the 6 best). It tells you
+  how you are doing *lately*.
+- **Trend**: compares the average of the last 6 with that of the last 10: “↓ improving” or
+  “↑ getting slower” and by how much.
+- **Checkpoints**: control points along the segment. You must pass all of them, in order, without
+  leaving the course; that way shortcuts do not count.
+- **Direction**: a segment has a direction. Riding it the other way neither counts nor alerts.
+- **Editing a segment**: if you change its start, finish or checkpoints, it is a new segment as far
+  as times go: the PR and the average start from zero (old efforts are kept in the history).
+- **Who is in charge**: the PC. When syncing, the PC computes your times from your rides and the
+  Karoo ends up with the same. Test or simulated rides are detected and do not count.
+
+## 9. Language
+
+Sk-kST speaks Spanish and English:
+
+- **Karoo**: follows the Karoo's language (Spanish if it is set to Spanish, English otherwise).
+  English uses a decimal point (`0.25`) and Spanish a comma (`0,25`).
+- **PC program**: the **ES / EN** selector at the top right of the page. The first time it uses your
+  browser's language.
+- **Command line** (`sk-kst`): the system language. To force one, set the variable
+  `SK_KST_LANG=en` (or `es`).
+
+## 10. Updates
+
+- **Karoo**: it offers new versions like any other app.
+- **PC**: the program shows a notice at the top when there is a new version; download it from the
+  same page. Your data is kept.
+
+## 11. Troubleshooting
+
+| Symptom | What to do |
+|---|---|
+| The Sk-kST fields do not appear on the Karoo | Open the Sk-kST app once and restart the Karoo |
+| The fields say “No segments nearby” | There are no segments within about 5–10 km, or you have not synced yet (the app shows how many segments it has) |
+| The fields only show “--” with the ride running | No GPS yet |
+| The PC does not find the Karoo over WiFi | Karoo on, on the same WiFi and **with no ride in progress** (Sk-kST's WiFi turns off during the ride). If it still does not find it, type the IP the Karoo app shows when pairing |
+| “The Karoo does not recognise this PC” | Pair again (new code in the Karoo app) |
+| “The Karoo does not allow reading its activities” | In the Sk-kST app on the Karoo, **Allow file access** |
+| The 100 m alert does not show | Check that alerts are on. When very fast, the start alert may come straight away |
+| Windows will not open Sk-kST.exe | **More info → Run anyway** |
+
+## 12. Your data
+
+- Everything stays on your PC and your Karoo; Sk-kST does not send your data anywhere. It only checks
+  GitHub for a new version.
+- On the PC, in the `.sk-kst` folder of your user (`%USERPROFILE%\.sk-kst` on Windows, `~/.sk-kst`
+  on Linux): `library` (segments, PRs, averages, efforts) and `activities` (copies of your rides).
+  Back up that folder.
+- WiFi sync only works on your local network and with a paired PC.
+
+## 13. Uninstall
+
+- **Karoo**: uninstall Sk-kST like any app (its data on the Karoo is deleted; the PC's stays).
+- **PC**: delete the program. If you also want to delete your data, delete the `.sk-kst` folder of
+  your user.
+
+---
+
+More details (in Spanish): [field specification](../CAMPOS.md) · [development](../DESARROLLO.md) ·
+[MIT](../../LICENSE) licence.

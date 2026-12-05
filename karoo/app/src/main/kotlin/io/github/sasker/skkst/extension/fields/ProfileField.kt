@@ -1,5 +1,7 @@
 package io.github.sasker.skkst.extension.fields
 
+import io.github.sasker.skkst.core.display.Lang
+import io.github.sasker.skkst.core.display.Texts
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -123,10 +125,10 @@ class ProfilePainter(private val w: Int, private val h: Int, density: Float) {
     }
 
     private fun header(v: ProfileView, d: Display): String {
-        val seg = v.segment ?: return if (d is Display.NotRiding) "Sk-kST" else "Sin segmento"
+        val seg = v.segment ?: return if (d is Display.NotRiding) "Sk-kST" else Texts.of(Lang.current()).noSegment
         val grade = v.gradePct
         return if (grade != null) {
-            "%.1f %%  ·  +%d m".format(grade, (v.ascentLeftM ?: 0.0).roundToInt()).replace('.', ',')
+            "%.1f %%  ·  +%d m".format(grade, (v.ascentLeftM ?: 0.0).roundToInt()).replace('.', Texts.of(Lang.current()).decimalSep)
         } else "${seg.name}  ·  +${seg.elevGainM.roundToInt()} m"
     }
 

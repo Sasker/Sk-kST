@@ -3,68 +3,77 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sk-kST · Segmentos</title>
+  <title data-en="Sk-kST · Segments">Sk-kST · Segmentos</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
+<!-- Textos en español; data-en lleva la traducción inglesa (la aplica i18n.js). -->
 <header>
   <div class="brand"><span class="logo">Sk</span>-kST</div>
   <nav id="tabs">
-    <a href="#crear" data-tab="crear">Crear segmentos</a>
-    <a href="#segmentos" data-tab="segmentos">Mis segmentos <span id="segCountTab" class="badge"></span></a>
-    <a href="#actividades" data-tab="actividades">Actividades <span id="actCountTab" class="badge"></span></a>
-    <a href="#resumen" data-tab="resumen">Resumen</a>
-    <a href="#ruta" data-tab="ruta" id="routeTabLink" hidden>Ruta</a>
-    <a href="#exportar" data-tab="exportar">Exportar al Karoo</a>
+    <a href="#crear" data-tab="crear" data-en="Create segments">Crear segmentos</a>
+    <a href="#segmentos" data-tab="segmentos"><span data-en="My segments">Mis segmentos</span> <span id="segCountTab" class="badge"></span></a>
+    <a href="#actividades" data-tab="actividades"><span data-en="Activities">Actividades</span> <span id="actCountTab" class="badge"></span></a>
+    <a href="#resumen" data-tab="resumen" data-en="Summary">Resumen</a>
+    <a href="#ruta" data-tab="ruta" id="routeTabLink" hidden data-en="Route">Ruta</a>
+    <a href="#exportar" data-tab="exportar" data-en="Export to Karoo">Exportar al Karoo</a>
   </nav>
   <a id="updateBanner" class="update" hidden target="_blank" rel="noopener"></a>
   <div id="libinfo" class="muted"></div>
-  <button id="quitBtn" class="icon" title="Cerrar el programa Sk-kST del PC">Salir</button>
+  <select id="langSel" class="lang" title="Idioma · Language">
+    <option value="es">ES</option>
+    <option value="en">EN</option>
+  </select>
+  <button id="quitBtn" class="icon" title="Cerrar el programa Sk-kST del PC" data-en-title="Close the Sk-kST program on the PC"
+          data-en="Quit">Salir</button>
 </header>
 
 <!-- 1. Crear segmentos ------------------------------------------------------------------------>
 <main class="tab" id="tab-crear">
   <aside>
     <section>
-      <h2><span class="num">1</span> Abrir una ruta</h2>
+      <h2><span class="num">1</span> <span data-en="Open a route">Abrir una ruta</span></h2>
       <label id="drop" class="drop">
         <input id="trackFile" type="file" accept=".gpx,.tcx,.fit,.gz" hidden>
-        <strong>Abrir GPX, TCX o FIT</strong>
-        <span class="muted small">también comprimidos (.gz)</span>
-        <span class="muted">o arrástralo aquí</span>
+        <strong data-en="Open GPX, TCX or FIT">Abrir GPX, TCX o FIT</strong>
+        <span class="muted small" data-en="compressed too (.gz)">también comprimidos (.gz)</span>
+        <span class="muted" data-en="or drop it here">o arrástralo aquí</span>
       </label>
       <div id="trackInfo" class="muted small"></div>
     </section>
 
     <section id="segSection" class="disabled">
-      <h2><span class="num">2</span> <span id="segTitle">Nuevo segmento</span>
-        <button id="newSegBtn" class="icon push" hidden title="Empezar otro segmento sobre la misma ruta">＋ Nuevo segmento</button></h2>
-      <p class="hint" id="hint">Haz clic en la ruta (mapa o perfil) para marcar el <b>inicio</b> y después el <b>final</b>.
+      <h2><span class="num">2</span> <span id="segTitle" data-en="New segment">Nuevo segmento</span>
+        <button id="newSegBtn" class="icon push" hidden title="Empezar otro segmento sobre la misma ruta"
+                data-en-title="Start another segment on the same route" data-en="＋ New segment">＋ Nuevo segmento</button></h2>
+      <p class="hint" id="hint" data-en="Click on the route (map or profile) to mark the &lt;b&gt;start&lt;/b&gt; and then the &lt;b&gt;finish&lt;/b&gt;.
+        You can also drag over the profile. Markers can be moved.">Haz clic en la ruta (mapa o perfil) para marcar el <b>inicio</b> y después el <b>final</b>.
         También puedes arrastrar sobre el perfil. Los marcadores se pueden mover.</p>
       <div class="row">
-        <label>Inicio (km)<input id="startKm" type="number" step="0.01" min="0"></label>
-        <label>Final (km)<input id="endKm" type="number" step="0.01" min="0"></label>
+        <label><span data-en="Start (km)">Inicio (km)</span><input id="startKm" type="number" step="0.01" min="0"></label>
+        <label><span data-en="Finish (km)">Final (km)</span><input id="endKm" type="number" step="0.01" min="0"></label>
       </div>
-      <label>Nombre<input id="segName" type="text" maxlength="80" placeholder="Alto del Pinar"></label>
-      <label>Checkpoint cada
+      <label><span data-en="Name">Nombre</span><input id="segName" type="text" maxlength="80" placeholder="Alto del Pinar"
+                                                      data-en-placeholder="Hilltop climb"></label>
+      <label><span data-en="Checkpoint every">Checkpoint cada</span>
         <select id="cpEvery">
-          <option value="auto" selected>Automático</option>
+          <option value="auto" selected data-en="Automatic">Automático</option>
           <option value="100">100 m</option>
           <option value="200">200 m</option>
           <option value="300">300 m</option>
           <option value="500">500 m</option>
           <option value="1000">1 km</option>
         </select>
-        <span class="small" id="cpHint">Automático: 100 m si &lt; 1,4 km · 200 m hasta 3 km · 300 m si &gt; 3 km (también mínimo)</span>
+        <span class="small" id="cpHint"></span>
       </label>
       <div id="stats" class="stats"></div>
       <div id="warnings"></div>
-      <label class="check" id="forceRow" hidden><input id="force" type="checkbox"> Forzar (segmento corto)</label>
+      <label class="check" id="forceRow" hidden><input id="force" type="checkbox"> <span data-en="Force (short segment)">Forzar (segmento corto)</span></label>
       <div class="buttons">
-        <button id="saveBtn" class="primary" disabled>Guardar segmento</button>
-        <button id="resetBtn">Limpiar</button>
+        <button id="saveBtn" class="primary" disabled data-en="Save segment">Guardar segmento</button>
+        <button id="resetBtn" data-en="Clear">Limpiar</button>
       </div>
       <div id="saveProgress" class="saveProgress" hidden>
         <div class="progress"><div id="saveBar"></div></div>
@@ -73,8 +82,8 @@
     </section>
 
     <section>
-      <h2><span class="num">3</span> Editar uno existente <span id="segCount" class="badge"></span></h2>
-      <p class="hint">Haz clic en uno para cambiar su inicio, final o nombre. Se abre con la ruta con la que se creó.</p>
+      <h2><span class="num">3</span> <span data-en="Edit an existing one">Editar uno existente</span> <span id="segCount" class="badge"></span></h2>
+      <p class="hint" data-en="Click one to change its start, finish or name. It opens with the route it was created from.">Haz clic en uno para cambiar su inicio, final o nombre. Se abre con la ruta con la que se creó.</p>
       <div id="segList" class="list"></div>
     </section>
   </aside>
@@ -84,7 +93,7 @@
     <div class="profileWrap">
       <canvas id="profile" class="interactive"></canvas>
       <div id="profileTip" class="profileTip" hidden></div>
-      <div id="profileEmpty" class="profileEmpty muted">Abre una ruta para ver su perfil</div>
+      <div id="profileEmpty" class="profileEmpty muted" data-en="Open a route to see its profile">Abre una ruta para ver su perfil</div>
     </div>
   </div>
 </main>
@@ -93,13 +102,15 @@
 <main class="tab" id="tab-segmentos" hidden>
   <aside class="narrow">
     <section>
-      <h2>Mis segmentos <span id="segCount2" class="badge"></span></h2>
-      <div class="buttons"><button id="rescanAllBtn" title="Recalcula las pasadas, PR y Media 6 de todos los segmentos con todas tus actividades guardadas">↻ Buscar pasadas en todas mis actividades</button></div>
+      <h2><span data-en="My segments">Mis segmentos</span> <span id="segCount2" class="badge"></span></h2>
+      <div class="buttons"><button id="rescanAllBtn" title="Recalcula las pasadas, PR y Media 6 de todos los segmentos con todas tus actividades guardadas"
+        data-en-title="Recomputes efforts, PRs and AVG 6 of every segment from all your saved activities"
+        data-en="↻ Find efforts in all my activities">↻ Buscar pasadas en todas mis actividades</button></div>
       <div id="rescanAll" class="small" hidden>
         <div class="progress"><div id="rescanBar"></div></div>
         <div id="rescanText"></div>
       </div>
-      <p class="hint">Al guardar un segmento, sus pasadas ya se buscan solas. Este botón repasa todos de una vez.</p>
+      <p class="hint" data-en="When you save a segment its efforts are found automatically. This button goes over all of them at once.">Al guardar un segmento, sus pasadas ya se buscan solas. Este botón repasa todos de una vez.</p>
       <div id="segBrowse" class="list"></div>
     </section>
   </aside>
@@ -108,12 +119,12 @@
     <div class="profileWrap">
       <canvas id="segProfile"></canvas>
       <div id="segProfileTip" class="profileTip" hidden></div>
-      <div id="segProfileEmpty" class="profileEmpty muted">Elige un segmento para ver su perfil</div>
+      <div id="segProfileEmpty" class="profileEmpty muted" data-en="Pick a segment to see its profile">Elige un segmento para ver su perfil</div>
       <div id="segLegend" class="gradeLegend" hidden></div>
     </div>
   </div>
   <aside class="detail" id="segDetail">
-    <div class="empty muted">Elige un segmento de la lista o del mapa.</div>
+    <div class="empty muted" data-en="Pick a segment from the list or the map.">Elige un segmento de la lista o del mapa.</div>
   </aside>
 </main>
 
@@ -121,50 +132,56 @@
 <main class="tab" id="tab-actividades" hidden>
   <aside>
     <section id="importBox" class="importBox" hidden>
-      <h2>Importación</h2>
+      <h2 data-en="Import">Importación</h2>
       <div class="progress"><div id="progBar"></div></div>
       <div id="progText" class="small"></div>
       <div id="progCounts" class="small muted"></div>
       <div id="scanResult" class="small"></div>
     </section>
     <section>
-      <h2>Mis carpetas</h2>
-      <p class="hint">Escribe la ruta de la carpeta donde guardas tus salidas. Se recuerda, y cuando
+      <h2 data-en="My folders">Mis carpetas</h2>
+      <p class="hint" data-en="Type the path of the folder where you keep your rides. It is remembered, and when
+        you add new rides just press &lt;b&gt;Update&lt;/b&gt;: only new files are read.">Escribe la ruta de la carpeta donde guardas tus salidas. Se recuerda, y cuando
         añadas salidas nuevas basta con pulsar <b>Actualizar</b>: solo se leen los ficheros nuevos.</p>
       <div class="row path">
-        <input id="scanPath" type="text" placeholder="D:\Actividades">
-        <button id="scanPathBtn" class="primary">Añadir</button>
+        <input id="scanPath" type="text" placeholder="D:\Actividades" data-en-placeholder="D:\Activities">
+        <button id="scanPathBtn" class="primary" data-en="Add">Añadir</button>
       </div>
       <div id="folderList" class="list folders"></div>
-      <div class="buttons"><button id="refreshBtn" hidden>Actualizar mis carpetas</button></div>
+      <div class="buttons"><button id="refreshBtn" hidden data-en="Update my folders">Actualizar mis carpetas</button></div>
     </section>
     <section>
-      <h2>Ficheros sueltos</h2>
-      <p class="hint">También puedes elegir ficheros o una carpeta desde el navegador. Así no se recuerda la
+      <h2 data-en="Single files">Ficheros sueltos</h2>
+      <p class="hint" data-en="You can also pick files or a folder from the browser. The folder is not remembered then
+        and every file has to be uploaded (the ones already saved are recognised and skipped).">También puedes elegir ficheros o una carpeta desde el navegador. Así no se recuerda la
         carpeta y hay que subir todos los ficheros (los ya guardados se reconocen y se saltan).</p>
       <div class="buttons">
-        <label class="button">Elegir ficheros<input id="scanFiles" type="file" multiple accept=".gpx,.tcx,.fit,.gz" hidden></label>
-        <label class="button">Elegir carpeta<input id="scanDir" type="file" webkitdirectory multiple hidden></label>
+        <label class="button"><span data-en="Pick files">Elegir ficheros</span><input id="scanFiles" type="file" multiple accept=".gpx,.tcx,.fit,.gz" hidden></label>
+        <label class="button"><span data-en="Pick a folder">Elegir carpeta</span><input id="scanDir" type="file" webkitdirectory multiple hidden></label>
       </div>
     </section>
     <section>
-      <p class="hint">Se descartan las repetidas (misma hora de inicio ±1 min y distancia parecida). Si la
+      <p class="hint" data-en="Repeats are discarded (same start time ±1 min and similar distance). If the
+        same ride arrives as a FIT, the FIT is kept.">Se descartan las repetidas (misma hora de inicio ±1 min y distancia parecida). Si la
         misma salida llega como FIT, se queda el FIT.</p>
       <div id="actFolder" class="small muted"></div>
     </section>
   </aside>
   <div class="mainArea scroll">
     <div class="tableHead">
-      <h2>Todas las actividades <span id="actCount" class="badge"></span></h2>
-      <input id="actFilter" type="search" placeholder="Filtrar por nombre o fecha (2026-11)">
-      <label class="check inline"><input id="actOnlyPasses" type="checkbox"> Solo con pasadas</label>
+      <h2><span data-en="All activities">Todas las actividades</span> <span id="actCount" class="badge"></span></h2>
+      <input id="actFilter" type="search" placeholder="Filtrar por nombre o fecha (2026-11)" data-en-placeholder="Filter by name or date (2026-11)">
+      <label class="check inline"><input id="actOnlyPasses" type="checkbox"> <span data-en="Only with efforts">Solo con pasadas</span></label>
     </div>
     <table class="acts">
-      <thead><tr><th>Fecha</th><th>Nombre</th><th class="n">Distancia</th><th class="n">Duración</th><th class="n" title="Velocidad media en movimiento, km/h">km/h</th><th class="n" title="Pulso medio">ppm</th>
-        <th class="n">Desnivel</th><th class="n">Pasadas</th><th></th></tr></thead>
+      <thead><tr><th data-en="Date">Fecha</th><th data-en="Name">Nombre</th><th class="n" data-en="Distance">Distancia</th>
+        <th class="n" data-en="Duration">Duración</th>
+        <th class="n" title="Velocidad media en movimiento, km/h" data-en-title="Average moving speed, km/h">km/h</th>
+        <th class="n" title="Pulso medio" data-en-title="Average heart rate" data-en="bpm">ppm</th>
+        <th class="n" data-en="Elevation">Desnivel</th><th class="n" data-en="Efforts">Pasadas</th><th></th></tr></thead>
       <tbody id="actRows"></tbody>
     </table>
-    <div id="actEmpty" class="muted empty" hidden>No hay actividades guardadas. Añádelas desde la izquierda.</div>
+    <div id="actEmpty" class="muted empty" hidden data-en="No saved activities. Add them on the left.">No hay actividades guardadas. Añádelas desde la izquierda.</div>
   </div>
 </main>
 
@@ -172,24 +189,27 @@
 <main class="tab" id="tab-resumen" hidden>
   <div class="mainArea scroll">
     <div class="tableHead">
-      <h2>Resumen de actividades</h2>
-      <button id="sumExpand" class="icon">Desplegar / plegar todo</button>
-      <span class="muted small">Clic en un año para ver sus meses</span>
+      <h2 data-en="Activity summary">Resumen de actividades</h2>
+      <button id="sumExpand" class="icon" data-en="Expand / collapse all">Desplegar / plegar todo</button>
+      <span class="muted small" data-en="Click a year to see its months">Clic en un año para ver sus meses</span>
     </div>
     <table class="acts summary">
-      <thead><tr><th></th><th class="n">Actividades</th><th class="n">Distancia (km)</th><th class="n">Tiempo total</th>
-        <th class="n">Desnivel</th><th class="n">Distancia media</th><th class="n">Tiempo medio</th>
-        <th class="n">Desnivel medio</th><th class="n">Distancia máx.</th></tr></thead>
+      <thead><tr><th></th><th class="n" data-en="Activities">Actividades</th><th class="n" data-en="Distance (km)">Distancia (km)</th>
+        <th class="n" data-en="Total time">Tiempo total</th>
+        <th class="n" data-en="Elevation">Desnivel</th><th class="n" data-en="Avg distance">Distancia media</th>
+        <th class="n" data-en="Avg time">Tiempo medio</th>
+        <th class="n" data-en="Avg elevation">Desnivel medio</th><th class="n" data-en="Max distance">Distancia máx.</th></tr></thead>
       <tbody id="sumRows"></tbody>
     </table>
-    <div id="sumEmpty" class="muted empty" hidden>No hay actividades guardadas. Añádelas en <a href="#actividades">Actividades</a>.</div>
+    <div id="sumEmpty" class="muted empty" hidden data-en="No saved activities. Add them in &lt;a href=&quot;#actividades&quot;&gt;Activities&lt;/a&gt;.">No hay actividades guardadas. Añádelas en <a href="#actividades">Actividades</a>.</div>
   </div>
 </main>
 
 <!-- 4. Ruta completa ---------------------------------------------------------------------------->
 <main class="tab" id="tab-ruta" hidden>
   <aside id="routeSide">
-    <div class="empty muted">Abre una ruta desde una pasada de <a href="#segmentos">Mis segmentos</a>
+    <div class="empty muted" data-en="Open a route from an effort in &lt;a href=&quot;#segmentos&quot;&gt;My segments&lt;/a&gt;
+      or from &lt;a href=&quot;#actividades&quot;&gt;Activities&lt;/a&gt;.">Abre una ruta desde una pasada de <a href="#segmentos">Mis segmentos</a>
       o desde <a href="#actividades">Actividades</a>.</div>
   </aside>
   <div class="mainArea">
@@ -206,40 +226,46 @@
 <main class="tab" id="tab-exportar" hidden>
   <div class="page">
     <section class="card">
-      <h2>Sincronizar con el Karoo</h2>
-      <p class="hint">Por WiFi (emparejado) o con el Karoo conectado por cable: baja las salidas nuevas a tu carpeta de actividades
+      <h2 data-en="Sync with the Karoo">Sincronizar con el Karoo</h2>
+      <p class="hint" data-en="Over WiFi (paired) or with the Karoo connected by USB: downloads new rides to your activities folder
+        (discarding simulated ones), computes efforts, PRs and AVG 6 on the PC, checks they match what the
+        Karoo measured and sends it the package &lt;b&gt;forced&lt;/b&gt;: its records end up equal to the PC's.
+        Same as &lt;code&gt;sk-kst karoo sync&lt;/code&gt;.">Por WiFi (emparejado) o con el Karoo conectado por cable: baja las salidas nuevas a tu carpeta de actividades
         (descartando las simuladas), calcula en el PC pasadas, PR y Media 6, comprueba que cuadran con lo
         que midió el Karoo y le envía el paquete <b>forzado</b>: sus récords quedan iguales a los del PC.
         Es lo mismo que <code>sk-kst karoo sync</code>.</p>
-      <div id="karooLink" class="small muted">Buscando el Karoo…</div>
-      <div class="buttons"><button id="syncBtn" class="primary">⇅ Sincronizar con el Karoo</button></div>
+      <div id="karooLink" class="small muted"></div>
+      <div class="buttons"><button id="syncBtn" class="primary" data-en="⇅ Sync with the Karoo">⇅ Sincronizar con el Karoo</button></div>
       <div id="syncBox" class="saveProgress" hidden>
         <div class="progress"><div id="syncBar"></div></div>
         <div id="syncText" class="small"></div>
       </div>
     </section>
     <section class="card">
-      <h2>Emparejar por WiFi</h2>
-      <p class="hint">Una sola vez. En el Karoo: app <b>Sk-kST</b> → <b>Emparejar con un PC</b>. Escribe aquí el código
+      <h2 data-en="Pair over WiFi">Emparejar por WiFi</h2>
+      <p class="hint" data-en="Only once. On the Karoo: &lt;b&gt;Sk-kST&lt;/b&gt; app → &lt;b&gt;Pair with a PC&lt;/b&gt;. Type here the 6-digit
+        code it shows (valid for 5 minutes). The Karoo and the PC must be on the same WiFi with no ride in progress.
+        To read your rides over WiFi, on that same screen also press &lt;b&gt;Allow file access&lt;/b&gt;.">Una sola vez. En el Karoo: app <b>Sk-kST</b> → <b>Emparejar con un PC</b>. Escribe aquí el código
         de 6 dígitos que aparece (vale 5 minutos). El Karoo y el PC deben estar en la misma WiFi y sin actividad en curso.
         Para leer tus salidas por WiFi, en esa misma pantalla pulsa también <b>Permitir acceso a los archivos</b>.</p>
       <div class="row path">
         <input id="pairCode" type="text" inputmode="numeric" maxlength="7" placeholder="123 456">
-        <input id="pairHost" type="text" placeholder="IP (solo si no lo encuentra)">
-        <button id="pairBtn">Emparejar</button>
+        <input id="pairHost" type="text" placeholder="IP (solo si no lo encuentra)" data-en-placeholder="IP (only if it is not found)">
+        <button id="pairBtn" data-en="Pair">Emparejar</button>
       </div>
       <div id="pairResult" class="small"></div>
     </section>
     <section class="card">
-      <h2>Paquete para el Karoo</h2>
-      <p class="hint">Reúne tus segmentos, PR y Media 6 en el formato que lee la extensión Sk-kST.</p>
+      <h2 data-en="Package for the Karoo">Paquete para el Karoo</h2>
+      <p class="hint" data-en="Gathers your segments, PRs and AVG 6 in the format the Sk-kST extension reads.">Reúne tus segmentos, PR y Media 6 en el formato que lee la extensión Sk-kST.</p>
       <div id="pkgSummary" class="stats"></div>
       <div class="buttons">
-        <button id="pushBtn">Enviar al Karoo sin bajar actividades</button>
-        <button id="pkgBtn">Solo generar el paquete</button>
-        <a id="zipLink" class="button" href="/api/package.zip">Descargar .zip</a>
+        <button id="pushBtn" data-en="Send to the Karoo without downloading activities">Enviar al Karoo sin bajar actividades</button>
+        <button id="pkgBtn" data-en="Only build the package">Solo generar el paquete</button>
+        <a id="zipLink" class="button" href="/api/package.zip" data-en="Download .zip">Descargar .zip</a>
       </div>
-      <p class="hint">Para enviarlo, conecta el Karoo por USB con la depuración activada (es lo mismo que
+      <p class="hint" data-en="To send it, connect the Karoo over USB with debugging enabled (same as
+        &lt;code&gt;sk-kst karoo push&lt;/code&gt;).">Para enviarlo, conecta el Karoo por USB con la depuración activada (es lo mismo que
         <code>sk-kst karoo push</code>).</p>
       <div id="pkgResult" class="small"></div>
     </section>
@@ -250,6 +276,7 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="/static/i18n.js"></script>
 <script src="/static/common.js"></script>
 <script src="/static/create.js"></script>
 <script src="/static/segments.js"></script>

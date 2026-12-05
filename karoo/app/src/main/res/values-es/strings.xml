@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Español. extension_name y main_title no van aquí: values-es ganaría al values de la variante Dev. -->
+<resources>
+
+    <string name="f_segment">kST Segmento</string>
+    <string name="f_segment_d">Nombre del segmento, próximo segmento, aviso de trazado y resultado</string>
+    <string name="f_time">kST Tiempo</string>
+    <string name="f_time_d">Tiempo dentro del segmento</string>
+    <string name="f_pr">kST PR</string>
+    <string name="f_pr_d">Tu mejor tiempo en el segmento</string>
+    <string name="f_delta_pr">kST Δ PR</string>
+    <string name="f_delta_pr_d">Diferencia con el PR en el mismo punto (verde/gris/rojo)</string>
+    <string name="f_projection">kST Proyección</string>
+    <string name="f_projection_d">Tiempo final estimado frente al PR o a la Media 6</string>
+    <string name="f_remaining">kST Restante</string>
+    <string name="f_remaining_d">Distancia a la meta (o al inicio al acercarte)</string>
+    <string name="f_average">kST Media 6</string>
+    <string name="f_average_d">Media de tus últimas 6 pasadas</string>
+    <string name="f_delta_average">kST Δ Media 6</string>
+    <string name="f_delta_average_d">Diferencia con tu media en el mismo punto (verde/gris/rojo)</string>
+    <string name="f_pr_average">kST PR | Media 6</string>
+    <string name="f_pr_average_d">Doble: tu PR y la media de tus últimas 6 pasadas</string>
+    <string name="f_deltas">kST Δ PR | Δ Media 6</string>
+    <string name="f_deltas_d">Doble: diferencia con el PR y con tu media, cada una con su color</string>
+    <string name="f_triple">kST Triple</string>
+    <string name="f_triple_d">3 datos configurables (por defecto Tiempo, Restante, Proyección)</string>
+    <string name="f_hud">kST HUD</string>
+    <string name="f_hud_d">4 datos configurables en una fila (por defecto Tiempo, Restante, Δ PR, Δ Media 6)</string>
+    <string name="f_hud_refs">kST HUD referencias</string>
+    <string name="f_hud_refs_d">4 datos configurables (por defecto PR, Media 6, Δ PR, Δ Media 6)</string>
+    <string name="f_panel">kST Panel</string>
+    <string name="f_panel_d">6 datos configurables en un bloque grande (ideal para la página del mapa)</string>
+    <string name="f_progress">kST Segmento + progreso</string>
+    <string name="f_progress_d">Nombre, % recorrido, lo que queda y barra con tu posición y el fantasma</string>
+    <string name="f_segment_panel">kST Segmento + panel</string>
+    <string name="f_segment_panel_d">Para páginas de 2 filas: progreso del segmento arriba y 6 datos configurables debajo</string>
+    <string name="f_profile">kST Perfil</string>
+    <string name="f_profile_d">Perfil del segmento con tu posición y el fantasma</string>
+</resources>

@@ -25,6 +25,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .activities import ActivityStore, ImportResult
+from .i18n import tr
 from .library import ApplyResult, Library
 from .matcher import Effort, iso
 from .package import build_package
@@ -58,13 +59,14 @@ def adb_exe() -> str:
         exe = Path(home) / "platform-tools" / ("adb.exe" if os.name == "nt" else "adb")
         if exe.exists():
             return str(exe)
-    raise KarooError("No se encuentra adb (solo hace falta para el cable; por WiFi no): instala las «platform-tools» de Android y añádelas al PATH, o define ANDROID_HOME (docs/DESARROLLO.md)")
+    raise KarooError(tr("No se encuentra adb (solo hace falta para el cable; por WiFi no): instala las «platform-tools» de Android y añádelas al PATH, o define ANDROID_HOME (docs/DESARROLLO.md)",
+                         "adb not found (only needed for USB, not for WiFi): install the Android “platform-tools” and add them to PATH, or set ANDROID_HOME (docs/DESARROLLO.md)"))
 
 
 def _adb(*args: str, check: bool = True) -> str:
     res = subprocess.run([adb_exe(), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if check and res.returncode != 0:
-        raise KarooError((res.stderr or res.stdout).strip() or f"adb {' '.join(args)} falló")
+        raise KarooError((res.stderr or res.stdout).strip() or f"adb {' '.join(args)} " + tr("falló", "failed"))
     return res.stdout
 
 
@@ -73,11 +75,11 @@ def device() -> str:
     lines = [l.split() for l in _adb("devices").splitlines()[1:] if l.strip()]
     ready = [l[0] for l in lines if len(l) > 1 and l[1] == "device"]
     if any(len(l) > 1 and l[1] == "unauthorized" for l in lines):
-        raise KarooError("El Karoo pide autorizar la depuración USB: acepta el aviso en su pantalla")
+        raise KarooError(tr("El Karoo pide autorizar la depuración USB: acepta el aviso en su pantalla", "The Karoo asks to authorise USB debugging: accept the prompt on its screen"))
     if not ready:
-        raise KarooError("No hay ningún Karoo conectado (enciende la pantalla y revisa el cable)")
+        raise KarooError(tr("No hay ningún Karoo conectado (enciende la pantalla y revisa el cable)", "No Karoo connected (turn the screen on and check the cable)"))
     if len(ready) > 1:
-        raise KarooError(f"Hay varios dispositivos conectados: {', '.join(ready)}")
+        raise KarooError(tr("Hay varios dispositivos conectados: ", "Several devices connected: ") + ", ".join(ready))
     return ready[0]
 
 
@@ -216,7 +218,7 @@ def sync(library: Library, res: ImportResult | None = None, push_after: bool = T
     t.check_ready()
     out = SyncResult(serial=t.name)
     if t.riding():
-        raise KarooError("Hay una actividad en curso en el Karoo: termínala o descártala y vuelve a sincronizar")
+        raise KarooError(tr("Hay una actividad en curso en el Karoo: termínala o descártala y vuelve a sincronizar", "A ride is in progress on the Karoo: finish or discard it and sync again"))
 
     store = ActivityStore(library)
     listing = t.fit_listing()
@@ -227,7 +229,7 @@ def sync(library: Library, res: ImportResult | None = None, push_after: bool = T
     with tempfile.TemporaryDirectory(prefix="skkst-sync-") as tmp:
         local: list[Path] = []
         for k, (name, _size, _mt) in enumerate(new, start=1):
-            res.current = f"Bajando del Karoo ({t.kind}) {k} de {len(new)}: {name}"
+            res.current = tr(f"Bajando del Karoo ({t.kind}) {k} de {len(new)}: {name}", f"Downloading from the Karoo ({t.kind}) {k} of {len(new)}: {name}")
             res.files = len(new)
             res.done = 0
             dest = Path(tmp) / name
@@ -241,7 +243,7 @@ def sync(library: Library, res: ImportResult | None = None, push_after: bool = T
 
     _check_karoo_efforts(library, out, res, t)
     if push_after:
-        res.current = "Enviando el paquete al Karoo…"
+        res.current = tr("Enviando el paquete al Karoo…", "Sending the package to the Karoo…")
         out.push = push(library, authoritative=True, transport=t)
     res.current = ""
     return out
@@ -253,7 +255,7 @@ def _check_karoo_efforts(library: Library, out: SyncResult, res: ImportResult, t
     names = t.effort_names()
     if not names:
         return
-    res.current = "Comparando con las pasadas medidas por el Karoo…"
+    res.current = tr("Comparando con las pasadas medidas por el Karoo…", "Comparing with the efforts measured by the Karoo…")
     segs = {s["id"]: s for s in library.segments()}
     efforts = [effort_from_json(d) for d in t.read_efforts(names).values()]
     missing: list[Effort] = []
@@ -310,8 +312,9 @@ class AdbTransport(Transport):
 
     def check_ready(self) -> None:
         if not _installed():
-            raise KarooError(f"La extensión {'Sk-kST Dev' if APP_ID == APP_DEV else 'Sk-kST'} no está instalada "
-                             f"en el Karoo ({APP_ID})")
+            name = 'Sk-kST Dev' if APP_ID == APP_DEV else 'Sk-kST'
+            raise KarooError(tr(f"La extensión {name} no está instalada en el Karoo ({APP_ID})",
+                                f"The {name} extension is not installed on the Karoo ({APP_ID})"))
 
     def riding(self) -> bool:
         return riding()
@@ -441,8 +444,10 @@ class WifiTransport(Transport):
         except urllib.error.HTTPError as e:
             return e.code, e.read()
         except (urllib.error.URLError, OSError) as e:
-            raise KarooError(f"No se puede hablar con el Karoo en {self.name} por WiFi ({e}). ¿Está encendido, "
-                             "en la misma WiFi y sin actividad en curso?") from e
+            raise KarooError(tr(f"No se puede hablar con el Karoo en {self.name} por WiFi ({e}). ¿Está encendido, "
+                                "en la misma WiFi y sin actividad en curso?",
+                                f"Cannot talk to the Karoo at {self.name} over WiFi ({e}). Is it on, "
+                                "on the same WiFi and with no ride in progress?")) from e
 
     def _json(self, method: str, path: str, body: bytes | None = None, auth: bool = True):
         code, data = self._req(method, path, body, auth)
@@ -451,10 +456,10 @@ class WifiTransport(Transport):
         except ValueError:
             doc = None
         if code == 401:
-            raise KarooError("El Karoo no reconoce este PC: vuelve a emparejarlos (sk-kst karoo pair)")
+            raise KarooError(tr("El Karoo no reconoce este PC: vuelve a emparejarlos (sk-kst karoo pair)", "The Karoo does not recognise this PC: pair them again (sk-kst karoo pair)"))
         if code >= 400:
             err = doc.get("error") if isinstance(doc, dict) else str(code)
-            raise KarooError(f"El Karoo respondió {code} ({err}) a {method} {path}")
+            raise KarooError(tr(f"El Karoo respondió {code} ({err}) a {method} {path}", f"The Karoo answered {code} ({err}) to {method} {path}"))
         return doc
 
     def hello(self) -> dict:
@@ -464,9 +469,10 @@ class WifiTransport(Transport):
     def check_ready(self) -> None:
         h = self.hello()
         if h.get("app") != APP_ID:
-            raise KarooError(f"En {self.name} responde {h.get('app')}, no {APP_ID} (¿variante Dev? usa --dev)")
+            raise KarooError(tr(f"En {self.name} responde {h.get('app')}, no {APP_ID} (¿variante Dev? usa --dev)",
+                                f"{self.name} answers as {h.get('app')}, not {APP_ID} (Dev variant? use --dev)"))
         if not h.get("paired"):
-            raise KarooError("El Karoo no reconoce este PC: vuelve a emparejarlos (sk-kst karoo pair)")
+            raise KarooError(tr("El Karoo no reconoce este PC: vuelve a emparejarlos (sk-kst karoo pair)", "The Karoo does not recognise this PC: pair them again (sk-kst karoo pair)"))
         self.name = f"{h.get('name', 'Karoo')} ({self.host}, WiFi)"
 
     def riding(self) -> bool:
@@ -482,17 +488,19 @@ class WifiTransport(Transport):
     def fit_listing(self):
         code, data = self._req("GET", "/fits")
         if code == 403:
-            raise KarooError("El Karoo no deja leer sus actividades: en la app Sk-kST del Karoo pulsa «Permitir acceso "
-                             "a los archivos» (o concédelo por cable: docs/DESARROLLO.md, sección 5)")
+            raise KarooError(tr("El Karoo no deja leer sus actividades: en la app Sk-kST del Karoo pulsa «Permitir acceso "
+                                "a los archivos» (o concédelo por cable: docs/DESARROLLO.md, sección 5)",
+                                "The Karoo does not allow reading its activities: in the Sk-kST app on the Karoo press "
+                                "“Allow file access” (or grant it over USB: docs/DESARROLLO.md, section 5)"))
         if code >= 400:
-            raise KarooError(f"El Karoo respondió {code} al pedir la lista de actividades")
+            raise KarooError(tr(f"El Karoo respondió {code} al pedir la lista de actividades", f"The Karoo answered {code} when asked for the activity list"))
         rows = [(f["name"], int(f["size"]), int(f["mtime"])) for f in json.loads(data.decode("utf-8"))]
         return sorted(rows, key=lambda r: r[2])
 
     def download_fit(self, name, dest):
         code, data = self._req("GET", f"/fits/{name}")
         if code != 200:
-            raise KarooError(f"No se pudo bajar {name} del Karoo ({code})")
+            raise KarooError(tr(f"No se pudo bajar {name} del Karoo ({code})", f"Could not download {name} from the Karoo ({code})"))
         Path(dest).write_bytes(data)
 
     def effort_names(self):
@@ -522,24 +530,27 @@ def pair(code: str, host: str | None = None, port: int | None = None) -> dict:
     if host is None:
         found = discover()
         if not found:
-            raise KarooError("No encuentro el Karoo en la red: ¿está encendido, en la misma WiFi y sin actividad? "
-                             "También puedes indicar su IP (la muestra la app Sk-kST del Karoo)")
+            raise KarooError(tr("No encuentro el Karoo en la red: ¿está encendido, en la misma WiFi y sin actividad? "
+                                "También puedes indicar su IP (la muestra la app Sk-kST del Karoo)",
+                                "Cannot find the Karoo on the network: is it on, on the same WiFi and with no ride? "
+                                "You can also give its IP (the Sk-kST app on the Karoo shows it)"))
         if len(found) > 1:
-            raise KarooError("Hay varios Karoo en la red: indica la IP del tuyo (" +
+            raise KarooError(tr("Hay varios Karoo en la red: indica la IP del tuyo (", "Several Karoos on the network: give the IP of yours (") +
                              ", ".join(f"{d['name']} {d['host']}" for d in found) + ")")
         host, port = found[0]["host"], found[0]["port"]
     t = WifiTransport(host, port or DEFAULT_PORT)
     h = t.hello()
     if h.get("app") != APP_ID:
-        raise KarooError(f"En {t.name} responde {h.get('app')}, no {APP_ID} (¿variante Dev? usa --dev)")
+        raise KarooError(tr(f"En {t.name} responde {h.get('app')}, no {APP_ID} (¿variante Dev? usa --dev)",
+                            f"{t.name} answers as {h.get('app')}, not {APP_ID} (Dev variant? use --dev)"))
     body = json.dumps({"code": code.replace(" ", "").strip(), "pc": socket.gethostname()}).encode()
     code_, data = t._req("POST", "/pair", body, auth=False)
     if code_ == 403:
-        raise KarooError("Código incorrecto o caducado: pide uno nuevo en la app Sk-kST del Karoo")
+        raise KarooError(tr("Código incorrecto o caducado: pide uno nuevo en la app Sk-kST del Karoo", "Wrong or expired code: ask for a new one in the Sk-kST app on the Karoo"))
     if code_ == 429:
-        raise KarooError("Demasiados intentos: pide un código nuevo en la app Sk-kST del Karoo")
+        raise KarooError(tr("Demasiados intentos: pide un código nuevo en la app Sk-kST del Karoo", "Too many attempts: ask for a new code in the Sk-kST app on the Karoo"))
     if code_ != 200:
-        raise KarooError(f"El Karoo respondió {code_} al emparejar")
+        raise KarooError(tr(f"El Karoo respondió {code_} al emparejar", f"The Karoo answered {code_} when pairing"))
     info = {"host": t.host, "port": t.port, "token": json.loads(data)["token"], "name": h.get("name", "Karoo")}
     _save_device(APP_ID, info)
     return info
@@ -549,8 +560,10 @@ def wifi_transport(discover_timeout: float = 3.0) -> WifiTransport:
     """El Karoo emparejado por WiFi: en la última dirección conocida o, si cambió, buscándolo en la red."""
     info = paired_devices().get(APP_ID)
     if not info:
-        raise KarooError("No hay ningún Karoo conectado por cable ni emparejado por WiFi. Para la WiFi: en la app "
-                         "Sk-kST del Karoo pulsa «Emparejar con un PC» y escribe el código en el PC (sk-kst karoo pair)")
+        raise KarooError(tr("No hay ningún Karoo conectado por cable ni emparejado por WiFi. Para la WiFi: en la app "
+                            "Sk-kST del Karoo pulsa «Emparejar con un PC» y escribe el código en el PC (sk-kst karoo pair)",
+                            "No Karoo connected over USB or paired over WiFi. For WiFi: in the Sk-kST app on the "
+                            "Karoo press “Pair with a PC” and type the code on the PC (sk-kst karoo pair)"))
     t = WifiTransport(info["host"], info["port"], info["token"])
     try:
         t.hello()
@@ -565,8 +578,10 @@ def wifi_transport(discover_timeout: float = 3.0) -> WifiTransport:
             continue
         _save_device(APP_ID, {**info, "host": d["host"], "port": d["port"]})
         return t
-    raise KarooError("El Karoo emparejado no aparece en la WiFi: ¿está encendido, en la misma red y sin actividad "
-                     "en curso? (o conéctalo por cable)")
+    raise KarooError(tr("El Karoo emparejado no aparece en la WiFi: ¿está encendido, en la misma red y sin actividad "
+                        "en curso? (o conéctalo por cable)",
+                        "The paired Karoo does not show up on the WiFi: is it on, on the same network and with no ride "
+                        "in progress? (or connect it over USB)"))
 
 
 def connect(prefer: str | None = None) -> Transport:
@@ -581,4 +596,4 @@ def connect(prefer: str | None = None) -> Transport:
         try:
             return wifi_transport()
         except KarooError as wifi_error:
-            raise KarooError(f"{wifi_error} (por cable: {cable_error})") from wifi_error
+            raise KarooError(f"{wifi_error} (" + tr("por cable", "over USB") + f": {cable_error})") from wifi_error

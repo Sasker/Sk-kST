@@ -84,6 +84,7 @@ Todo lo que lee rutas o actividades acepta GPX, TCX y FIT, también `.gz`.
 | `sk-kst sim <ruta>` | Simulador (abajo) |
 | `sk-kst fit <ruta> -o salida.fit` | Convertir una ruta en actividad FIT (para karoo-ride-replay) |
 | `sk-kst --dev …` | Hablar con la variante Sk-kST Dev (o `SK_KST_KAROO=dev`) |
+| `SK_KST_LANG=es` / `en` | Idioma de los mensajes de la línea de comandos (por defecto, el del sistema). En la web, el selector ES / EN; en el Karoo, el idioma del Karoo. Textos: `t()` en `web/static/i18n.js`, `tr()` en `sk_kst/i18n.py`, `Texts.kt` en `core` y `values` / `values-es` en la app |
 
 ### Simulador
 

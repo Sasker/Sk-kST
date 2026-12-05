@@ -14,6 +14,8 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
+import io.github.sasker.skkst.core.display.Lang
+import io.github.sasker.skkst.core.display.Texts
 import io.github.sasker.skkst.core.display.FieldId
 import io.github.sasker.skkst.core.display.MultiId
 import io.github.sasker.skkst.core.tracker.Reference
@@ -37,6 +39,10 @@ class MainActivity : Activity() {
     private var connected = false
     private val dp get() = resources.displayMetrics.density
 
+    /** Textos de la pantalla en el idioma del Karoo (español o inglés). */
+    private val isEn = Lang.current() == Lang.EN
+    private fun tr(es: String, en: String) = if (isEn) en else es
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = SettingsStore.get(this)
@@ -48,71 +54,77 @@ class MainActivity : Activity() {
             setPadding(pad, pad, pad, pad * 2)
         }
         col.addView(text(getString(R.string.main_title), 20f, bold = true))
-        col.addView(text("Versión ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", 13f))
+        col.addView(text(tr("Versión ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"), 13f))
         status = text("", 14f).also { it.setPadding(0, pad / 2, 0, 0) }
         col.addView(status)
 
-        col.addView(section("Refresco de los campos"))
+        col.addView(section(tr("Refresco de los campos", "Field refresh")))
         col.addView(choices(Settings.REFRESH.map { "$it s" }, Settings.REFRESH.indexOf(s.refreshS)) { i ->
             store.update { it.copy(refreshS = Settings.REFRESH[i]) }
         })
-        col.addView(section("Umbral de color, en segundos"))
-        col.addView(note("Gris si la diferencia es menor; verde o rojo si es mayor."))
+        col.addView(section(tr("Umbral de color, en segundos", "Colour threshold, in seconds")))
+        col.addView(note(tr("Gris si la diferencia es menor; verde o rojo si es mayor.", "Grey if the gap is smaller; green or red if it is larger.")))
         col.addView(choices(Settings.THRESHOLD.map { "$it" }, Settings.THRESHOLD.indexOf(s.colorThresholdS)) { i ->
             store.update { it.copy(colorThresholdS = Settings.THRESHOLD[i]) }
         })
-        col.addView(section("Referencia de proyección y fantasma"))
-        col.addView(choices(listOf("PR", "AVG (Media 6)"), if (s.reference == Reference.PR) 0 else 1) { i ->
+        col.addView(section(tr("Referencia de proyección y fantasma", "Projection and ghost reference")))
+        col.addView(choices(listOf("PR", tr("AVG (Media 6)", "AVG (last 6)")), if (s.reference == Reference.PR) 0 else 1) { i ->
             store.update { it.copy(reference = if (i == 0) Reference.PR else Reference.AVERAGE) }
         })
-        col.addView(note("Se aplica a partir de la siguiente actividad."))
-        col.addView(section("Mostrar el resultado tras terminar"))
+        col.addView(note(tr("Se aplica a partir de la siguiente actividad.", "Applies from the next ride.")))
+        col.addView(section(tr("Mostrar el resultado tras terminar", "Show the result after finishing")))
         col.addView(choices(listOf("15 s", "30 s", "1 min", "2 min"), Settings.RESULT_HOLD.indexOf(s.resultHoldS)) { i ->
             store.update { it.copy(resultHoldS = Settings.RESULT_HOLD[i]) }
         })
-        col.addView(section("Radio de aproximación"))
+        col.addView(section(tr("Radio de aproximación", "Approach radius")))
         col.addView(choices(Settings.APPROACH.map { "$it m" }, Settings.APPROACH.indexOf(s.approachRadiusM)) { i ->
             store.update { it.copy(approachRadiusM = Settings.APPROACH[i]) }
         })
 
-        col.addView(section("Avisos"))
-        col.addView(toggle("Pitidos (empezar, PR, anulado)", s.beeps) { v -> store.update { it.copy(beeps = v) } })
-        col.addView(toggle("Avisos en pantalla", s.alerts) { v -> store.update { it.copy(alerts = v) } })
-        col.addView(toggle("Inicio y meta de los segmentos en el mapa", s.mapPois) { v -> store.update { it.copy(mapPois = v) } })
+        col.addView(section(tr("Avisos", "Alerts")))
+        col.addView(toggle(tr("Pitidos (empezar, PR, anulado)", "Beeps (start, PR, voided)"), s.beeps) { v -> store.update { it.copy(beeps = v) } })
+        col.addView(toggle(tr("Avisos en pantalla", "On-screen alerts"), s.alerts) { v -> store.update { it.copy(alerts = v) } })
+        col.addView(toggle(tr("Inicio y meta de los segmentos en el mapa", "Segment start and finish on the map"), s.mapPois) { v -> store.update { it.copy(mapPois = v) } })
 
         if (BuildConfig.TEST_TOOLS) { // solo en la variante Dev
-            col.addView(section("Pruebas"))
-            col.addView(toggle("Modo pruebas (no guarda pasadas ni PR)", s.testMode) { v ->
+            col.addView(section(tr("Pruebas", "Testing")))
+            col.addView(toggle(tr("Modo pruebas (no guarda pasadas ni PR)", "Test mode (does not save efforts or PRs)"), s.testMode) { v ->
                 store.update { it.copy(testMode = v) }
                 refreshStatus()
             })
-            col.addView(note("Actívalo al reproducir rutas con karoo-ride-replay: a 2× los tiempos salen a la mitad. " +
-                "Se aplica a partir de la siguiente actividad."))
+            col.addView(note(tr("Actívalo al reproducir rutas con karoo-ride-replay: a 2× los tiempos salen a la mitad. " +
+                "Se aplica a partir de la siguiente actividad.",
+                "Turn it on when replaying rides with karoo-ride-replay: at 2× times come out halved. " +
+                "Applies from the next ride.")))
         }
 
-        col.addView(section("Campos compuestos"))
-        col.addView(note("Elige qué dato va en cada casilla. Las posiciones son las de una fila completa; en media fila " +
-            "la rejilla se reorganiza sola."))
+        col.addView(section(tr("Campos compuestos", "Composite fields")))
+        col.addView(note(tr("Elige qué dato va en cada casilla. Las posiciones son las de una fila completa; en media fila " +
+            "la rejilla se reorganiza sola.",
+            "Choose the value for each cell. Positions are those of a full row; on half a row " +
+            "the grid rearranges itself.")))
         for (m in MultiId.entries.filter { it.configurable }) col.addView(compoundCard(m))
 
-        col.addView(section("Sincronizar con el PC por WiFi"))
-        col.addView(note("Con el Karoo y el PC en la misma WiFi, y sin actividad en curso, el PC sincroniza sin cable " +
-            "(botón «Sincronizar con el Karoo» o «sk-kst karoo sync»). Hay que emparejarlos una vez."))
+        col.addView(section(tr("Sincronizar con el PC por WiFi", "Sync with the PC over WiFi")))
+        col.addView(note(tr("Con el Karoo y el PC en la misma WiFi, y sin actividad en curso, el PC sincroniza sin cable " +
+            "(botón «Sincronizar con el Karoo» o «sk-kst karoo sync»). Hay que emparejarlos una vez.",
+            "With the Karoo and the PC on the same WiFi and no ride in progress, the PC syncs without a cable " +
+            "(“Sync with the Karoo” button or “sk-kst karoo sync”). Pair them once.")))
         wifiStatus = text("", 14f)
         col.addView(wifiStatus)
-        col.addView(button("Permitir acceso a los archivos (FIT)") {
+        col.addView(button(tr("Permitir acceso a los archivos (FIT)", "Allow file access (FIT)")) {
             // Android 12: el permiso «Acceso a todos los archivos» se concede en su propia pantalla.
             val pkgUri = android.net.Uri.parse("package:$packageName")
             val intent = android.content.Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, pkgUri)
             runCatching { startActivity(intent) }.onFailure {
-                android.widget.Toast.makeText(this, "Este Karoo no muestra ese ajuste: concédelo por cable (ver el manual en github.com/Sasker/Sk-kST)",
+                android.widget.Toast.makeText(this, tr("Este Karoo no muestra ese ajuste: concédelo por cable (ver el manual en github.com/Sasker/Sk-kST)", "This Karoo does not show that setting: grant it over USB (see the manual at github.com/Sasker/Sk-kST)"),
                     android.widget.Toast.LENGTH_LONG).show()
             }
         })
-        col.addView(button("Emparejar con un PC") {
+        col.addView(button(tr("Emparejar con un PC", "Pair with a PC")) {
             val w = io.github.sasker.skkst.extension.RuntimeHolder.runtime?.wifi
             if (w == null) {
-                android.widget.Toast.makeText(this, "La extensión aún no está en marcha: reinicia el Karoo",
+                android.widget.Toast.makeText(this, tr("La extensión aún no está en marcha: reinicia el Karoo", "The extension is not running yet: restart the Karoo"),
                     android.widget.Toast.LENGTH_LONG).show()
             } else {
                 w.pairing.start()
@@ -121,14 +133,16 @@ class MainActivity : Activity() {
         })
         pairCode = text("", 34f, bold = true).apply { gravity = android.view.Gravity.CENTER; visibility = View.GONE }
         col.addView(pairCode)
-        col.addView(button("Olvidar los PC emparejados") {
+        col.addView(button(tr("Olvidar los PC emparejados", "Forget paired PCs")) {
             io.github.sasker.skkst.extension.RuntimeHolder.runtime?.wifi?.pairing?.forgetAll()
             refreshWifi()
         })
 
-        col.addView(section("Segmentos"))
-        col.addView(note("Desde el PC: «sk-kst karoo sync» (por WiFi o por cable) baja tus salidas, calcula PR y " +
-            "Media 6 y deja aquí los mismos récords que en el PC. Manual: github.com/Sasker/Sk-kST"))
+        col.addView(section(tr("Segmentos", "Segments")))
+        col.addView(note(tr("Desde el PC: «sk-kst karoo sync» (por WiFi o por cable) baja tus salidas, calcula PR y " +
+            "Media 6 y deja aquí los mismos récords que en el PC. Manual: github.com/Sasker/Sk-kST",
+            "From the PC: “sk-kst karoo sync” (over WiFi or USB) downloads your rides, computes PRs and " +
+            "averages and leaves the same records here as on the PC. Manual: github.com/Sasker/Sk-kST")))
 
         setContentView(ScrollView(this).apply { addView(col) })
 
@@ -155,7 +169,7 @@ class MainActivity : Activity() {
     private fun refreshWifi() {
         val w = io.github.sasker.skkst.extension.RuntimeHolder.runtime?.wifi
         if (w == null) {
-            wifiStatus.text = "La extensión aún no está en marcha (se arranca sola; si no, reinicia el Karoo)."
+            wifiStatus.text = tr("La extensión aún no está en marcha (se arranca sola; si no, reinicia el Karoo).", "The extension is not running yet (it starts by itself; if not, restart the Karoo).")
             pairCode.visibility = View.GONE
             return
         }
@@ -163,12 +177,12 @@ class MainActivity : Activity() {
         val n = w.pairing.pairedCount()
         wifiStatus.text = buildString {
             appendLine(when {
-                !w.running -> "Parada: hay una actividad en curso"
-                ip == null -> "Sin WiFi"
-                else -> "Disponible en $ip:${w.port}"
+                !w.running -> tr("Parada: hay una actividad en curso", "Stopped: a ride is in progress")
+                ip == null -> tr("Sin WiFi", "No WiFi")
+                else -> tr("Disponible en $ip:${w.port}", "Available at $ip:${w.port}")
             })
-            appendLine("PC emparejados: $n")
-            append("Acceso a los archivos (FIT): ${if (w.hasFitsAccess()) "permitido" else "NO permitido"}")
+            appendLine(tr("PC emparejados: $n", "Paired PCs: $n"))
+            append(tr("Acceso a los archivos (FIT): ", "File access (FIT): ") + if (w.hasFitsAccess()) tr("permitido", "allowed") else tr("NO permitido", "NOT allowed"))
         }
         val code = w.pairing.activeCode()
         pairCode.visibility = if (code != null) View.VISIBLE else View.GONE
@@ -184,15 +198,16 @@ class MainActivity : Activity() {
         val st = SegmentRuntime.readStatus(this)
         fun n(count: Int, one: String, many: String) = "$count ${if (count == 1) one else many}"
         val pkg = if (st.packageSegments > 0) {
-            "${n(st.packageSegments, "segmento", "segmentos")} y ${n(st.packageRecords, "récord", "récords")} " +
-                "(copiado el ${st.packageGeneratedAt?.take(16)?.replace('T', ' ')} UTC)"
-        } else "sin segmentos: cópialos con «sk-kst karoo push»"
+            val at = st.packageGeneratedAt?.take(16)?.replace('T', ' ')
+            tr("${n(st.packageSegments, "segmento", "segmentos")} y ${n(st.packageRecords, "récord", "récords")} (copiado el $at UTC)",
+                "${n(st.packageSegments, "segment", "segments")} and ${n(st.packageRecords, "record", "records")} (copied $at UTC)")
+        } else tr("sin segmentos: cópialos con «sk-kst karoo push»", "no segments: copy them with “sk-kst karoo sync”")
         status.text = buildString {
-            appendLine(if (connected) "Conectado con el Karoo" else "Conectando con el Karoo…")
-            if (store.current.testMode) appendLine("⚠ MODO PRUEBAS: las actividades no guardan pasadas ni PR")
-            appendLine("Paquete del PC: $pkg")
-            appendLine("Récords en el Karoo: ${st.records} (los del paquete se incorporan al empezar una actividad)")
-            append("Pasadas pendientes de recoger: ${st.pendingEfforts}")
+            appendLine(if (connected) tr("Conectado con el Karoo", "Connected to the Karoo") else tr("Conectando con el Karoo…", "Connecting to the Karoo…"))
+            if (store.current.testMode) appendLine(tr("⚠ MODO PRUEBAS: las actividades no guardan pasadas ni PR", "⚠ TEST MODE: rides do not save efforts or PRs"))
+            appendLine(tr("Paquete del PC: $pkg", "PC package: $pkg"))
+            appendLine(tr("Récords en el Karoo: ${st.records} (los del paquete se incorporan al empezar una actividad)", "Records on the Karoo: ${st.records} (package records are merged when a ride starts)"))
+            append(tr("Pasadas pendientes de recoger: ${st.pendingEfforts}", "Efforts waiting to be collected: ${st.pendingEfforts}"))
         }
     }
 
@@ -260,9 +275,9 @@ class MainActivity : Activity() {
             }
         }
         val rows = m.slots / m.wideCols
-        card.addView(text("kST ${m.title}", 16f, bold = true))
-        card.addView(note(if (m.withProgress) "Progreso del segmento arriba y ${m.slots} casillas debajo (${rows}×${m.wideCols})"
-            else "${m.slots} casillas · ${rows}×${m.wideCols} en fila completa"))
+        card.addView(text("kST ${Texts.of(Lang.current()).title(m)}", 16f, bold = true))
+        card.addView(note(if (m.withProgress) tr("Progreso del segmento arriba y ${m.slots} casillas debajo (${rows}×${m.wideCols})", "Segment progress on top and ${m.slots} cells below (${rows}×${m.wideCols})")
+            else tr("${m.slots} casillas · ${rows}×${m.wideCols} en fila completa", "${m.slots} cells · ${rows}×${m.wideCols} on a full row")))
         val names = slotNames(rows, m.wideCols)
         store.current.slotsFor(m).forEachIndexed { i, current ->
             card.addView(divider())
@@ -283,15 +298,15 @@ class MainActivity : Activity() {
     /** Nombre de cada casilla según su posición en la rejilla de fila completa. */
     private fun slotNames(rows: Int, cols: Int): List<String> {
         val col = when (cols) {
-            2 -> listOf("izquierda", "derecha")
-            3 -> listOf("izquierda", "centro", "derecha")
-            4 -> listOf("1.ª izquierda", "2.ª", "3.ª", "4.ª derecha")
-            else -> (1..cols).map { "columna $it" }
+            2 -> listOf(tr("izquierda", "left"), tr("derecha", "right"))
+            3 -> listOf(tr("izquierda", "left"), tr("centro", "centre"), tr("derecha", "right"))
+            4 -> listOf(tr("1.ª izquierda", "1st left"), tr("2.ª", "2nd"), tr("3.ª", "3rd"), tr("4.ª derecha", "4th right"))
+            else -> (1..cols).map { tr("columna $it", "column $it") }
         }
         val row = when (rows) {
             1 -> listOf("")
-            2 -> listOf("Arriba", "Abajo")
-            else -> (1..rows).map { "Fila $it" }
+            2 -> listOf(tr("Arriba", "Top"), tr("Abajo", "Bottom"))
+            else -> (1..rows).map { tr("Fila $it", "Row $it") }
         }
         return row.flatMap { r -> col.map { c -> if (r.isEmpty()) c.replaceFirstChar { it.uppercase() } else "$r · $c" } }
     }
@@ -313,7 +328,7 @@ class MainActivity : Activity() {
         val spinner = Spinner(this).apply {
             // Vista compacta para el valor elegido (cabe entero) y lista desplegable normal.
             adapter = object : ArrayAdapter<String>(this@MainActivity, android.R.layout.simple_spinner_item,
-                choices.map(MultiId::choiceName)) {
+                choices.map { MultiId.choiceName(it, Lang.current()) }) {
                 // El valor elegido a 14 sp y sin márgenes extra: "Proyección" cabe entero en 480 px.
                 override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
                     (super.getView(position, convertView, parent) as TextView).apply {

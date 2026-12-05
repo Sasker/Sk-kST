@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Callable
 
 from .io import base_name, read_track, track_format
+from .i18n import tr
 from .library import Library, _locked, now_iso
 from .matcher import Effort, find_efforts, iso
 from .model import Track
@@ -360,7 +361,7 @@ class ActivityStore:
         start = t.points[0].time.timestamp()
         for a, b in windows or []:
             if a - 120 <= start <= b + 120:
-                return "salida en modo pruebas"
+                return tr("salida en modo pruebas", "ride in test mode")
         if not detect_replays:
             return None
         mine = fingerprint(t)
@@ -382,7 +383,8 @@ class ActivityStore:
                     continue
             other = set(fp)
             if sum(h in other for h in mine) >= REPLAY_MATCH * len(mine):
-                return f"reproducción de la salida del {a['started_at'][:10]} (mismas coordenadas)"
+                return tr(f"reproducción de la salida del {a['started_at'][:10]} (mismas coordenadas)",
+                          f"replay of the ride on {a['started_at'][:10]} (same coordinates)")
         return None
 
     def _store(self, src: Path, data: bytes, act_id: str, t: Track) -> dict:

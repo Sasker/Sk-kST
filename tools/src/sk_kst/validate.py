@@ -27,7 +27,7 @@ def _validators():
 def validate_document(kind: str, data: dict) -> list[str]:
     """kind ∈ {index, cell, records, effort}. Devuelve la lista de errores (vacía si es válido)."""
     v = _validators()[kind]
-    return [f"{'/'.join(map(str, e.absolute_path)) or '<raíz>'}: {e.message}" for e in v.iter_errors(data)]
+    return [f"{'/'.join(map(str, e.absolute_path)) or '<root>'}: {e.message}" for e in v.iter_errors(data)]
 
 
 def validate_package(pkg: Path) -> list[str]:

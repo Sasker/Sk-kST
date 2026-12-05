@@ -7,6 +7,7 @@ import secrets
 from dataclasses import dataclass
 
 from . import geo, geohash
+from .i18n import tr
 from .model import Track, TrackPoint
 
 
@@ -72,7 +73,7 @@ def snap_to_track(track: Track, lat: float, lon: float, after_m: float = 0.0) ->
         if d < best[0]:
             best = (d, along)
     if best[0] is math.inf:
-        raise SegmentError("No se encontró ningún punto de la traza cerca de esa coordenada")
+        raise SegmentError(tr("No se encontró ningún punto de la traza cerca de esa coordenada", "No track point found near that coordinate"))
     return best[1], best[0]
 
 
@@ -133,11 +134,11 @@ def build_segment(
 ) -> dict:
     """Construye un segmento en el formato v1 (ver shared/format)."""
     if not name.strip():
-        raise SegmentError("El segmento necesita un nombre")
+        raise SegmentError(tr("El segmento necesita un nombre", "The segment needs a name"))
     total = track.length_m
     if not (0.0 <= start_m < end_m <= total + 1e-6):
         raise SegmentError(
-            f"Rango inválido {start_m:.0f}–{end_m:.0f} m (la traza mide {total:.0f} m)"
+            tr(f"Rango inválido {start_m:.0f}–{end_m:.0f} m (la traza mide {total:.0f} m)", f"Invalid range {start_m:.0f}–{end_m:.0f} m (the track is {total:.0f} m long)")
         )
     raw = _slice(track, start_m, end_m)
     raw_cum = geo.cumulative_distances([(p.lat, p.lon) for p in raw])
@@ -151,8 +152,10 @@ def build_segment(
     length = poly_cum[-1]
     if length < options.min_length_m and not allow_short:
         raise SegmentError(
-            f"Segmento demasiado corto ({length:.0f} m < {options.min_length_m:.0f} m): "
-            "el error del GPS sería grande respecto al tiempo"
+            tr(f"Segmento demasiado corto ({length:.0f} m < {options.min_length_m:.0f} m): "
+               "el error del GPS sería grande respecto al tiempo",
+               f"Segment too short ({length:.0f} m < {options.min_length_m:.0f} m): "
+               "GPS error would be large compared with the time")
         )
 
     # Perfil de elevación muestreado cada step_m a lo largo del segmento simplificado.
@@ -180,7 +183,7 @@ def build_segment(
     every = options.checkpoint_every_m or policy.default_m
     if every < policy.min_m:
         raise SegmentError(
-            f"Con {length / 1000:.2f} km el checkpoint mínimo es cada {policy.min_m:.0f} m"
+            tr(f"Con {length / 1000:.2f} km el checkpoint mínimo es cada {policy.min_m:.0f} m", f"With {length / 1000:.2f} km the minimum checkpoint spacing is {policy.min_m:.0f} m")
         )
     checkpoints = []
     k = 1

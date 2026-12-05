@@ -166,3 +166,4 @@ table.summary .caret { display: inline-block; width: 12px; color: var(--muted); 
 .update { background: var(--ok); color: #fff; border-radius: 6px; padding: 3px 10px; font-size: 12.5px; text-decoration: none; white-space: nowrap; }
 .closed { margin: 20vh auto; text-align: center; }
 #quitBtn { flex: none; }
+#langSel { flex: none; width: auto; padding: 3px 6px; font-size: 12px; }

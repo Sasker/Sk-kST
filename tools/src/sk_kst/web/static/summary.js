@@ -1,8 +1,10 @@
 "use strict";
 // Pestaña Resumen: totales y medias de las actividades por años (plegados) y meses.
 
-const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre",
-  "Octubre", "Noviembre", "Diciembre"];
+const MONTHS = [...Array(12).keys()].map((m) => {
+  const s = new Date(2000, m, 1).toLocaleString(LOCALE, { month: "long" });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+});
 const SM = { open: new Set() };
 try { SM.open = new Set(JSON.parse(localStorage.getItem("skkst-summary-open") || "[]")); } catch { /* sin almacenamiento */ }
 
@@ -15,19 +17,19 @@ function summarize(acts) {
   return { n, dist, time, gain, maxD, avgD: n ? dist / n : 0, avgT: n ? time / n : 0, avgG: n ? gain / n : 0 };
 }
 
-const kmShort = (m) => (m / 1000).toLocaleString("es-ES", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+const kmShort = (m) => (m / 1000).toLocaleString(LOCALE, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 const hours = (s) => {
   const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
-  return `${h.toLocaleString("es-ES")} h ${String(m).padStart(2, "0")} min`;
+  return `${h.toLocaleString(LOCALE)} h ${String(m).padStart(2, "0")} min`;
 };
 
 function summaryRow(label, s, cls, attrs = "") {
   return `<tr class="${cls}" ${attrs}>
     <td>${label}</td><td class="n">${s.n}</td>
     <td class="n">${kmShort(s.dist)}</td><td class="n">${hours(s.time)}</td>
-    <td class="n">${Math.round(s.gain).toLocaleString("es-ES")} m</td>
+    <td class="n">${Math.round(s.gain).toLocaleString(LOCALE)} m</td>
     <td class="n">${kmShort(s.avgD)}</td><td class="n">${fmtTime(s.avgT)}</td>
-    <td class="n">${Math.round(s.avgG).toLocaleString("es-ES")} m</td><td class="n">${kmShort(s.maxD)}</td></tr>`;
+    <td class="n">${Math.round(s.avgG).toLocaleString(LOCALE)} m</td><td class="n">${kmShort(s.maxD)}</td></tr>`;
 }
 
 async function renderSummary() {

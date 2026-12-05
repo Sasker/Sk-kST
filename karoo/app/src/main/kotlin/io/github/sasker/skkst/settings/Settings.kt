@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import io.github.sasker.skkst.BuildConfig
 import io.github.sasker.skkst.core.display.DisplaySettings
+import io.github.sasker.skkst.core.display.Lang
 import io.github.sasker.skkst.core.display.FieldId
 import io.github.sasker.skkst.core.display.MultiId
 import io.github.sasker.skkst.core.tracker.Reference
@@ -38,6 +39,7 @@ data class Settings(
         resultHoldS = resultHoldS.toDouble(),
         approachRadiusM = approachRadiusM.toDouble(),
         metric = metric,
+        lang = Lang.current(),
     )
 
     companion object {

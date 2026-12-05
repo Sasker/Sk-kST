@@ -8,6 +8,7 @@ import zlib
 from pathlib import Path
 
 from ..model import Track
+from ..i18n import tr
 
 FORMATS = (".gpx", ".fit", ".tcx")
 SUPPORTED = FORMATS + tuple(f + ".gz" for f in FORMATS)
@@ -51,7 +52,7 @@ def read_bytes(path: str | Path) -> bytes:
         try:
             data = gzip.decompress(data)
         except (OSError, EOFError, zlib.error) as exc:
-            raise UnsupportedFormat(f"{p.name}: fichero .gz dañado ({exc})") from exc
+            raise UnsupportedFormat(f"{p.name}: " + tr("fichero .gz dañado", "damaged .gz file") + f" ({exc})") from exc
     return data
 
 
@@ -59,7 +60,8 @@ def read_track(path: str | Path) -> Track:
     p = Path(path)
     fmt = track_format(p)
     if fmt is None:
-        raise UnsupportedFormat(f"Formato no soportado: {p.name} (se admite {', '.join(SUPPORTED)})")
+        raise UnsupportedFormat(tr(f"Formato no soportado: {p.name} (se admite {', '.join(SUPPORTED)})",
+                                  f"Unsupported format: {p.name} (supported: {', '.join(SUPPORTED)})"))
     data = read_bytes(p)
     name = base_name(p)
     if fmt == ".gpx":
