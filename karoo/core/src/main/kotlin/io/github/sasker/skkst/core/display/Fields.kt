@@ -19,6 +19,7 @@ enum class FieldId(val typeId: String) {
     REMAINING("remaining"),
     AVERAGE("average"),
     DELTA_AVERAGE("delta-average"),
+    SPLIT("split-delta"),
 }
 
 /**
@@ -72,6 +73,7 @@ object Fields {
             is Display.Result -> average(d.averageNowS, d.averageCountNow)
             else -> view(id, NONE)
         }
+        FieldId.SPLIT -> split(d, s)
         FieldId.DELTA_AVERAGE -> when (d) {
             is Display.Active -> delta(id, d.live.deltaAverageS, s)
             is Display.Result -> delta(id, if (d.completed) d.averageBeforeS?.let { d.elapsedS - it } else null, s)
@@ -137,6 +139,30 @@ object Fields {
                 val ref = refTotal(d.prBeforeS, d.averageBeforeS, s)
                 FieldView(label(id), TimeFormat.elapsed(d.elapsedS), tone = tone(ref?.let { d.elapsedS - it }, s.colorThresholdS))
             } else view(id, NONE)
+            else -> view(id, NONE)
+        }
+    }
+
+    /**
+     * Parcial: antes del primero, lo que falta hasta él; después, la diferencia con el PR (o con la
+     * Media 6 si no hay PR) en el último parcial pasado, fija hasta el siguiente, y debajo lo que queda.
+     */
+    private fun UiText.split(d: Display, s: DisplaySettings): FieldView {
+        val id = FieldId.SPLIT
+        return when (d) {
+            is Display.Approach -> d.segment.splits.size.let { n ->
+                FieldView(label(id), NONE, if (n == 0) noSplits else splitsCount(n))
+            }
+            is Display.Active -> {
+                val l = d.live
+                if (l.segment.splits.isEmpty()) return FieldView(label(id), NONE, noSplits)
+                val k = l.splitsPassed
+                if (k == 0) return FieldView(label(id), km(l.nextSplitInM ?: l.remainingM, s), toSplit(1))
+                val next = l.nextSplitInM?.let { splitIn(k + 1, distance(it, s)) } ?: finishIn(distance(l.remainingM, s))
+                val (delta, ref) = if (l.lastSplitDeltaS != null) l.lastSplitDeltaS to "PR" else l.lastSplitDeltaAverageS to "AVG"
+                val value = delta?.let(TimeFormat::delta) ?: l.lastSplitS?.let(TimeFormat::elapsed) ?: NONE
+                FieldView(splitHeader(k, ref), value, next, tone(delta, s.colorThresholdS))
+            }
             else -> view(id, NONE)
         }
     }

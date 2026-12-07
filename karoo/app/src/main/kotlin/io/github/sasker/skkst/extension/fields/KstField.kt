@@ -152,7 +152,7 @@ object FieldRenderer {
         FieldId.SEGMENT -> R.drawable.ic_kst_segment
         FieldId.TIME -> R.drawable.ic_kst_time
         FieldId.PR -> R.drawable.ic_kst_pr
-        FieldId.DELTA_PR, FieldId.DELTA_AVERAGE -> R.drawable.ic_kst_delta
+        FieldId.DELTA_PR, FieldId.DELTA_AVERAGE, FieldId.SPLIT -> R.drawable.ic_kst_delta
         FieldId.PROJECTION -> R.drawable.ic_kst_projection
         FieldId.REMAINING -> R.drawable.ic_kst_remaining
         FieldId.AVERAGE -> R.drawable.ic_kst_average

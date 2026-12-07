@@ -157,6 +157,11 @@ def render(result: SimResult, idle_every_s: float = 300.0, out=sys.stdout) -> No
             pr += tr(" → ahora ", " → now ") + f"{fmt_t(e['average'])} ({e['average_count']})"
             print(f"{fmt_t(t):>8}  ✔ " + tr(f"Completado «{e['segment']}» en {fmt_t(e['elapsed'])}",
                                             f"Completed “{e['segment']}” in {fmt_t(e['elapsed'])}") + pr, file=out)
+        elif kind == "split":
+            label = f"P{e['index'] + 1}" + (f" {e['name']}" if e.get("name") else "")
+            extra = f" · Δ PR {fmt_delta(e['delta'])}" if "delta" in e else ""
+            print(f"{fmt_t(t):>8}  ◆ «{e['segment']}» {label}: {fmt_t(e['elapsed'])}" +
+                  tr(f" (tramo {fmt_t(e['sector'])})", f" (sector {fmt_t(e['sector'])})") + extra, file=out)
         elif kind == "aborted":
             why = reason(e["reason"])
             print(f"{fmt_t(t):>8}  ✖ " + tr(f"Anulado «{e['segment']}» tras {fmt_t(e['elapsed'])}",

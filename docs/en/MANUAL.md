@@ -72,11 +72,11 @@ browser. To close it, use the **Quit** button at the top right.
 **If you prefer Python** (3.11 or later), with [pipx](https://pipx.pypa.io):
 
 ```
-pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.9.0#subdirectory=tools"
+pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.9.2#subdirectory=tools"
 sk-kst
 ```
 
-(Replace `v0.9.0` with the latest version.)
+(Replace `v0.9.2` with the latest version.)
 
 ## 4. First steps
 
@@ -135,7 +135,7 @@ are not duplicated.
 | Tab | What it has |
 |---|---|
 | **Create segments** | Open a route, mark start and finish, name and save. **＋ New segment** starts another one on the same route; the list below lets you edit an existing one |
-| **My segments** | All your segments on the map. When you pick one: only that stretch, coloured by grade, with its direction marked; its profile; **PR**, **AVG** (last 6) and the **trend**; and **all your efforts**, most recent on top, with their gap to the PR and to the AVG and **View route** |
+| **My segments** | All your segments on the map. When you pick one: only that stretch, coloured by grade, with its direction marked; its profile; **PR**, **AVG** (last 6) and the **trend**; its **splits**; and **all your efforts**, most recent on top, with their gap to the PR and to the AVG, their sector times and **View route** |
 | **Activities** | Your ride folders and the list of all your activities (distance, duration, average speed, heart rate, elevation and efforts on segments). One click shows its route on the map below so you can recognise it; double-click or **View route** opens it in **Route**. The filter also searches the names you give them |
 | **Summary** | Totals and averages by year and month, with average and maximum heart rate |
 | **Route** | A whole ride: map, profile coloured by grade, figures and the segments it goes through. You can give it your own **name or description** (file names are usually “Ride” or the device's) |
@@ -149,6 +149,24 @@ are not duplicated.
 
 Hovering over a profile shows distance, altitude and grade (`1.23 km · 300 m · 4.6 %`). A notice
 appears at the top when there is a new version of the program.
+
+### Splits
+
+A long segment (an 8 km climb) can have up to **5 splits**: intermediate marks with their split time.
+In **My segments**, pick the segment and press **Add splits**; click on the profile wherever you want
+each mark, give it a name if you like (“Hairpins”) and save. They must be more than 100 m from the
+start and the finish, and 200 m apart.
+
+- **They do not change the version**: the PR, AVG 6 and efforts are kept, and the sector times of your
+  earlier efforts show up straight away.
+- The **Splits** table shows each sector with the PR's time, your **best** sector (and which day) and
+  the AVG 6 one. **Ideal** is the sum of your best sectors: what you would do by joining your best days.
+- Each effort shows its sector times underneath; the green ones are your best sector.
+- If an old effort has no split times, **Find efforts** fills them in.
+- When you create a segment that lies **inside** another one (the last km of a climb, say), the program
+  offers to add it as splits of that segment instead of keeping two overlapping segments.
+
+Splits reach the Karoo on the next sync.
 
 ## 7. On the Karoo
 
@@ -165,7 +183,8 @@ colours.
 | **Δ PR** · **Δ AVG 6** | Gap to your PR · to your average, **at the same point** of the segment (green: faster; red: slower; grey: about the same) |
 | **Projection** | Estimated finish time if you keep the current gap |
 | **Remaining** | Distance to the finish (before starting, to the start). In km: `0.25` is 250 m |
-| **Profile** | Segment profile coloured by grade, with your position (white) and your ghost's (blue) |
+| **Profile** | Segment profile coloured by grade, with your position (white) and your ghost's (blue). Splits are dashed lines |
+| **Split** | Before the first split, the distance to it. Afterwards, your gap to the PR **at the last split** (coloured), held until the next one, and the distance to the next |
 | **Composite** | Several values in one slot: PR \| AVG 6, Δ PR \| Δ AVG 6, Triple, HUD, Panel, Segment + progress and **Segment + panel** (for 2-row pages next to the Profile). In the configurable ones you choose the value of each cell in the Sk-kST app |
 
 Some possible pages (top: inside the segment; bottom: finishing with a new PR):
@@ -185,15 +204,21 @@ Some possible pages (top: inside the segment; bottom: finishing with a new PR):
 |---|---|
 | You approach a start | The fields show the coming segment and, at **100 m**, an alert with your PR and your average. Only if you are heading **towards** the start and in its direction |
 | You cross the start | A beep and an “▶ name” alert once you are a few metres into the segment. Time counts from the line |
+| You pass a split | A short beep and an “S1 · 6:32” alert with your gap to the PR and the average, in green or red |
 | You finish | Your time and the gap to your PR and average; if it is a PR, a tune and “NEW PR!” in green |
 | You leave the course or skip a stretch | The attempt is voided (low beep) |
 
 On the **map** you will see two markers per nearby segment: “kST start” and “kST finish”.
 
+**Overlapping segments** (one inside another, or sharing a stretch): all of them are timed, each with
+its own PR and average. The fields show one, the one you choose in the settings (by default, the first
+to finish). If they start or finish together, a single alert joins them: “▶ Climb + Ramp”.
+
 ### 7.3 Settings (Sk-kST app)
 
 Field refresh, colour threshold (how many seconds count as “the same”), projection and ghost
-reference (PR or average), how long the result is shown, the distance at which the approach starts,
+reference (PR or average), which segment the fields show when several overlap, how long the result is
+shown, the distance at which the approach starts,
 beeps, alerts, map markers, the cells of the composite fields and WiFi sync.
 
 ## 8. How it works

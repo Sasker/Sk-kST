@@ -176,6 +176,11 @@ Con **capturas** de la web y del Karoo, y las mismas en el `manifest.json` (`scr
 - **Decidido (2026-12-05):** antes de la 1.0.0, una **v0.9.0** para marcar la fase beta (incluye la 6.5 y
   mejoras de la web: delta frente a la AVG, pulso en el resumen, mapa en Actividades y nombre propio de
   las actividades). La **v1.0.0**, más adelante.
+- **v0.9.2 (2026-12-06):** parciales dentro de un segmento (PC: editarlos en el perfil, tabla por tramos,
+  tiempo ideal y propuesta al crear un segmento contenido en otro; Karoo: aviso al pasar cada parcial,
+  marcas en el perfil y campo *kST Parcial*) y segmentos solapados (avisos agrupados y ajuste de qué
+  segmento muestran los campos). Los subsegmentos con ficha propia quedan descartados. Además: emparejar
+  desde la web (fallaba con 422 desde la 0.5.0) y puerto fijo 8768 para la variante Dev.
 
 ### Orden propuesto
 

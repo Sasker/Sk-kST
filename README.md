@@ -44,6 +44,17 @@ En la **[última versión](https://github.com/Sasker/Sk-kST/releases/latest)**:
 | PC con Windows | `Sk-kST-windows.zip` → `Sk-kST.exe` |
 | PC con Linux | `sk-kst-linux.tar.gz` → `sk-kst` |
 
+**Sin descargar ejecutables:** el programa del PC (la aplicación web) también funciona directamente con
+Python 3.11 o posterior en **Windows, Linux y macOS**. Con [pipx](https://pipx.pypa.io):
+
+```
+pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.9.2#subdirectory=tools"
+sk-kst
+```
+
+`sk-kst` abre la web en el navegador. Cambia `v0.9.2` por la última versión; para actualizar, repite la
+orden con `--force`.
+
 ## Documentación
 
 - 📘 **[Manual de usuario](docs/es/MANUAL.md)** (🇬🇧 [en inglés](docs/en/MANUAL.md)): instalar, primeros pasos, sincronizar, los campos y

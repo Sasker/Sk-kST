@@ -18,6 +18,8 @@
     <string name="f_average_d">Media de tus últimas 6 pasadas</string>
     <string name="f_delta_average">kST Δ Media 6</string>
     <string name="f_delta_average_d">Diferencia con tu media en el mismo punto (verde/gris/rojo)</string>
+    <string name="f_split">kST Parcial</string>
+    <string name="f_split_d">Diferencia con tu PR en el último parcial, y lo que falta hasta el siguiente</string>
     <string name="f_pr_average">kST PR | Media 6</string>
     <string name="f_pr_average_d">Doble: tu PR y la media de tus últimas 6 pasadas</string>
     <string name="f_deltas">kST Δ PR | Δ Media 6</string>

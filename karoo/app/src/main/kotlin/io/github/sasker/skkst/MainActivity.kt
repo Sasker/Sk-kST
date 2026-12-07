@@ -18,6 +18,7 @@ import io.github.sasker.skkst.core.display.Lang
 import io.github.sasker.skkst.core.display.Texts
 import io.github.sasker.skkst.core.display.FieldId
 import io.github.sasker.skkst.core.display.MultiId
+import io.github.sasker.skkst.core.tracker.OverlapPriority
 import io.github.sasker.skkst.core.tracker.Reference
 import io.github.sasker.skkst.runtime.SegmentRuntime
 import io.github.sasker.skkst.settings.Settings
@@ -101,6 +102,16 @@ class MainActivity : Activity() {
             store.update { it.copy(reference = if (i == 0) Reference.PR else Reference.AVERAGE) }
         })
         col.addView(note(tr("Se aplica a partir de la siguiente actividad.", "Applies from the next ride.")))
+        col.addView(section(tr("Segmentos solapados", "Overlapping segments")))
+        col.addView(note(tr("Dentro de dos a la vez, cuál muestran los campos (se cronometran los dos):\n" +
+            "· Meta: el que antes termina\n· Largo: el más largo\n· Inicio: el que empezó antes",
+            "Inside two at once, which one the fields show (both are timed):\n" +
+            "· Finish: the first to finish\n· Longest: the longest one\n· Start: the first started")))
+        col.addView(choices(listOf(tr("Meta", "Finish"), tr("Largo", "Longest"), tr("Inicio", "Start")),
+            OverlapPriority.entries.indexOf(s.overlap)) { i ->
+            store.update { it.copy(overlap = OverlapPriority.entries[i]) }
+        })
+        col.addView(note(tr("Se aplica a partir de la siguiente actividad.", "Applies from the next ride.")))
         col.addView(section(tr("Mostrar el resultado tras terminar", "Show the result after finishing")))
         col.addView(choices(listOf("15 s", "30 s", "1 min", "2 min"), Settings.RESULT_HOLD.indexOf(s.resultHoldS)) { i ->
             store.update { it.copy(resultHoldS = Settings.RESULT_HOLD[i]) }
@@ -111,7 +122,7 @@ class MainActivity : Activity() {
         })
 
         col.addView(section(tr("Avisos", "Alerts")))
-        col.addView(toggle(tr("Pitidos (empezar, PR, anulado)", "Beeps (start, PR, voided)"), s.beeps) { v -> store.update { it.copy(beeps = v) } })
+        col.addView(toggle(tr("Pitidos (empezar, parcial, PR, anulado)", "Beeps (start, split, PR, voided)"), s.beeps) { v -> store.update { it.copy(beeps = v) } })
         col.addView(toggle(tr("Avisos en pantalla", "On-screen alerts"), s.alerts) { v -> store.update { it.copy(alerts = v) } })
         col.addView(toggle(tr("Inicio y meta de los segmentos en el mapa", "Segment start and finish on the map"), s.mapPois) { v -> store.update { it.copy(mapPois = v) } })
 

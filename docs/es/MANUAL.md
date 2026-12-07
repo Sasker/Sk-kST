@@ -71,11 +71,11 @@ navegador. Para cerrarlo, botón **Salir** arriba a la derecha.
 **Si prefieres Python** (3.11 o posterior), con [pipx](https://pipx.pypa.io):
 
 ```
-pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.9.0#subdirectory=tools"
+pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.9.2#subdirectory=tools"
 sk-kst
 ```
 
-(Cambia `v0.9.0` por la última versión.)
+(Cambia `v0.9.2` por la última versión.)
 
 ## 4. Primeros pasos
 
@@ -135,7 +135,7 @@ no se duplican.
 | Pestaña | Qué tiene |
 |---|---|
 | **Crear segmentos** | Abrir una ruta, marcar inicio y final, nombrar y guardar. **＋ Nuevo segmento** empieza otro sobre la misma ruta; la lista de abajo sirve para editar uno existente |
-| **Mis segmentos** | Todos tus segmentos en el mapa. Al elegir uno: solo ese tramo, coloreado por pendiente, con el sentido marcado; su perfil; **PR**, **AVG** (Media 6) y la **tendencia**; y **todas tus pasadas**, las más recientes arriba, con su diferencia frente al PR y a la AVG y **Ver ruta** |
+| **Mis segmentos** | Todos tus segmentos en el mapa. Al elegir uno: solo ese tramo, coloreado por pendiente, con el sentido marcado; su perfil; **PR**, **AVG** (Media 6) y la **tendencia**; sus **parciales**; y **todas tus pasadas**, las más recientes arriba, con su diferencia frente al PR y a la AVG, sus tiempos por tramo y **Ver ruta** |
 | **Actividades** | Tus carpetas de salidas y la lista de todas tus actividades (distancia, duración, velocidad media, pulso, desnivel y pasadas por segmentos). Un clic muestra su ruta en el mapa de abajo, para reconocerla; doble clic o **Ver ruta** la abre en **Ruta**. El filtro busca también en el nombre que les pongas |
 | **Resumen** | Totales y medias por años y meses, con el pulso medio y el máximo |
 | **Ruta** | Una salida completa: mapa, perfil coloreado por pendiente, datos y los segmentos por los que pasa. Puedes ponerle un **nombre o descripción** propios (los de los ficheros suelen ser «Salida» o el del aparato) |
@@ -149,6 +149,25 @@ no se duplican.
 
 Al pasar el ratón por un perfil verás distancia, altitud y pendiente (`1,23 km · 300 m · 4,6 %`).
 Arriba aparece un aviso cuando hay una versión nueva del programa.
+
+### Parciales
+
+Un segmento largo (un puerto de 8 km) puede tener hasta **5 parciales**: marcas intermedias con su
+tiempo de paso. En **Mis segmentos**, elige el segmento y pulsa **Añadir parciales**; haz clic en el
+perfil donde quieras cada marca, ponle un nombre si quieres («Curvas») y guarda. Tienen que quedar a
+más de 100 m de la salida y de la meta, y a 200 m entre ellas.
+
+- **No cambian la versión**: el PR, la Media 6 y las pasadas se conservan, y los tiempos por tramo de
+  tus pasadas anteriores aparecen al momento.
+- La tabla **Parciales** muestra cada tramo con el tiempo del PR, tu **mejor** tramo (y de qué día) y el
+  de la Media 6. **Ideal** es la suma de tus mejores tramos: lo que harías juntando tus mejores días.
+- Cada pasada muestra debajo sus tiempos por tramo; en verde, los que son tu mejor tramo.
+- Si alguna pasada antigua no tiene tiempos de paso, **Buscar pasadas** los completa.
+- Al crear un segmento que va **por dentro** de otro (el último km de un puerto, por ejemplo), el
+  programa te propone añadirlo como parciales de ese segmento, en lugar de tener dos segmentos
+  solapados.
+
+Los parciales llegan al Karoo en la siguiente sincronización.
 
 ## 7. En el Karoo
 
@@ -165,7 +184,8 @@ estado y sus colores.
 | **Δ PR** · **Δ Media 6** | Diferencia con el PR · con tu media, **en el mismo punto** del segmento (verde: vas mejor; rojo: peor; gris: casi igual) |
 | **Proyección** | Tiempo final estimado si mantienes la diferencia actual |
 | **Restante** | Distancia hasta la meta (antes de empezar, hasta el inicio). En km: `0,25` son 250 m |
-| **Perfil** | Perfil del segmento coloreado por pendiente, con tu posición (blanco) y la de tu fantasma (azul) |
+| **Perfil** | Perfil del segmento coloreado por pendiente, con tu posición (blanco) y la de tu fantasma (azul). Los parciales, como líneas discontinuas |
+| **Parcial** | Antes del primer parcial, lo que falta hasta él. Después, tu diferencia con el PR **en el último parcial** (con color), fija hasta el siguiente, y lo que falta para el próximo |
 | **Compuestos** | Varios datos en un hueco: PR \| AVG, Δ PR \| Δ AVG, Triple, HUD, Panel, Segmento + progreso y **Segmento + panel** (para páginas de 2 filas junto al Perfil). En los configurables eliges el dato de cada casilla en la app Sk-kST |
 
 Algunas páginas posibles (arriba, dentro del segmento; abajo, al terminar con un nuevo PR):
@@ -185,15 +205,21 @@ Algunas páginas posibles (arriba, dentro del segmento; abajo, al terminar con u
 |---|---|
 | Te acercas a un inicio | Los campos muestran el segmento que viene y, a **100 m**, un aviso con tu PR y tu media. Solo si vas **hacia** el inicio y en su sentido |
 | Cruzas la salida | Pitido y aviso «▶ nombre» en cuanto llevas unos metros por el segmento. El tiempo cuenta desde la línea |
+| Pasas un parcial | Pitido corto y aviso «P1 · 6:32» con tu diferencia frente al PR y a la media, en verde o rojo |
 | Terminas | Tu tiempo y la diferencia con el PR y la media; si es PR, melodía y «¡NUEVO PR!» en verde |
 | Te sales del trazado o te saltas un tramo | El intento se anula (pitido grave) |
 
 En el **mapa** verás dos marcas por segmento cercano: «kST inicio» y «kST meta».
 
+**Segmentos solapados** (uno dentro de otro, o que comparten un tramo): se cronometran todos, cada uno
+con su PR y su media. Los campos muestran uno, el que elijas en los ajustes (por defecto, el que antes
+termina). Si empiezan o terminan a la vez, un solo aviso los junta: «▶ Puerto + Rampa».
+
 ### 7.3 Ajustes (app Sk-kST)
 
 Refresco de los campos, umbral de color (cuántos segundos se consideran «igual»), referencia de la
-proyección y del fantasma (PR o media), cuánto tiempo se muestra el resultado, distancia a la que
+proyección y del fantasma (PR o media), qué segmento muestran los campos si hay varios solapados, cuánto
+tiempo se muestra el resultado, distancia a la que
 empieza la aproximación, pitidos, avisos, marcas en el mapa, las casillas de los campos compuestos y la
 sincronización por WiFi.
 

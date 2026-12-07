@@ -48,6 +48,8 @@ class SegmentGeometry(val segment: Segment) {
     val cpX = DoubleArray(segment.checkpoints.size) { proj.x(segment.checkpoints[it].lon) }
     val cpY = DoubleArray(segment.checkpoints.size) { proj.y(segment.checkpoints[it].lat) }
     val cpDist = DoubleArray(segment.checkpoints.size) { segment.checkpoints[it].distM }
+    /** Distancias de los parciales, en orden. */
+    val splitDist = DoubleArray(segment.splits.size) { segment.splits[it].distM }.also { it.sort() }
 
     private val sp = SegProj()
 
@@ -101,6 +103,9 @@ sealed interface TrackerEvent {
     data class Finished(override val tracker: SegmentTracker, val effort: EffortResult) : TrackerEvent
 }
 
+/** Paso por el parcial [index] (desde 0) con [elapsedS] desde la salida. */
+data class SplitPass(val index: Int, val elapsedS: Double)
+
 /**
  * Máquina de estados de UN segmento, alimentada fix a fix. Traducción en streaming de
  * `tools/src/sk_kst/matcher.py` (mismo orden de comprobaciones y mismos umbrales):
@@ -138,6 +143,12 @@ class SegmentTracker(val geometry: SegmentGeometry, private val o: TrackerOption
     private var offSince = Double.NaN
     private val sampleDist = ArrayList<Double>()
     private val sampleTime = ArrayList<Double>()
+    /** Tiempos de paso por los parciales ya cruzados en este intento. */
+    private val splitTimes = ArrayList<Double>()
+    private val pendingSplits = ArrayDeque<SplitPass>()
+
+    /** Siguiente paso por un parcial pendiente de avisar (después de [onFix]), o null. */
+    fun pollSplit(): SplitPass? = pendingSplits.removeFirstOrNull()
 
     /** Olvida el fix anterior (cuando el tracker deja de recibir fixes por estar lejos). */
     fun forgetPrevious() {
@@ -192,6 +203,7 @@ class SegmentTracker(val geometry: SegmentGeometry, private val o: TrackerOption
         offSince = Double.NaN
         sampleDist.clear(); sampleTime.clear()
         sampleDist.add(0.0); sampleTime.add(0.0)
+        splitTimes.clear(); pendingSplits.clear()
     }
 
     private fun step(x0: Double, y0: Double, t0: Double, x1: Double, y1: Double, t1: Double): TrackerEvent? {
@@ -224,8 +236,18 @@ class SegmentTracker(val geometry: SegmentGeometry, private val o: TrackerOption
         } else {
             offSince = Double.NaN
             if (pr.progress > progressMax) {
+                val d0 = progressMax
+                val e0 = sampleTime.last()
                 progressMax = pr.progress
                 sampleDist.add(progressMax); sampleTime.add(t1 - startS)
+                // Parciales cruzados en este avance: tiempo interpolado en su distancia exacta.
+                while (splitTimes.size < g.splitDist.size && progressMax >= g.splitDist[splitTimes.size]) {
+                    val d = g.splitDist[splitTimes.size]
+                    val f = if (progressMax > d0) (d - d0) / (progressMax - d0) else 1.0
+                    val at = e0 + f.coerceIn(0.0, 1.0) * (t1 - startS - e0)
+                    pendingSplits.addLast(SplitPass(splitTimes.size, at))
+                    splitTimes.add(at)
+                }
             }
         }
         // 4. Checkpoint saltado y 5. timeout.
@@ -276,6 +298,8 @@ class SegmentTracker(val geometry: SegmentGeometry, private val o: TrackerOption
         val progress = progressMax
         val ref = if (reference == Reference.AVERAGE) refs.average ?: refs.pr else refs.pr
         val refAt = ref?.timeAt(progress)
+        val k = splitTimes.size
+        val lastD = if (k > 0) g.splitDist[k - 1] else null
         return LiveStatus(
             segment = segment,
             elapsedS = elapsed,
@@ -289,6 +313,11 @@ class SegmentTracker(val geometry: SegmentGeometry, private val o: TrackerOption
             projectedS = refAt?.let { elapsed + (ref.totalS - it) },
             ghostProgressM = ref?.progressAt(elapsed),
             offCourse = !offSince.isNaN(),
+            splitsPassed = k,
+            lastSplitS = splitTimes.lastOrNull(),
+            lastSplitDeltaS = lastD?.let { d -> refs.pr?.let { splitTimes[k - 1] - it.timeAt(d) } },
+            lastSplitDeltaAverageS = lastD?.let { d -> refs.average?.let { splitTimes[k - 1] - it.timeAt(d) } },
+            nextSplitInM = if (k < g.splitDist.size) max(0.0, g.splitDist[k] - progress) else null,
         )
     }
 
@@ -330,6 +359,14 @@ data class LiveStatus(
     /** Dónde iría el fantasma de la referencia elegida con el tiempo transcurrido. */
     val ghostProgressM: Double?,
     val offCourse: Boolean,
+    /** Parciales ya pasados en este intento (0 si no hay o aún no se ha llegado al primero). */
+    val splitsPassed: Int = 0,
+    /** Tiempo de paso por el último parcial, y su diferencia con el PR y la Media 6 en ese punto. */
+    val lastSplitS: Double? = null,
+    val lastSplitDeltaS: Double? = null,
+    val lastSplitDeltaAverageS: Double? = null,
+    /** Distancia hasta el siguiente parcial; null si ya no quedan (entonces lo que queda es la meta). */
+    val nextSplitInM: Double? = null,
 )
 
 /**

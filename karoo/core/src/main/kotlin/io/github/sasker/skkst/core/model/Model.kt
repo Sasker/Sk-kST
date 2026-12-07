@@ -12,6 +12,10 @@ data class Anchor(val lat: Double, val lon: Double, val bearing: Double)
 @Serializable
 data class Checkpoint(val lat: Double, val lon: Double, @SerialName("dist_m") val distM: Double)
 
+/** Parcial: marca intermedia a [distM] de la salida (no cambia el cronometraje ni la versión). */
+@Serializable
+data class Split(@SerialName("dist_m") val distM: Double, val name: String? = null)
+
 @Serializable
 data class ElevationProfile(@SerialName("step_m") val stepM: Double, val elev: List<Double>)
 
@@ -29,6 +33,7 @@ data class Segment(
     val profile: ElevationProfile,
     val bbox: List<Double>,
     val cell: String,
+    val splits: List<Split> = emptyList(),
 )
 
 @Serializable

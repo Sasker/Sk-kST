@@ -194,3 +194,14 @@ table.acts tbody tr.selected { background: var(--hover); box-shadow: inset 3px 0
 .better { color: var(--ok); }
 .titleEdit { display: flex; gap: 6px; margin: 8px 0 4px; }
 .titleEdit input { margin: 0; }
+/* Parciales */
+.splitPin { background: #111; color: #fff; font: bold 11px system-ui; border: 2px solid #fff; border-radius: 4px;
+  text-align: center; line-height: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+table.sectors td.t, table.sectors th { text-align: right; }
+table.sectors td:first-child, table.sectors th:first-child { text-align: left; }
+table.sectors tfoot td { border-top: 2px solid var(--border); }
+table.splitEdit input { margin: 0; }
+table.splitEdit input[type=number] { width: 80px; }
+.splitTimes { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.suggest { border: 1px solid var(--accent); border-radius: 6px; padding: 8px; font-size: 12.5px; margin-bottom: 6px; }
+.suggest button { display: block; margin-top: 6px; }

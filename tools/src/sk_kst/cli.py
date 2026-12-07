@@ -454,7 +454,12 @@ def build_parser() -> argparse.ArgumentParser:
 def default_argv(argv: list[str] | None) -> list[str]:
     """Sin argumentos (doble clic en el ejecutable o «sk-kst» a secas) se abre la web."""
     argv = sys.argv[1:] if argv is None else argv
-    return argv or ["ui"]
+    # Solo opciones generales («--dev», «--library X»): también la web.
+    commands = {"ui", "inspect", "segment", "history", "build", "validate", "sim", "karoo", "fit"}
+    asks_info = any(a in ("-h", "--help", "--version") for a in argv)
+    if not asks_info and not any(a in commands for a in argv):
+        return [*argv, "ui"]
+    return argv
 
 
 def main(argv: list[str] | None = None) -> int:

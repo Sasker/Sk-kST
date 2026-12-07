@@ -29,6 +29,16 @@ interface RecordStore {
 /** Referencia que usan la proyección y el fantasma (los deltas frente a PR y Media 6 son fijos). */
 enum class Reference { PR, AVERAGE }
 
+/** Qué segmento muestran los campos si hay varios activos a la vez (solapados). */
+enum class OverlapPriority {
+    /** El que antes termina (lo que menos queda). */
+    FIRST_TO_END,
+    /** El más largo (p. ej. el puerto entero antes que su último tramo). */
+    LONGEST,
+    /** El que empezó primero. */
+    FIRST_STARTED,
+}
+
 data class EngineOptions(
     val tracker: TrackerOptions = TrackerOptions(),
     /** A menos de esta distancia de un inicio, su tracker recibe todos los fixes. */
@@ -38,6 +48,7 @@ data class EngineOptions(
     /** Velocidad máxima supuesta para espaciar las comprobaciones cuando estás lejos. */
     val maxSpeedMps: Double = 25.0,
     val reference: Reference = Reference.PR,
+    val overlap: OverlapPriority = OverlapPriority.FIRST_TO_END,
 )
 
 sealed interface EngineEvent {
@@ -53,6 +64,20 @@ sealed interface EngineEvent {
         val record: Record,
     ) : EngineEvent
     data class Aborted(val segment: Segment, val effort: EffortResult) : EngineEvent
+
+    /**
+     * Paso por un parcial: [elapsedS] desde la salida y su diferencia con el PR y la Media 6 en ese
+     * punto; [sectorS] es el tiempo del tramo desde el parcial anterior (o la salida).
+     */
+    data class Split(
+        val segment: Segment,
+        val index: Int,
+        val elapsedS: Double,
+        val deltaPrS: Double?,
+        val deltaAverageS: Double?,
+        val sectorS: Double,
+        val sectorDeltaPrS: Double?,
+    ) : EngineEvent
 }
 
 /**
@@ -108,6 +133,7 @@ class SegmentEngine(
     private val awake = HashSet<String>()
     private var nextProximityCheckS = Double.NEGATIVE_INFINITY
     private val refsCache = HashMap<String, SegmentRefs>()
+    private val lastSplitS = HashMap<String, Double>() // tiempo de paso por el último parcial de cada intento
 
     // Últimas posiciones, para saber hacia dónde vas (rumbo medido sobre ~15 m, no punto a punto).
     private val recentLat = DoubleArray(HEADING_FIXES)
@@ -133,8 +159,14 @@ class SegmentEngine(
         for ((id, t) in trackers) {
             if (!t.isActive && id !in awake) continue
             stats.trackerSteps++
-            val ev = t.onFix(fix) ?: continue
-            (events ?: ArrayList<EngineEvent>(2).also { events = it }).add(toEngineEvent(ev))
+            val ev = t.onFix(fix)
+            // Parciales cruzados en este fix, salvo si el intento se acaba de anular (no tapan el «Anulado»).
+            val aborted = ev is TrackerEvent.Finished && !ev.effort.completed
+            while (true) {
+                val sp = t.pollSplit() ?: break
+                if (!aborted) (events ?: ArrayList<EngineEvent>(2).also { events = it }).add(splitEvent(t, sp))
+            }
+            if (ev != null) (events ?: ArrayList<EngineEvent>(2).also { events = it }).add(toEngineEvent(ev))
         }
         return events ?: emptyList()
     }
@@ -146,11 +178,35 @@ class SegmentEngine(
             nextProximityCheckS = Double.NEGATIVE_INFINITY
         }
 
-    /** Métricas en vivo del segmento activo prioritario (el que antes termina), o null. */
-    fun live(): LiveStatus? = trackers.values
-        .filter { it.isConfirmed }
-        .mapNotNull { it.live(refsFor(it.segment), options.reference) }
-        .minByOrNull { it.remainingM }
+    /** Métricas en vivo del segmento activo prioritario (según [EngineOptions.overlap]), o null. */
+    fun live(): LiveStatus? {
+        val all = trackers.values.filter { it.isConfirmed }.mapNotNull { it.live(refsFor(it.segment), options.reference) }
+        return when (options.overlap) {
+            OverlapPriority.FIRST_TO_END -> all.minByOrNull { it.remainingM }
+            OverlapPriority.LONGEST -> all.maxByOrNull { it.segment.lengthM }
+            // Empezó antes = lleva más tiempo dentro (a igualdad, el que antes termina).
+            OverlapPriority.FIRST_STARTED -> all.maxWithOrNull(compareBy<LiveStatus> { it.elapsedS }.thenByDescending { it.remainingM })
+        }
+    }
+
+    private fun splitEvent(t: SegmentTracker, sp: SplitPass): EngineEvent.Split {
+        val s = t.segment
+        val refs = refsFor(s)
+        val d = t.geometry.splitDist[sp.index]
+        val prevD = if (sp.index > 0) t.geometry.splitDist[sp.index - 1] else 0.0
+        val prevS = if (sp.index > 0) lastSplitS[s.id] ?: 0.0 else 0.0
+        lastSplitS[s.id] = sp.elapsedS
+        val sector = sp.elapsedS - prevS
+        return EngineEvent.Split(
+            segment = s,
+            index = sp.index,
+            elapsedS = sp.elapsedS,
+            deltaPrS = refs.pr?.let { sp.elapsedS - it.timeAt(d) },
+            deltaAverageS = refs.average?.let { sp.elapsedS - it.timeAt(d) },
+            sectorS = sector,
+            sectorDeltaPrS = refs.pr?.let { sector - (it.timeAt(d) - it.timeAt(prevD)) },
+        )
+    }
 
     fun refsFor(segment: Segment): SegmentRefs =
         refsCache.getOrPut(segment.id) { SegmentRefs.of(records.get(segment.id), segment) }

@@ -7,6 +7,7 @@ import io.github.sasker.skkst.core.display.DisplaySettings
 import io.github.sasker.skkst.core.display.Lang
 import io.github.sasker.skkst.core.display.FieldId
 import io.github.sasker.skkst.core.display.MultiId
+import io.github.sasker.skkst.core.tracker.OverlapPriority
 import io.github.sasker.skkst.core.tracker.Reference
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +23,8 @@ data class Settings(
     val beeps: Boolean = true,
     val alerts: Boolean = true,
     val mapPois: Boolean = true,
+    /** Qué segmento muestran los campos si hay varios activos a la vez. */
+    val overlap: OverlapPriority = OverlapPriority.FIRST_TO_END,
     /**
      * Modo pruebas (p. ej. con karoo-ride-replay a 2×): los campos funcionan igual, pero las pasadas
      * no se guardan como PR ni Media 6 ni se dejan en efforts/ para el PC.
@@ -78,6 +81,7 @@ class SettingsStore private constructor(context: Context) {
             .putBoolean("beeps", s.beeps)
             .putBoolean("alerts", s.alerts)
             .putBoolean("map_pois", s.mapPois)
+            .putString("overlap", s.overlap.name)
             .putBoolean("test_mode", s.testMode)
             .apply {
                 for (m in MultiId.entries.filter { it.configurable }) {
@@ -99,6 +103,7 @@ class SettingsStore private constructor(context: Context) {
             beeps = prefs.getBoolean("beeps", d.beeps),
             alerts = prefs.getBoolean("alerts", d.alerts),
             mapPois = prefs.getBoolean("map_pois", d.mapPois),
+            overlap = runCatching { OverlapPriority.valueOf(prefs.getString("overlap", null)!!) }.getOrDefault(d.overlap),
             // El modo pruebas solo existe en la variante Dev: la publicada nunca lo activa.
             testMode = BuildConfig.TEST_TOOLS && prefs.getBoolean("test_mode", d.testMode),
             slots = MultiId.entries.filter { it.configurable }

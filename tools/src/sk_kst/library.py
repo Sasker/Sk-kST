@@ -122,7 +122,12 @@ class Library:
                 if p["achieved_at"] not in known:
                     known.add(p["achieved_at"])
                     own.append({"segment_version": version, "time_s": p["time_s"], "achieved_at": p["achieved_at"],
-                                "source": p.get("source", ""), "activity_id": None})
+                                "source": p.get("source", ""), "activity_id": None, "time_profile": p.get("time_profile")})
+            # Perfiles que solo están en records.json (PR y Media 6), para los tiempos de paso de los parciales.
+            profiles = {p["achieved_at"]: p.get("time_profile") for p in [rec, *(rec.get("recent") or [])]}
+            for p in own:
+                if not p.get("time_profile") and profiles.get(p["achieved_at"]):
+                    p["time_profile"] = profiles[p["achieved_at"]]
         return sorted(own, key=lambda p: p["achieved_at"])
 
     def _add_passes(self, efforts: list[Effort], segments_by_id: dict[str, dict]) -> None:
@@ -139,9 +144,13 @@ class Library:
                 if e.activity_id and not old.get("activity_id"):
                     old["activity_id"] = e.activity_id  # la misma pasada, ahora con su actividad guardada
                     changed = True
+                if e.time_profile and not old.get("time_profile"):
+                    old["time_profile"] = _profile(e)  # pasadas de antes de los parciales: se completan al buscar
+                    changed = True
                 continue
             lst.append({"segment_version": e.segment_version, "time_s": round(e.elapsed_s, 2), "achieved_at": at,
-                        "source": Path(e.source).name if e.source else "karoo", "activity_id": e.activity_id})
+                        "source": Path(e.source).name if e.source else "karoo", "activity_id": e.activity_id,
+                        **({"time_profile": _profile(e)} if e.time_profile else {})})
             lst.sort(key=lambda p: p["achieved_at"])
             changed = True
         if changed:
@@ -241,8 +250,12 @@ def _pass(e: Effort) -> dict:
         "time_s": round(e.elapsed_s, 2),
         "achieved_at": iso(e.started_at),
         "source": Path(e.source).name if e.source else "karoo",
-        "time_profile": {"step_m": e.profile_step_m, "t": [round(t, 2) for t in e.time_profile or []]},
+        "time_profile": _profile(e),
     }
+
+
+def _profile(e: Effort) -> dict:
+    return {"step_m": e.profile_step_m, "t": [round(t, 2) for t in e.time_profile or []]}
 
 
 def media6(entry: dict | None) -> dict | None:

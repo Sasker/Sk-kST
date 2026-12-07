@@ -24,6 +24,8 @@
         icon="@drawable/ic_kst_average" graphical="true" />
     <DataType typeId="delta-average" displayName="@string/f_delta_average" description="@string/f_delta_average_d"
         icon="@drawable/ic_kst_delta" graphical="true" />
+    <DataType typeId="split-delta" displayName="@string/f_split" description="@string/f_split_d"
+        icon="@drawable/ic_kst_delta" graphical="true" />
     <!-- Campos compuestos (MultiId): varias casillas en un hueco, cada una con su color.
          La disposición se adapta a la forma del hueco; los configurables se eligen en la app. -->
     <DataType typeId="pr-average" displayName="@string/f_pr_average" description="@string/f_pr_average_d"

@@ -43,6 +43,7 @@ package/
 | `profile` | `{step_m, elev: […]}`: elevación muestreada para el gráfico de perfil. |
 | `bbox` | `[min_lat, min_lon, max_lat, max_lon]` para descartar rápido. |
 | `cell` | Geohash-5 de la celda del inicio. |
+| `splits` | Opcional. `[{dist_m, name?}, …]`: parciales, marcas intermedias en orden (como mucho 5, a más de 100 m de la salida y la meta y con 200 m entre ellos). No afectan al cronometraje ni a la versión: el tiempo de paso por cada uno sale de `time_profile`. Las versiones antiguas de la extensión lo ignoran. |
 
 Los parámetros de tolerancia (radio de armado, ancho del pasillo, etc.) **no** van en el paquete:
 son ajustes del Karoo.

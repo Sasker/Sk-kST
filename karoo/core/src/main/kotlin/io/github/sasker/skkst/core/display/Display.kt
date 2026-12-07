@@ -64,6 +64,7 @@ class DisplayModel(private val engine: SegmentEngine, var settings: DisplaySetti
     fun onEvents(events: List<EngineEvent>, nowS: Double) {
         for (e in events) when (e) {
             is EngineEvent.Started -> result = null
+            is EngineEvent.Split -> Unit
             is EngineEvent.Completed -> {
                 val passes = e.record.passes()
                 result = Display.Result(

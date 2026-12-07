@@ -191,6 +191,16 @@ class ProfilePainter(private val w: Int, private val h: Int, density: Float) {
             if (k == 0) outline.moveTo(px, py) else outline.lineTo(px, py)
         }
         c.drawPath(outline, line)
+        // Parciales: línea vertical discontinua (blanca con borde negro, se ve sobre cualquier color).
+        val dash = android.graphics.DashPathEffect(floatArrayOf(4f, 3f), 0f)
+        val under = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF000000.toInt(); style = Paint.Style.STROKE; strokeWidth = 3f; pathEffect = dash }
+        val over = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); style = Paint.Style.STROKE; strokeWidth = 1.5f; pathEffect = dash }
+        for (sp in seg.splits) {
+            val px = x(sp.distM, seg.lengthM)
+            val top = yOf(seg, Profiles.elevAt(seg, sp.distM)) - ball
+            c.drawLine(px, top, px, h - pad, under)
+            c.drawLine(px, top, px, h - pad, over)
+        }
         return bmp
     }
 

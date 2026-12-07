@@ -55,6 +55,14 @@ class UiText(
     val noSegment: String,
     val poiStart: String,
     val poiFinish: String,
+    // Parciales.
+    val splitHeader: (Int, String) -> String,
+    val toSplit: (Int) -> String,
+    val splitIn: (Int, String) -> String,
+    val finishIn: (String) -> String,
+    val noSplits: String,
+    val splitsCount: (Int) -> String,
+    val splitName: (Int) -> String,
 ) {
     fun label(id: FieldId) = labels.getValue(id)
     fun short(id: FieldId) = shorts.getValue(id)
@@ -68,12 +76,12 @@ object Texts {
         labels = mapOf(
             FieldId.SEGMENT to "SEGMENTO", FieldId.TIME to "TIEMPO", FieldId.PR to "PR", FieldId.DELTA_PR to "Δ PR",
             FieldId.PROJECTION to "PROYECCIÓN", FieldId.REMAINING to "RESTANTE", FieldId.AVERAGE to "MEDIA 6",
-            FieldId.DELTA_AVERAGE to "Δ MEDIA 6",
+            FieldId.DELTA_AVERAGE to "Δ MEDIA 6", FieldId.SPLIT to "PARCIAL",
         ),
         shorts = mapOf(
             FieldId.SEGMENT to "SEGMENTO", FieldId.TIME to "TIEMPO", FieldId.PR to "PR", FieldId.DELTA_PR to "Δ PR",
             FieldId.PROJECTION to "PROY.", FieldId.REMAINING to "RESTA", FieldId.AVERAGE to "AVG",
-            FieldId.DELTA_AVERAGE to "Δ AVG",
+            FieldId.DELTA_AVERAGE to "Δ AVG", FieldId.SPLIT to "PARC.",
         ),
         multiTitles = mapOf(
             MultiId.PR_AVERAGE to "PR | AVG", MultiId.DELTAS to "Δ PR | Δ AVG", MultiId.TRIPLE to "Triple",
@@ -83,7 +91,7 @@ object Texts {
         choices = mapOf(
             FieldId.TIME to "Tiempo", FieldId.REMAINING to "Restante", FieldId.PROJECTION to "Proyección",
             FieldId.PR to "PR", FieldId.AVERAGE to "AVG", FieldId.DELTA_PR to "Δ PR", FieldId.DELTA_AVERAGE to "Δ AVG",
-            FieldId.SEGMENT to "Segmento",
+            FieldId.SEGMENT to "Segmento", FieldId.SPLIT to "Parcial",
         ),
         decimalSep = ',',
         atStart = "AL INICIO",
@@ -122,6 +130,13 @@ object Texts {
         noSegment = "Sin segmento",
         poiStart = "inicio",
         poiFinish = "meta",
+        splitHeader = { k, ref -> "P$k · Δ $ref" },
+        toSplit = { "hasta P$it" },
+        splitIn = { k, d -> "P$k en $d" },
+        finishIn = { "meta en $it" },
+        noSplits = "sin parciales",
+        splitsCount = { n -> if (n == 1) "1 parcial" else "$n parciales" },
+        splitName = { "P$it" },
     )
 
     val EN = UiText(
@@ -129,12 +144,12 @@ object Texts {
         labels = mapOf(
             FieldId.SEGMENT to "SEGMENT", FieldId.TIME to "TIME", FieldId.PR to "PR", FieldId.DELTA_PR to "Δ PR",
             FieldId.PROJECTION to "PROJECTION", FieldId.REMAINING to "REMAINING", FieldId.AVERAGE to "AVG 6",
-            FieldId.DELTA_AVERAGE to "Δ AVG 6",
+            FieldId.DELTA_AVERAGE to "Δ AVG 6", FieldId.SPLIT to "SPLIT",
         ),
         shorts = mapOf(
             FieldId.SEGMENT to "SEGMENT", FieldId.TIME to "TIME", FieldId.PR to "PR", FieldId.DELTA_PR to "Δ PR",
             FieldId.PROJECTION to "PROJ.", FieldId.REMAINING to "LEFT", FieldId.AVERAGE to "AVG",
-            FieldId.DELTA_AVERAGE to "Δ AVG",
+            FieldId.DELTA_AVERAGE to "Δ AVG", FieldId.SPLIT to "SPLIT",
         ),
         multiTitles = mapOf(
             MultiId.PR_AVERAGE to "PR | AVG", MultiId.DELTAS to "Δ PR | Δ AVG", MultiId.TRIPLE to "Triple",
@@ -144,7 +159,7 @@ object Texts {
         choices = mapOf(
             FieldId.TIME to "Time", FieldId.REMAINING to "Remaining", FieldId.PROJECTION to "Projection",
             FieldId.PR to "PR", FieldId.AVERAGE to "AVG", FieldId.DELTA_PR to "Δ PR", FieldId.DELTA_AVERAGE to "Δ AVG",
-            FieldId.SEGMENT to "Segment",
+            FieldId.SEGMENT to "Segment", FieldId.SPLIT to "Split",
         ),
         decimalSep = '.',
         atStart = "TO START",
@@ -183,6 +198,13 @@ object Texts {
         noSegment = "No segment",
         poiStart = "start",
         poiFinish = "finish",
+        splitHeader = { k, ref -> "S$k · Δ $ref" },
+        toSplit = { "to S$it" },
+        splitIn = { k, d -> "S$k in $d" },
+        finishIn = { "finish in $it" },
+        noSplits = "no splits",
+        splitsCount = { n -> if (n == 1) "1 split" else "$n splits" },
+        splitName = { "S$it" },
     )
 
     fun of(lang: Lang) = if (lang == Lang.ES) ES else EN

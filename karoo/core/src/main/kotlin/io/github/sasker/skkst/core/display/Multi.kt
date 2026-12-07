@@ -46,7 +46,7 @@ enum class MultiId(
 
     companion object {
         /** Datos que se pueden poner en una casilla (el nombre del segmento no cabe en una celda). */
-        val SLOT_CHOICES = listOf(TIME, REMAINING, PROJECTION, PR, AVERAGE, DELTA_PR, DELTA_AVERAGE)
+        val SLOT_CHOICES = listOf(TIME, REMAINING, PROJECTION, PR, AVERAGE, DELTA_PR, DELTA_AVERAGE, FieldId.SPLIT)
 
         /** Nombre corto para los selectores de la pantalla de ajustes. */
         fun choiceName(id: FieldId, lang: Lang = Lang.ES) = Texts.of(lang).choiceName(id)

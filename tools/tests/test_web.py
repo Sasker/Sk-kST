@@ -472,6 +472,9 @@ def test_no_arguments_opens_the_web(monkeypatch):
 
     assert default_argv([]) == ["ui"]
     assert default_argv(["karoo", "sync"]) == ["karoo", "sync"]
+    assert default_argv(["--dev"]) == ["--dev", "ui"]
+    assert default_argv(["--dev", "karoo", "sync"]) == ["--dev", "karoo", "sync"]
+    assert default_argv(["--version"]) == ["--version"]
     monkeypatch.setattr("sys.argv", ["Sk-kST.exe"])
     assert default_argv(None) == ["ui"]
 
@@ -500,3 +503,21 @@ def test_setup_guide_status(client, tmp_path, monkeypatch):
     c, _ = client
     st = c.get("/api/setup").json()
     assert st == {"activities": 0, "folders": 0, "segments": 0, "paired": False}
+
+
+def test_pair_endpoint_reads_json_body(client, monkeypatch):
+    """La web manda {code, host} en el cuerpo: antes FastAPI lo buscaba en la URL y respondía 422."""
+    from sk_kst import karoo
+
+    seen = {}
+
+    def fake_pair(code, host=None, port=None):
+        seen.update(code=code, host=host, port=port)
+        return {"name": "Karoo", "host": host, "port": port, "token": "x"}
+
+    monkeypatch.setattr(karoo, "pair", fake_pair)
+    c, _ = client
+    r = c.post("/api/karoo/pair", json={"code": "123456", "host": "192.168.1.20:8770"})
+    assert r.status_code == 200, r.text
+    assert seen == {"code": "123456", "host": "192.168.1.20", "port": 8770}
+    assert c.post("/api/karoo/pair", json={"code": "123456"}).status_code == 200  # sin IP: lo busca en la red

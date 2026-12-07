@@ -352,6 +352,11 @@ class AdbTransport(Transport):
 # --- WiFi -------------------------------------------------------------------------------------
 SERVICE_TYPE = "_skkst._tcp.local."
 DEFAULT_PORT = 8767
+DEV_PORT = 8768  # la variante Dev escucha en otro puerto para no chocar con la estable
+
+
+def default_port() -> int:
+    return DEV_PORT if APP_ID == APP_DEV else DEFAULT_PORT
 
 
 def _settings_path() -> Path:
@@ -538,7 +543,7 @@ def pair(code: str, host: str | None = None, port: int | None = None) -> dict:
             raise KarooError(tr("Hay varios Karoo en la red: indica la IP del tuyo (", "Several Karoos on the network: give the IP of yours (") +
                              ", ".join(f"{d['name']} {d['host']}" for d in found) + ")")
         host, port = found[0]["host"], found[0]["port"]
-    t = WifiTransport(host, port or DEFAULT_PORT)
+    t = WifiTransport(host, port or default_port())
     h = t.hello()
     if h.get("app") != APP_ID:
         raise KarooError(tr(f"En {t.name} responde {h.get('app')}, no {APP_ID} (¿variante Dev? usa --dev)",

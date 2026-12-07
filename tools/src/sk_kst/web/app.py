@@ -30,6 +30,7 @@ from ..matcher import find_efforts, iso
 from ..model import Track
 from ..package import build_package
 from ..segments import SegmentError, SegmentOptions, build_segment, checkpoint_policy
+from ..splits import SplitError, contained_in, fit_splits, normalize_splits, sectors, split_times
 
 STATIC = Path(__file__).parent / "static"
 MAX_GRADE_WINDOW_M = 100.0
@@ -40,6 +41,22 @@ class TitleRequest(BaseModel):
     title: str = ""
 
 
+class PairRequest(BaseModel):
+    # A nivel de módulo: definido dentro de create_app, FastAPI no lo resuelve (por las anotaciones
+    # diferidas) y lo toma como parámetro de la URL → 422.
+    code: str
+    host: str = ""
+
+
+class SplitIn(BaseModel):
+    dist_m: float
+    name: str = ""
+
+
+class SplitsRequest(BaseModel):
+    splits: list[SplitIn] = []
+
+
 class SegmentRequest(BaseModel):
     track_id: str
     start_m: float = Field(ge=0)
@@ -48,6 +65,7 @@ class SegmentRequest(BaseModel):
     checkpoint_every_m: float | None = Field(default=None, ge=100, le=2000)  # None = automático
     segment_id: str | None = None  # para editar uno existente
     force: bool = False
+    splits: list[SplitIn] | None = None  # None = conservar los del segmento que se edita
 
 
 class ScanPathRequest(BaseModel):
@@ -189,7 +207,10 @@ def create_app(library: Library) -> FastAPI:
     @app.post("/api/segments/preview")
     def preview_segment(req: SegmentRequest):
         seg, warnings, _, cp = _build(req)
-        return {"segment": {**seg, "stats": seg_stats(seg)}, "warnings": warnings, "checkpoints": cp}
+        # ¿Cabe entero dentro de otro segmento? Entonces quizá sirva mejor como parciales de ese.
+        inside = [c for c in contained_in(seg, library.segments()) if c["id"] != req.segment_id]
+        return {"segment": {**seg, "stats": seg_stats(seg)}, "warnings": warnings, "checkpoints": cp,
+                "contained_in": inside}
 
     @app.post("/api/segments")
     def save_segment(req: SegmentRequest):
@@ -222,6 +243,21 @@ def create_app(library: Library) -> FastAPI:
             same_geometry = all(o_seg[k] == seg[k] for k in geometry)
             # Si cambia la geometría, sube la versión: el PR anterior deja de ser comparable.
             seg["version"] = o_seg["version"] if same_geometry else o_seg["version"] + 1
+        kept = (old or {}).get("segment", {}).get("splits") if req.splits is None else req.splits
+        if req.splits is None and kept and not same_geometry:
+            # Los parciales son metros desde la salida: si la salida se mueve, se desplazan con ella para
+            # seguir en el mismo punto de la carretera. Con otra ruta de origen no hay forma de saberlo.
+            if o_meta.get("track_id") == req.track_id:
+                shift = float(o_meta.get("start_m") or 0.0) - req.start_m
+                kept = [{**s, "dist_m": s["dist_m"] + shift} for s in kept]
+            else:
+                kept = None
+            n_before = len(old["segment"]["splits"])
+            n_after = len(fit_splits(kept, seg["length_m"]))
+            if n_after < n_before:
+                warnings.append(tr(f"Se han quitado {n_before - n_after} parciales que ya no caben en el segmento",
+                                   f"{n_before - n_after} splits no longer fit the segment and were removed"))
+        set_splits(seg, kept, strict=req.splits is not None)
         library.save_segment(seg, meta)
         # Si la ruta es una actividad grabada, se guarda también en la carpeta de actividades.
         act_id = None
@@ -249,6 +285,28 @@ def create_app(library: Library) -> FastAPI:
             warnings.append(busy)
         return {"segment": segment_view(seg, library.records()), "warnings": warnings, "checkpoints": cp,
                 "seeded": seeded.added, "job": job, "no_pass": no_pass, "busy": busy}
+
+    def set_splits(seg: dict, raw, strict: bool) -> None:
+        """Pone los parciales al segmento. Los de una versión anterior que ya no caben se descartan."""
+        items = [s.model_dump() if isinstance(s, BaseModel) else s for s in raw or []]
+        try:
+            splits = normalize_splits(items, seg["length_m"]) if strict else fit_splits(items, seg["length_m"])
+        except SplitError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        if splits:
+            seg["splits"] = splits
+        else:
+            seg.pop("splits", None)
+
+    @app.put("/api/segments/{seg_id}/splits")
+    def save_splits(seg_id: str, req: SplitsRequest):
+        """Solo cambian los parciales: misma versión, mismo PR y mismas pasadas."""
+        doc = load_doc(seg_id)
+        seg = doc["segment"]
+        set_splits(seg, req.splits, strict=True)
+        doc["meta"]["updated_at"] = now_iso()
+        library.save_segment(seg, doc["meta"])
+        return segment_detail(seg_id)
 
     @app.get("/api/segments")
     def list_segments():
@@ -322,6 +380,9 @@ def create_app(library: Library) -> FastAPI:
         passes = library.passes(seg_id, seg["version"])
         recent = {p["achieved_at"] for p in passes[-6:]}  # las que forman la Media 6
         pr = view["record"]
+        splits = seg.get("splits") or []
+        cum = {p["achieved_at"]: split_times(p.get("time_profile"), seg["length_m"], splits) if splits else None
+               for p in passes}
         out = [{
             "achieved_at": p["achieved_at"],
             "time_s": p["time_s"],
@@ -330,8 +391,31 @@ def create_app(library: Library) -> FastAPI:
             "is_pr": pr is not None and p["achieved_at"] == pr["achieved_at"],
             "in_average": p["achieved_at"] in recent,
             "delta_pr_s": None if pr is None else round(p["time_s"] - pr["time_s"], 1),
+            "splits_s": cum[p["achieved_at"]],  # acumulados en cada parcial y en la meta
         } for p in passes]
-        return {"segment": view, "passes": out, "context": context(doc["meta"]), "trend": trend(passes)}
+        return {"segment": view, "passes": out, "context": context(doc["meta"]), "trend": trend(passes),
+                "sectors": sector_summary(splits, passes, cum, pr, library.records().get(seg_id), seg)}
+
+    def sector_summary(splits, passes, cum, pr, rec, seg) -> dict | None:
+        """Por tramo: el del PR, el mejor de todas las pasadas, el medio de la Media 6, y el ideal."""
+        if not splits:
+            return None
+        n = len(splits) + 1
+        secs = {at: sectors(c) for at, c in cum.items() if c}
+        best: list[dict | None] = [None] * n
+        for p in passes:
+            for i, v in enumerate(secs.get(p["achieved_at"]) or []):
+                if best[i] is None or v < best[i]["time_s"]:
+                    best[i] = {"time_s": v, "achieved_at": p["achieved_at"]}
+        pr_secs = secs.get(pr["achieved_at"]) if pr else None
+        m = media6(rec if rec and rec["segment_version"] == seg["version"] else None)
+        avg = split_times(m["time_profile"], seg["length_m"], splits) if m else None
+        ideal = round(sum(b["time_s"] for b in best), 1) if all(best) else None
+        # Pasadas sin perfil temporal que «Buscar pasadas» puede completar (las que tienen su actividad).
+        done = {p.get("activity_id") for p in passes if secs.get(p["achieved_at"])}
+        fillable = sum(1 for p in passes if not secs.get(p["achieved_at"]) and p.get("activity_id") not in done | {None})
+        return {"pr": pr_secs, "best": best, "average": sectors(avg) if avg else None, "ideal_s": ideal,
+                "fillable": fillable}
 
     def trend(passes: list[dict]) -> dict | None:
         """Tendencia: media de las 6 últimas pasadas frente a la de las 10 últimas. Si las 6 recientes
@@ -589,10 +673,6 @@ def create_app(library: Library) -> FastAPI:
         return StreamingResponse(buf, media_type="application/zip",
                                  headers={"Content-Disposition": 'attachment; filename="sk-kst-package.zip"'})
 
-    class PairRequest(BaseModel):
-        code: str
-        host: str = ""
-
     @app.get("/api/karoo/status")
     def karoo_status():
         """¿Por dónde se llega al Karoo? Cable (adb) y/o WiFi (el emparejado, si responde)."""
@@ -609,9 +689,17 @@ def create_app(library: Library) -> FastAPI:
             t = k.WifiTransport(info["host"], info["port"], info["token"], timeout=2.0)
             try:
                 h = t.hello()
-                out["wifi"] = {"name": h.get("name"), "host": info["host"], "ok": bool(h.get("paired"))}
             except k.KarooError:
-                pass
+                # Quizá cambió de dirección (otra IP o, en versiones antiguas, otro puerto): se busca en la red
+                # y, si aparece, se guarda la nueva.
+                try:
+                    t = k.wifi_transport(discover_timeout=2.0)
+                    h = t.hello()
+                except k.KarooError:
+                    h = None
+            if h is not None:
+                out["paired"].update(host=t.host, port=t.port)
+                out["wifi"] = {"name": h.get("name"), "host": t.host, "ok": bool(h.get("paired"))}
         return out
 
     @app.post("/api/karoo/pair")

@@ -43,7 +43,8 @@ class WifiSync(private val context: Context, private val riding: () -> Boolean) 
         override val testRidesFile = File(ext, "test_rides.json")
         override val packageDir = File(ext, "package")
     }
-    private val server = SyncServer(backend, pairing)
+    // La Dev, en otro puerto fijo: si las dos están instaladas no se pisan (y el puerto no cambia al reiniciar).
+    private val server = SyncServer(backend, pairing, preferredPort = if (BuildConfig.TEST_TOOLS) 8768 else 8767)
     private val nsd = context.getSystemService(Context.NSD_SERVICE) as NsdManager
     private val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     private var registration: NsdManager.RegistrationListener? = null

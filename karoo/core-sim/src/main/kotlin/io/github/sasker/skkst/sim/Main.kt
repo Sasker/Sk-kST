@@ -107,6 +107,13 @@ private fun event(t: Double, e: EngineEvent): JsonObject = when (e) {
         put("type", "aborted"); put("t", t); put("segment", e.segment.name); put("id", e.segment.id)
         put("elapsed", e.effort.elapsedS); put("reason", e.effort.abortReason?.name?.lowercase() ?: "")
     }
+    is EngineEvent.Split -> buildJsonObject {
+        put("type", "split"); put("t", t); put("segment", e.segment.name); put("id", e.segment.id)
+        put("index", e.index); put("elapsed", e.elapsedS); put("sector", e.sectorS)
+        e.segment.splits.getOrNull(e.index)?.name?.let { put("name", it) }
+        e.deltaPrS?.let { put("delta", it) }
+        e.deltaAverageS?.let { put("delta_average", it) }
+    }
 }
 
 private fun usage(): Nothing {

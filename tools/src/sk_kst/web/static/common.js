@@ -226,6 +226,12 @@ class ElevationChart {
     }
     for (const mk of this.markers) {
       ctx.strokeStyle = mk.color; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x(mk.m), PAD.t); ctx.lineTo(x(mk.m), H - PAD.b); ctx.stroke();
+      if (mk.label) {
+        ctx.font = "bold 11px system-ui"; const w = ctx.measureText(mk.label).width + 8;
+        const ty = H - PAD.b - 17; // abajo: arriba lo tapa la leyenda de pendientes
+        ctx.fillStyle = mk.color; ctx.fillRect(x(mk.m) - w / 2, ty, w, 15);
+        ctx.fillStyle = "#fff"; ctx.fillText(mk.label, x(mk.m) - w / 2 + 4, ty + 11); ctx.font = "11px system-ui";
+      }
     }
     if (this.hover != null) {
       ctx.strokeStyle = muted; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);

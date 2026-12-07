@@ -6,6 +6,8 @@ import io.github.sasker.skkst.R
 import io.github.sasker.skkst.core.TimeFormat
 import io.github.sasker.skkst.core.display.Display
 import io.github.sasker.skkst.core.display.DisplayModel
+import io.github.sasker.skkst.core.display.Fields
+import io.github.sasker.skkst.core.display.Tone
 import io.github.sasker.skkst.core.display.Lang
 import io.github.sasker.skkst.core.display.Texts
 import io.github.sasker.skkst.core.model.Segment
@@ -193,7 +195,8 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
             testStartS = System.currentTimeMillis() / 1000.0
             markTestRide(end = null)
         }
-        val eng = SegmentEngine(pkg, store, EngineOptions(reference = s.reference))
+        val eng = SegmentEngine(pkg, store, EngineOptions(reference = s.reference, overlap = s.overlap))
+        recentStarts.clear(); recentFinishes.clear()
         engine = eng
         model = DisplayModel(eng, s.display(_metric.value))
         _display.value = Display.Far(null, null)
@@ -267,6 +270,12 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
         }
     }
 
+    /** Inicios y finales recientes: si coinciden varios segmentos (solapados), un solo aviso con todos. */
+    private val recentStarts = ArrayList<Pair<Double, String>>()
+    private val recentFinishes = ArrayList<Pair<Double, FinishLine>>()
+
+    private class FinishLine(val name: String, val time: String, val vsPr: String?, val vsAvg: String?, val newPr: Boolean)
+
     private fun handle(events: List<EngineEvent>, nowS: Double) {
         if (events.isEmpty()) return
         model?.onEvents(events, nowS)
@@ -277,7 +286,10 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
                 is EngineEvent.Started -> {
                     Log.i(TAG, "Empieza «${e.segment.name}»")
                     preAlerted = e.segment.id // ya no tiene sentido el aviso de los 100 m
-                    if (s.beeps) beep(Tones.START_TONES)
+                    recentStarts.removeAll { nowS - it.first > Limits.MERGE_S }
+                    val together = recentStarts.isNotEmpty()
+                    recentStarts += nowS to e.segment.name
+                    if (s.beeps && !together) beep(Tones.START_TONES)
                     if (s.alerts) {
                         val refs = model?.refs(e.segment)
                         val detail = listOfNotNull(
@@ -285,7 +297,26 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
                             refs?.averageS?.let { "AVG ${TimeFormat.elapsed(it)}" },
                         ).joinToString(" · ").ifEmpty { tx.firstPass }
                         // Mismo hueco ("segment") que el aviso de los 100 m: lo sustituye si sigue en pantalla.
-                        alert("segment", tx.alertStarted(e.segment.name), detail, R.color.kst_alert_bg, 6_000)
+                        // Varios a la vez: «▶ Puerto + Rampa» en lugar de que el segundo tape al primero.
+                        val title = tx.alertStarted(recentStarts.joinToString(" + ") { it.second })
+                        alert("segment", title, if (together) e.segment.name + " · " + detail else detail, R.color.kst_alert_bg, 6_000)
+                    }
+                }
+                is EngineEvent.Split -> {
+                    val label = tx.splitName(e.index + 1) + (e.segment.splits.getOrNull(e.index)?.name?.let { " $it" } ?: "")
+                    Log.i(TAG, "Parcial $label de «${e.segment.name}» en ${TimeFormat.elapsed(e.elapsedS)}")
+                    if (s.beeps) beep(Tones.SPLIT_TONES)
+                    if (s.alerts) {
+                        val detail = listOfNotNull(
+                            e.deltaPrS?.let { "${TimeFormat.delta(it)} PR" },
+                            e.deltaAverageS?.let { tx.vsAverage(TimeFormat.delta(it)) },
+                        ).joinToString(" · ").ifEmpty { e.segment.name }
+                        val color = when (Fields.tone(e.deltaPrS ?: e.deltaAverageS, s.colorThresholdS.toDouble())) {
+                            Tone.BETTER -> R.color.kst_better
+                            Tone.WORSE -> R.color.kst_worse
+                            else -> R.color.kst_alert_bg
+                        }
+                        alert("split", "$label · ${TimeFormat.elapsed(e.elapsedS)}", detail, color, 6_000)
                     }
                 }
                 is EngineEvent.Completed -> {
@@ -294,10 +325,20 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
                     Log.i(TAG, "Completado «${e.segment.name}» en $t (PR nuevo=${e.isNewRecord})")
                     val vsPr = e.previousRecord?.let { "${TimeFormat.delta(e.effort.elapsedS - it.timeS)} PR" }
                     val vsAvg = e.previousAverageS?.let { tx.vsAverage(TimeFormat.delta(e.effort.elapsedS - it)) }
-                    if (e.isNewRecord && e.previousRecord != null) {
-                        if (s.beeps) beep(Tones.PR_TONES)
-                        if (s.alerts) alert("finish", tx.alertNewPr(t), "${e.segment.name} · $vsPr", R.color.kst_better, 10_000)
-                    } else if (s.alerts) {
+                    val newPr = e.isNewRecord && e.previousRecord != null
+                    recentFinishes.removeAll { nowS - it.first > Limits.MERGE_S }
+                    recentFinishes += nowS to FinishLine(e.segment.name, t, vsPr, vsAvg, newPr)
+                    if (newPr && s.beeps) beep(Tones.PR_TONES)
+                    if (!s.alerts) continue
+                    if (recentFinishes.size > 1) {
+                        // Varios terminan juntos: un aviso con todos los tiempos (★ = nuevo PR).
+                        val all = recentFinishes.map { it.second }
+                        alert("finish", all.joinToString(" · ") { "${if (it.newPr) "★ " else ""}${it.name} ${it.time}" },
+                            all.mapNotNull { f -> f.vsPr?.let { "${f.name} $it" } }.joinToString(" · "),
+                            if (all.any { it.newPr }) R.color.kst_better else R.color.kst_alert_bg, 10_000)
+                    } else if (newPr) {
+                        alert("finish", tx.alertNewPr(t), "${e.segment.name} · $vsPr", R.color.kst_better, 10_000)
+                    } else {
                         alert("finish", tx.alertFinished(e.segment.name, t), listOfNotNull(vsPr, vsAvg).joinToString(" · "),
                             R.color.kst_alert_bg, 10_000)
                     }
@@ -326,6 +367,8 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
     private object Limits {
         const val PRE_ALERT_M = 100.0
         const val PRE_ALERT_MIN_M = 40.0
+        /** Inicios o finales con menos de esto entre ellos se avisan juntos. */
+        const val MERGE_S = 8.0
     }
 
     private object Tones {
@@ -336,6 +379,7 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
             PlayBeepPattern.Tone(2093, 300),
         )
         val ABORT_TONES = listOf(PlayBeepPattern.Tone(440, 400))
+        val SPLIT_TONES = listOf(PlayBeepPattern.Tone(1319, 90))
     }
 }
 

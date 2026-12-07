@@ -4,6 +4,7 @@ import io.github.sasker.skkst.core.model.AbortReason
 import io.github.sasker.skkst.core.model.Anchor
 import io.github.sasker.skkst.core.model.ElevationProfile
 import io.github.sasker.skkst.core.model.Segment
+import io.github.sasker.skkst.core.model.Split
 import io.github.sasker.skkst.core.tracker.LiveStatus
 
 /**
@@ -24,6 +25,7 @@ object Previews {
             elevGainM = elev.last() - elev.first(), polyline = listOf(listOf(40.0, -3.7), listOf(40.03, -3.7)),
             start = Anchor(40.0, -3.7, 0.0), end = Anchor(40.03, -3.7, 0.0), checkpoints = emptyList(),
             profile = ElevationProfile(25.0, elev), bbox = listOf(40.0, -3.7, 40.03, -3.7), cell = "ezjm4",
+            splits = listOf(Split(1000.0), Split(2000.0)),
         )
     }
 
@@ -33,6 +35,11 @@ object Previews {
             prS = 420.0, deltaS = delta, averageS = 445.0, averageCount = 6, deltaAverageS = deltaAvg,
             projectedS = 420.0 + delta, ghostProgressM = (progress - delta * 7.6).coerceIn(0.0, SEGMENT.lengthM),
             offCourse = off,
+            splitsPassed = SEGMENT.splits.count { it.distM <= progress },
+            lastSplitS = if (progress >= 1000.0) elapsed * 0.9 else null,
+            lastSplitDeltaS = if (progress >= 1000.0) delta * 0.8 else null,
+            lastSplitDeltaAverageS = if (progress >= 1000.0) deltaAvg * 0.8 else null,
+            nextSplitInM = SEGMENT.splits.firstOrNull { it.distM > progress }?.let { it.distM - progress },
         ))
 
     private val approach = Display.Approach(SEGMENT, 180.0, RefSummary(420.0, 445.0, 6))

@@ -154,7 +154,7 @@ async function runPreview() {
   try {
     const r = await api("POST", "/api/segments/preview", segBody());
     if (seq !== previewSeq) return;
-    S.preview = r.segment;
+    S.preview = r.segment; S.contained = r.contained_in || [];
     applyCheckpointPolicy(r.checkpoints);
     drawPreview(r.segment);
     renderStats(r.segment, r.warnings);
@@ -194,6 +194,13 @@ function renderStats(seg, warnings = []) {
       `You changed the start, finish or checkpoints: it will be saved as version ${S.editing.version + 1}` +
       `${S.editing.record ? " and the current PR will no longer count" : ""}.`) + `</div>`;
   }
+  for (const c of (seg && S.contained) || []) {
+    w.innerHTML += `<div class="suggest">${t(`Este tramo va por dentro de «${esc(c.name)}». Quizá te sirva más como <b>parciales</b> de ese segmento: ` +
+      `verás tus tiempos de paso sin tener dos segmentos solapados.`,
+      `This stretch lies inside “${esc(c.name)}”. It may work better as <b>splits</b> of that segment: ` +
+      `you get split times without two overlapping segments.`)}
+      <button data-split-into="${c.id}" data-a="${c.start_m}" data-b="${c.end_m}">${t(`Añadir como parciales de «${esc(c.name)}»`, `Add as splits of “${esc(c.name)}”`)}</button></div>`;
+  }
   $("forceRow").hidden = !(seg && seg.length_m < 300);
   if (!seg) { el.innerHTML = ""; return; }
   const st = seg.stats;
@@ -203,6 +210,28 @@ function renderStats(seg, warnings = []) {
     [String(seg.checkpoints.length), "checkpoints"], [seg.cell, t("celda", "cell")],
   ].map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join("");
 }
+
+// Convierte el tramo elegido en parciales (inicio y final) del segmento que lo contiene.
+$("warnings").addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-split-into]"); if (!b) return;
+  const host = App.segments.find((x) => x.id === b.dataset.splitInto); if (!host) return;
+  const name = $("segName").value.trim();
+  const cur = (host.splits || []).map((x) => ({ dist_m: x.dist_m, name: x.name || "" }));
+  const want = [[Number(b.dataset.a), name], [Number(b.dataset.b), name ? t(`fin ${name}`, `end ${name}`) : ""]];
+  // Solo los que caben: lejos de la salida y la meta (100 m) y de los parciales que ya tenga (200 m).
+  const add = want.filter(([m]) => m >= 100 && m <= host.length_m - 100 && cur.every((x) => Math.abs(x.dist_m - m) >= 200))
+    .map(([m, n]) => ({ dist_m: Math.round(m / 10) * 10, name: n }));
+  if (!add.length) return toast(t("No cabe ningún parcial nuevo ahí (demasiado cerca de la salida, la meta u otro parcial)",
+    "No new split fits there (too close to the start, the finish or another split)"), true);
+  b.disabled = true;
+  try {
+    await api("PUT", `/api/segments/${host.id}/splits`, { splits: [...cur, ...add].sort((x, y) => x.dist_m - y.dist_m) });
+    await App.loadSegments();
+    toast(t(`${plural(add.length, "parcial añadido", "parciales añadidos")} a «${host.name}»`,
+      `${plural(add.length, "", "", "split added", "splits added")} to “${host.name}”`));
+    go(`segmentos/${host.id}`);
+  } catch (err) { toast(err.message, true); b.disabled = false; }
+});
 
 function updateSaveBtn() {
   const ok = S.preview && $("segName").value.trim() && (S.preview.length_m >= 300 || $("force").checked);

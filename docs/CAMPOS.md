@@ -32,7 +32,8 @@ actualizada con los cambios probados en el Karoo (2026-11-27).
 | **Dentro** | Has cruzado la línea de salida y llevas al menos 20 m por el segmento (salida confirmada) |
 | **Resultado** | Tras terminar o anular, se mantiene el resultado final durante el tiempo configurado (30 s por defecto) |
 
-Si hay varios segmentos activos a la vez (solapados), los campos muestran el que antes termina.
+Si hay varios segmentos activos a la vez (solapados), todos se cronometran. Los campos muestran uno, según el
+ajuste **Segmentos solapados**: el que antes termina (por defecto), el más largo o el que empezó antes.
 
 ### Sentido de la marcha (desde la salida real del 2026-11-28)
 
@@ -146,6 +147,7 @@ guardado en el historial (PR y Media 6).
 - **Cabecera**: pendiente actual y desnivel que queda.
 - **Aproximación**: dibuja ya el perfil del segmento que viene, sin bolitas.
 - **Lejos**: `Sin segmento`.
+- **Parciales**: una línea vertical discontinua (blanca con borde negro) en cada parcial.
 - **Ahorro**: el perfil coloreado se dibuja una sola vez por segmento y se guarda; en cada refresco solo se pintan las bolitas.
 
 ### 8. kST Media 6 ⭐
@@ -161,6 +163,22 @@ guardado en el historial (PR y Media 6).
 | Lejos y aproximación | `--` |
 | Dentro | Tiempo actual menos tiempo medio **en el mismo punto**. Sin pasadas, `--` |
 | Resultado | Delta final (tiempo final menos la media anterior) |
+
+### 10. kST Parcial (con color)
+
+Para segmentos con **parciales** (marcas intermedias que se ponen en el programa del PC).
+
+| Momento | Muestra |
+|---|---|
+| Lejos | `--` |
+| Aproximación | `--` y debajo cuántos parciales tiene (`3 parciales`) o `sin parciales` |
+| Dentro, antes del primero | Cabecera `PARCIAL`, lo que falta hasta él (`0,45`) y debajo `hasta P1` |
+| Dentro, tras pasar uno | Cabecera `P1 · Δ PR`, la diferencia con el PR **en ese parcial** (`-0:08`, con color), fija hasta el siguiente, y debajo `P2 en 0,45 km` o `meta en 0,45 km`. Sin PR, frente a la Media 6 (`P1 · Δ AVG`) |
+| Segmento sin parciales | `--` y debajo `sin parciales` |
+| Resultado | `--` |
+
+En inglés los parciales son `S1`, `S2`… (*split*). También se puede elegir en las casillas de los
+campos compuestos configurables.
 
 ## Campos compuestos
 
@@ -242,6 +260,11 @@ Todos se pueden desactivar en los ajustes.
 | Termina | — | `5:48 · +0:17 PR · -0:04 AVG` |
 | Nuevo PR | Especial (melodía corta) | `¡NUEVO PR! 5:24 (-0:07)` con fondo verde |
 | Anulado | Grave | `Anulado: fuera del trazado` / `checkpoint saltado` |
+| Pasas un parcial | Muy corto | `P1 Curvas · 6:32` y debajo `-0:08 PR · +0:03 Media`, en verde, gris o rojo según el delta frente al PR |
+
+**Segmentos solapados.** Si empiezan (o terminan) varios segmentos con menos de 8 s de diferencia, sale
+un solo aviso con todos: `▶ Puerto + Rampa`, o al terminar `Puerto 34:44 · ★ Rampa 6:10` (★ = nuevo PR),
+en lugar de que el segundo tape al primero. El pitido de inicio suena una vez.
 
 **Aviso de los 100 m y altas velocidades.** El aviso previo y el de inicio usan el mismo hueco de
 aviso, así que el de inicio **sustituye** al previo en cuanto cruzas la salida: nunca queda debajo ni
@@ -257,11 +280,12 @@ no se muestra el previo y sale directamente el de inicio. Solo se avisa una vez 
 | Referencia de proyección y fantasma | PR, AVG (Media 6) | PR |
 | Duración del resultado tras terminar | 15, 30, 60, 120 s | 30 s |
 | Radio de aproximación | 125, 250, 500 m | 250 m |
-| Pitidos | sí/no (empezar, PR, anulado) | sí |
+| Segmentos solapados: qué muestran los campos | Meta (el que antes termina), Largo (el más largo), Inicio (el que empezó antes) | Meta |
+| Pitidos | sí/no (empezar, parcial, PR, anulado) | sí |
 | Avisos en pantalla (incluido el de 100 m) | sí/no | sí |
 | Inicio y meta de los segmentos en el mapa | sí/no | sí |
 | Modo pruebas (no guarda pasadas ni PR; para salidas simuladas) | sí/no | no |
-| Datos de cada casilla de los compuestos configurables | 7 datos posibles | ver «Campos compuestos» |
+| Datos de cada casilla de los compuestos configurables | 8 datos posibles | ver «Campos compuestos» |
 
 En la pantalla, cada campo compuesto aparece en su **propio recuadro** con el título, el número de
 casillas y su disposición en fila completa (p. ej. `6 casillas · 2×3 en fila completa`). Las casillas
@@ -288,3 +312,5 @@ Un ejemplo de los 7 campos más el perfil que caben en una página:
   pasadas** con `{time_s, achieved_at, source, time_profile}`.
 - Al crear un segmento desde una actividad grabada, se calcula su pasada de referencia.
 - Las pasadas del Karoo vuelven al PC para fusionarse por fecha, sin duplicar.
+- Segmento: `splits` opcional (`[{dist_m, name?}]`, parciales). No cambia la versión; el tiempo de paso
+  sale de `time_profile`. En el PC, `passes.json` guarda también el `time_profile` de cada pasada.

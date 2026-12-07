@@ -70,7 +70,21 @@
           "minItems": 4,
           "maxItems": 4
         },
-        "cell": { "$ref": "common.schema.json#/$defs/geohash5" }
+        "cell": { "$ref": "common.schema.json#/$defs/geohash5" },
+        "splits": {
+          "description": "Parciales opcionales: marcas intermedias ordenadas (no cambian la versión)",
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "required": ["dist_m"],
+            "additionalProperties": false,
+            "properties": {
+              "dist_m": { "type": "number", "exclusiveMinimum": 0 },
+              "name": { "type": "string", "minLength": 1, "maxLength": 40 }
+            }
+          }
+        }
       }
     }
   }

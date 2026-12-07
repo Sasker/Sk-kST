@@ -20,6 +20,8 @@
     <string name="f_average_d">Average of your last 6 efforts</string>
     <string name="f_delta_average">kST Δ AVG 6</string>
     <string name="f_delta_average_d">Gap to your average at the same point (green/grey/red)</string>
+    <string name="f_split">kST Split</string>
+    <string name="f_split_d">Gap to your PR at the last split, and distance to the next one</string>
     <string name="f_pr_average">kST PR | AVG 6</string>
     <string name="f_pr_average_d">Double: your PR and the average of your last 6 efforts</string>
     <string name="f_deltas">kST Δ PR | Δ AVG 6</string>

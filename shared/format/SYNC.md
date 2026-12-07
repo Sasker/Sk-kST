@@ -8,7 +8,7 @@ PC `tools/src/sk_kst/karoo.py` (`WifiTransport`).
 
 - Solo mientras **no hay actividad** en curso (al empezar a grabar se cierra; cero coste en ruta).
 - Se anuncia por mDNS/DNS-SD como `_skkst._tcp` con el atributo `app` = paquete Android
-  (`io.github.sasker.skkst` o `io.github.sasker.skkst.dev`). Puerto preferido 8767.
+  (`io.github.sasker.skkst` o `io.github.sasker.skkst.dev`). Puerto preferido 8767 (la variante Dev, 8768, para no chocar si están las dos); si está ocupado, otro libre, y el PC lo vuelve a buscar por mDNS.
 
 ## Seguridad
 

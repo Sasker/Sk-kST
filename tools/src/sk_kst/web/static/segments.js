@@ -1,7 +1,7 @@
 "use strict";
 // Pestaña 2: todos los segmentos en el mapa, y el detalle de uno: perfil, PR, Media 6 y pasadas.
 
-const SG = { selected: null, detail: null, first: true };
+const SG = { selected: null, detail: null, first: true, editSplits: null };
 const segMap = makeMap("segMap");
 const allLayer = L.layerGroup().addTo(segMap);     // todos los segmentos (vista general)
 const focusLayer = L.layerGroup().addTo(segMap);   // el elegido, con contexto y colores
@@ -56,7 +56,7 @@ $("segBrowse").addEventListener("click", (e) => {
 });
 
 function clearDetail() {
-  SG.selected = null; SG.detail = null; segCum = null;
+  SG.selected = null; SG.detail = null; segCum = null; SG.editSplits = null;
   focusLayer.clearLayers(); segHover.remove();
   segChart.set(null);
   $("segLegend").hidden = true;
@@ -69,6 +69,7 @@ async function selectSegment(id) {
   let d;
   try { d = await api("GET", `/api/segments/${id}/detail`); }
   catch (e) { toast(e.message, true); return clearDetail(); }
+  if (id !== SG.selected) SG.editSplits = null;
   SG.selected = id; SG.detail = d;
   renderBrowse(App.segments); drawAll(App.segments);
   drawFocus(d);
@@ -90,6 +91,7 @@ function drawFocus(d) {
       .bindTooltip(`Checkpoint · ${fmtKm(c.dist_m)}`).addTo(focusLayer);
   }
   arrows(s.polyline, segCum).forEach((a) => a.addTo(focusLayer));
+  splitLayer.addTo(focusLayer);
   L.marker([s.start.lat, s.start.lon], { icon: pinIcon("start"), interactive: false }).addTo(focusLayer);
   L.marker([s.end.lat, s.end.lon], { icon: pinIcon("end"), interactive: false }).addTo(focusLayer);
   const all = [...s.polyline, ...d.context.before, ...d.context.after];
@@ -99,6 +101,88 @@ function drawFocus(d) {
   segChart.set(elev.map((e, i) => [Math.min(i * step, s.length_m), e]), { grade: s.profile });
   $("segProfileEmpty").hidden = true;
   $("segLegend").innerHTML = gradeLegendHTML(); $("segLegend").hidden = false;
+  drawSplits();
+}
+
+// ---------- parciales ----------------------------------------------------------------------------
+const splitLayer = L.layerGroup();
+const SPL = t("P", "S"); // P1, P2… en español; S1, S2… (split) en inglés, como en el Karoo
+const splitLabel = (i, sp) => `${SPL}${i + 1}${sp && sp.name ? " · " + esc(sp.name) : ""}`;
+const currentSplits = () => SG.editSplits || (SG.detail && SG.detail.segment.splits) || [];
+
+// Marcas en el perfil y en el mapa (las que se están editando, si se edita).
+function drawSplits() {
+  splitLayer.clearLayers();
+  if (!SG.detail || !segCum) return;
+  const poly = SG.detail.segment.polyline, P = poly.map((p, i) => [p[0], p[1], null, segCum[i]]);
+  const sp = currentSplits().filter((x) => Number.isFinite(x.dist_m));
+  segChart.markers = sp.map((x, i) => ({ m: x.dist_m, color: "#111", label: `${SPL}${i + 1}` }));
+  segChart.draw();
+  sp.forEach((x, i) => L.marker(pointAtDist(P, x.dist_m), { interactive: false, icon: L.divIcon({ className: "",
+    iconSize: [28, 18], iconAnchor: [14, 9], html: `<div class="splitPin">${SPL}${i + 1}</div>` }) }).addTo(splitLayer));
+}
+
+// Clic en el perfil mientras se editan: un parcial nuevo ahí (redondeado a 10 m).
+$("segProfile").addEventListener("click", (e) => {
+  if (!SG.editSplits || !segChart.scale) return;
+  const m = Math.round(segChart.mAt(e.offsetX) / 10) * 10;
+  SG.editSplits.push({ dist_m: m, name: "" });
+  SG.editSplits.sort((a, b) => a.dist_m - b.dist_m);
+  renderDetail(SG.detail); drawSplits();
+});
+
+function sectorsOf(cum) { return cum.map((v, i) => v - (i ? cum[i - 1] : 0)); }
+
+function splitsHTML(d) {
+  const s = d.segment, sp = s.splits || [];
+  if (SG.editSplits) {
+    const rows = SG.editSplits.map((x, i) => `<tr>
+        <td class="n">${SPL}${i + 1}</td>
+        <td><input type="number" step="0.01" min="0" data-split-km="${i}" value="${(x.dist_m / 1000).toFixed(2)}"> km</td>
+        <td><input type="text" maxlength="40" data-split-name="${i}" value="${esc(x.name || "")}" placeholder="${t("nombre (opcional)", "name (optional)")}"></td>
+        <td class="r"><button class="icon" data-split-del="${i}" title="${t("Quitar", "Remove")}">✕</button></td></tr>`).join("");
+    return `<section>
+      <h2>${t("Parciales", "Splits")}</h2>
+      <p class="hint">${t("Haz clic en el perfil para añadir un parcial (hasta 5, a más de 100 m de la salida y la meta y con 200 m entre ellos). " +
+        "No cambia la versión: el PR y las pasadas se conservan.",
+        "Click on the profile to add a split (up to 5, more than 100 m from the start and the finish and 200 m apart). " +
+        "The version does not change: the PR and efforts are kept.")}</p>
+      ${rows ? `<table class="passes splitEdit"><tbody>${rows}</tbody></table>` : `<p class="muted small">${t("Ninguno todavía.", "None yet.")}</p>`}
+      <div class="buttons"><button class="primary" data-act="splits-save">${t("Guardar parciales", "Save splits")}</button>
+        <button data-act="splits-cancel">${t("Cancelar", "Cancel")}</button></div>
+    </section>`;
+  }
+  if (!sp.length) {
+    return `<section>
+      <h2>${t("Parciales", "Splits")}</h2>
+      <p class="muted small">${t("Marca puntos intermedios para ver tus tiempos de paso y tus mejores tramos.",
+        "Mark intermediate points to see your split times and your best sectors.")}</p>
+      <div class="buttons"><button data-act="splits-edit">${t("Añadir parciales", "Add splits")}</button></div>
+    </section>`;
+  }
+  const sec = d.sectors, bounds = [0, ...sp.map((x) => x.dist_m), s.length_m];
+  const names = [t("Salida", "Start"), ...sp.map((x, i) => splitLabel(i, x)), t("Meta", "Finish")];
+  const cell = (v) => (v == null ? '<span class="muted">--</span>' : fmtTime(v));
+  const rows = bounds.slice(1).map((b, i) => {
+    const best = sec.best[i];
+    return `<tr><td>${names[i]} → ${names[i + 1]}<br><span class="muted small">${fmtKm(b - bounds[i])}</span></td>
+      <td class="t">${cell(sec.pr && sec.pr[i])}</td>
+      <td class="t">${best ? `<b class="better">${fmtTime(best.time_s)}</b><br><span class="muted small">${fmtDate(best.achieved_at)}</span>` : cell(null)}</td>
+      <td class="t">${cell(sec.average && sec.average[i])}</td></tr>`;
+  }).join("");
+  const rec = s.record, ideal = sec.ideal_s;
+  const missing = sec.fillable;
+  return `<section>
+    <h2>${t("Parciales", "Splits")} <span class="badge">${sp.length}</span></h2>
+    <table class="passes sectors"><thead><tr><th>${t("Tramo", "Sector")}</th><th>PR</th><th>${t("Mejor", "Best")}</th><th>AVG</th></tr></thead>
+      <tbody>${rows}</tbody>
+      ${ideal != null ? `<tfoot><tr><td title="${t("Suma de tus mejores tramos", "Sum of your best sectors")}"><b>${t("Ideal", "Ideal")}</b></td>
+        <td></td><td class="t"><b>${fmtTime(ideal)}</b>${rec ? `<br>${deltaTag(ideal - rec.time_s, "PR")}` : ""}</td><td></td></tr></tfoot>` : ""}
+    </table>
+    ${missing > 0 ? `<p class="hint">${t(`${plural(missing, "pasada antigua no tiene", "pasadas antiguas no tienen")} tiempos de paso: pulsa «Buscar pasadas» para completarlas.`,
+      `${plural(missing, "", "", "old effort has", "old efforts have")} no split times: press “Find efforts” to fill them in.`)}</p>` : ""}
+    <div class="buttons"><button data-act="splits-edit">${t("Editar parciales", "Edit splits")}</button></div>
+  </section>`;
 }
 
 // Flechas pequeñas a lo largo del segmento para ver el sentido.
@@ -148,7 +232,11 @@ function renderDetail(d) {
       <td class="n muted">${i + 1}</td>
       <td>${fmtDate(p.achieved_at)}<br><span class="muted small">${new Date(p.achieved_at).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })}</span></td>
       <td class="t"><b>${fmtTime(p.time_s)}</b>${p.is_pr ? '<span class="prtag">PR</span>' : ""}
-        <br>${deltaTag(p.is_pr ? null : p.delta_pr_s, "PR")}${avg ? deltaTag(p.time_s - avg.time_s, "AVG") : ""}</td>
+        <br>${deltaTag(p.is_pr ? null : p.delta_pr_s, "PR")}${avg ? deltaTag(p.time_s - avg.time_s, "AVG") : ""}
+        ${p.splits_s ? `<br><span class="small splitTimes">${sectorsOf(p.splits_s).map((v, k) => {
+          const b = d.sectors && d.sectors.best[k];
+          return `<span class="${b && b.achieved_at === p.achieved_at ? "better" : "muted"}"${k < p.splits_s.length - 1 ? ` title="${SPL}${k + 1} ${fmtTime(p.splits_s[k])}"` : ""}>${fmtTime(v)}</span>`;
+        }).join(" · ")}</span>` : ""}</td>
       <td>${p.in_average ? '<span class="avgtag" title="${t("Cuenta para la Media 6", "Counts towards AVG 6")}">AVG</span>' : ""}</td>
       <td class="r">${p.activity_id
         ? `<button class="icon" data-route="${p.activity_id}" title="${t("Ver la ruta completa de ese día", "See that day's full route")}">${t("Ver ruta", "View route")}</button>`
@@ -178,6 +266,7 @@ function renderDetail(d) {
         <button data-act="del">${t("Borrar", "Delete")}</button>
       </div>
     </section>
+    ${splitsHTML(d)}
     <section>
       <h2>${t("Pasadas", "Efforts")} <span class="badge">${passes.length}</span></h2>
       ${passes.length ? `<p class="hint">${t('Las más recientes arriba. <span class="avgtag">AVG</span> marca las 6 últimas, las que forman la Media 6.',
@@ -192,6 +281,26 @@ $("segDetail").addEventListener("click", async (e) => {
   const b = e.target.closest("button"); if (!b || !SG.detail) return;
   const s = SG.detail.segment;
   if (b.dataset.route) return go(`ruta/${b.dataset.route}`);
+  if (b.dataset.splitDel != null) {
+    SG.editSplits.splice(Number(b.dataset.splitDel), 1);
+    renderDetail(SG.detail); drawSplits(); return;
+  }
+  if (b.dataset.act === "splits-edit") {
+    SG.editSplits = (s.splits || []).map((x) => ({ dist_m: x.dist_m, name: x.name || "" }));
+    renderDetail(SG.detail); drawSplits(); return;
+  }
+  if (b.dataset.act === "splits-cancel") { SG.editSplits = null; renderDetail(SG.detail); drawSplits(); return; }
+  if (b.dataset.act === "splits-save") {
+    b.disabled = true;
+    try {
+      const d = await api("PUT", `/api/segments/${s.id}/splits`, { splits: SG.editSplits });
+      SG.editSplits = null; SG.detail = d;
+      renderDetail(d); drawSplits();
+      await App.loadSegments();
+      toast(t("Parciales guardados: irán al Karoo en la próxima sincronización", "Splits saved: they will go to the Karoo on the next sync"));
+    } catch (err) { toast(err.message, true); b.disabled = false; }
+    return;
+  }
   if (b.dataset.act === "edit") return go(`crear/${s.id}`);
   if (b.dataset.act === "del") { if (await deleteSegment(s)) go("segmentos"); return; }
   if (b.dataset.act === "rescan") {
@@ -206,6 +315,20 @@ $("segDetail").addEventListener("click", async (e) => {
       await App.loadSegments(); await selectSegment(s.id);
     } catch (err) { toast(err.message, true); b.disabled = false; b.textContent = t("Buscar pasadas", "Find efforts"); }
   }
+});
+
+// Edición de los parciales: distancia (km) y nombre.
+$("segDetail").addEventListener("change", (e) => {
+  if (!SG.editSplits) return;
+  const el = e.target;
+  if (el.dataset.splitKm != null) {
+    SG.editSplits[Number(el.dataset.splitKm)].dist_m = Math.round(Number(el.value) * 1000);
+    SG.editSplits.sort((a, b) => a.dist_m - b.dist_m);
+    renderDetail(SG.detail); drawSplits();
+  }
+});
+$("segDetail").addEventListener("input", (e) => {
+  if (SG.editSplits && e.target.dataset.splitName != null) SG.editSplits[Number(e.target.dataset.splitName)].name = e.target.value;
 });
 
 // ---------- buscar pasadas de todos los segmentos ------------------------------------------------

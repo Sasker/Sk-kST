@@ -83,7 +83,7 @@ Todo lo que lee rutas o actividades acepta GPX, TCX y FIT, también `.gz`.
 | `sk-kst karoo push` · `karoo pull` | Enviar sin bajar nada (el Karoo **mezcla**) · recoger solo las pasadas del Karoo |
 | `sk-kst sim <ruta>` | Simulador (abajo) |
 | `sk-kst fit <ruta> -o salida.fit` | Convertir una ruta en actividad FIT (para karoo-ride-replay) |
-| `sk-kst --dev …` | Hablar con la variante Sk-kST Dev (o `SK_KST_KAROO=dev`) |
+| `sk-kst --dev …` | Hablar con la variante Sk-kST Dev (o `SK_KST_KAROO=dev`); `sk-kst --dev` a secas abre la web |
 | `SK_KST_LANG=es` / `en` | Idioma de los mensajes de la línea de comandos (por defecto, el del sistema). En la web, el selector ES / EN; en el Karoo, el idioma del Karoo. Textos: `t()` en `web/static/i18n.js`, `tr()` en `sk_kst/i18n.py`, `Texts.kt` en `core` y `values` / `values-es` en la app |
 
 ### Simulador
@@ -170,7 +170,7 @@ adb uninstall io.github.sasker.skkst      # borra también sus datos en el Karoo
    empezar la próxima actividad.
 
 No hace nada con una actividad en curso (fichero `riding`). Transporte: cable (adb) o WiFi. WiFi:
-servidor de la extensión mientras no hay actividad, anunciado por mDNS (`_skkst._tcp`, puerto 8767),
+servidor de la extensión mientras no hay actividad, anunciado por mDNS (`_skkst._tcp`, puerto 8767; la Dev, 8768),
 emparejado con código de 6 dígitos y token por PC; leer los FIT exige «Acceso a todos los archivos»
 (por cable: `adb shell appops set --uid io.github.sasker.skkst MANAGE_EXTERNAL_STORAGE allow`).
 Protocolo: [shared/format/SYNC.md](../shared/format/SYNC.md).
@@ -192,7 +192,7 @@ karoo-ride-replay pone el reloj del Karoo en la fecha del FIT mientras reproduce
 reproducción acabe en `FitFiles`, `karoo sync` la descarta.
 
 Para probar el servicio WiFi frente a la grabación: con el servicio respondiendo
-(`curl http://<ip>:8767/v1/hello`), empezar una actividad (deja de responder y aparece `riding`),
+(`curl http://<ip>:8767/v1/hello`, o :8768 la Dev), empezar una actividad (deja de responder y aparece `riding`),
 pararla y descartarla (vuelve).
 
 ## 7. Tests
