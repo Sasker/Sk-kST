@@ -59,6 +59,7 @@ command again with `--force`.
 
 ## Documentation
 
+- 🆕 **[What's new](CHANGELOG.en.md)**: what each version brings.
 - 📘 **[User manual](docs/en/MANUAL.md)**: install, first steps, sync, the fields and
   troubleshooting.
 - 📐 [Data fields](docs/CAMPOS.md) (Spanish): detailed specification of fields, alerts and settings.

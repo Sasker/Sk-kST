@@ -57,6 +57,7 @@ orden con `--force`.
 
 ## Documentación
 
+- 🆕 **[Novedades](CHANGELOG.md)**: qué trae cada versión.
 - 📘 **[Manual de usuario](docs/es/MANUAL.md)** (🇬🇧 [en inglés](docs/en/MANUAL.md)): instalar, primeros pasos, sincronizar, los campos y
   preguntas frecuentes.
 - 📐 [Campos de datos](docs/CAMPOS.md): especificación detallada de campos, avisos y ajustes.

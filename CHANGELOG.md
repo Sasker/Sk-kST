@@ -1,0 +1,75 @@
+# Novedades
+
+🇬🇧 [English](CHANGELOG.en.md)
+
+Qué trae cada versión publicada de Sk-kST, la más reciente arriba. Cada versión incluye la app del
+Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker/Sk-kST/releases).
+
+## Sin publicar
+
+Nada todavía.
+
+## 0.9.2 · 7 de diciembre de 2026
+
+### Parciales
+
+Un segmento largo (un puerto, por ejemplo) puede tener hasta **5 parciales**: marcas intermedias con su
+tiempo de paso. No cambian la versión del segmento, así que el PR, la Media 6 y las pasadas se conservan.
+
+- **PC:** se ponen con un clic en el perfil del segmento, con nombre opcional («Curvas»).
+- **PC:** tabla por tramos con el tiempo del PR, tu mejor tramo (y de qué día), el de la Media 6 y el
+  **Ideal** (la suma de tus mejores tramos). Cada pasada muestra sus tiempos por tramo.
+- **PC:** al crear un segmento que va por dentro de otro, propone añadirlo como parciales de ese.
+- **Karoo:** aviso y pitido corto al pasar cada parcial, con la diferencia frente al PR y la Media 6 en
+  verde, gris o rojo.
+- **Karoo:** el campo *kST Perfil* marca los parciales con líneas discontinuas.
+- **Karoo:** campo nuevo **kST Parcial**: lo que falta hasta el primero y, después, tu diferencia con el
+  PR en el último parcial y lo que queda hasta el siguiente.
+
+### Segmentos solapados
+
+- Si empiezan o terminan varios segmentos a la vez, un solo aviso con todos («▶ Puerto + Rampa»).
+- Ajuste nuevo en la app del Karoo: qué segmento muestran los campos cuando vas dentro de dos
+  (**Meta**: el que antes termina, por defecto; **Largo**; **Inicio**). Se cronometran todos igual.
+
+### Correcciones
+
+- Emparejar el Karoo por WiFi desde la web daba siempre error 422 (desde la 0.5.0). Desde la línea de
+  comandos sí funcionaba.
+- Si el Karoo cambia de dirección en la red, el PC lo vuelve a encontrar sin emparejar otra vez.
+
+### Otros
+
+- El programa del PC se puede usar con Python (pipx) en Windows, Linux y macOS, sin descargar
+  ejecutables.
+
+## 0.9.0 · 5 de diciembre de 2026 · beta
+
+- Guía **«Para empezar»** en el programa del PC y en la app del Karoo: qué falta para tenerlo todo listo.
+- **Mis segmentos:** diferencia de cada pasada con el PR y con la Media 6.
+- **Resumen:** pulso medio y máximo.
+- **Actividades:** un clic enseña la ruta en un mapa; cada actividad puede tener nombre propio.
+- Corregida la pestaña **Ruta**, que no cargaba en la 0.5.1.
+
+## 0.5.1 · 5 de diciembre de 2026
+
+- **Español e inglés:** la app del Karoo sigue el idioma del Karoo; el programa del PC tiene selector
+  ES / EN. Manual en inglés.
+- **Programa del PC sin instalar Python:** ejecutable para Windows (`Sk-kST.exe`) y Linux; doble clic
+  abre la web.
+- Aviso en la web cuando hay una versión nueva.
+- Manual de usuario nuevo, con capturas.
+
+## 0.5.0 · 4 de diciembre de 2026
+
+- **Sincronización por WiFi**, sin cable: se empareja una vez con un código de 6 dígitos desde la app
+  del Karoo.
+- La app pide acceso a los archivos para que el PC pueda leer tus salidas por WiFi.
+- El servicio WiFi se apaga al empezar una actividad: sin gasto de batería en ruta.
+
+## 0.4.1 · 4 de diciembre de 2026
+
+- Primera versión publicada, con actualizaciones automáticas desde GitHub.
+- Icono nuevo: perfil de subida y bandera de meta.
+- La salida y los avisos de aproximación solo cuentan en el sentido del segmento.
+- Sincronización con el PC: el PC calcula el PR y la Media 6 a partir de tus actividades.

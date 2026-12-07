@@ -33,7 +33,10 @@ Los commits normales **no publican nada**: ni la estable (necesita etiqueta) ni 
 
 ## Publicar una versión
 
-1. Sube el número en `VERSION` (raíz del repositorio) **y** en `tools/src/sk_kst/__init__.py` (p. ej. `0.5.0` → `0.5.1`) y haz commit. Un test comprueba que coinciden.
+1. Sube el número en `VERSION` (raíz del repositorio) **y** en `tools/src/sk_kst/__init__.py` (p. ej. `0.5.0` → `0.5.1`).
+   En [CHANGELOG.md](../CHANGELOG.md) y [CHANGELOG.en.md](../CHANGELOG.en.md), lo de «Sin publicar» / «Unreleased» pasa
+   a una sección con el número y la fecha (y «Sin publicar» se queda en «Nada todavía»). Haz commit. Un test
+   comprueba que las versiones coinciden.
 2. Crea la etiqueta con notas (aparecen en el Karoo como novedades) y súbela:
    ```powershell
    git tag -a v0.4.1 -m "* Lo que cambia"

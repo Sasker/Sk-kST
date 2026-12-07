@@ -1,0 +1,76 @@
+# What's new
+
+🇪🇸 [Español](CHANGELOG.md)
+
+What each published version of Sk-kST brings, most recent first. Every version includes the Karoo app
+and the PC program; download them from [Releases](https://github.com/Sasker/Sk-kST/releases).
+
+## Unreleased
+
+Nothing yet.
+
+## 0.9.2 · 7 December 2026
+
+### Splits
+
+A long segment (a climb, say) can have up to **5 splits**: intermediate marks with their split time.
+They do not change the segment's version, so the PR, AVG 6 and efforts are kept.
+
+- **PC:** added with a click on the segment's profile, with an optional name (“Hairpins”).
+- **PC:** sector table with the PR's time, your best sector (and which day), the AVG 6 one and the
+  **Ideal** (the sum of your best sectors). Each effort shows its sector times.
+- **PC:** when you create a segment that lies inside another one, it offers to add it as splits of that
+  segment.
+- **Karoo:** alert and short beep at each split, with your gap to the PR and the AVG 6 in green, grey or
+  red.
+- **Karoo:** the *kST Profile* field marks the splits with dashed lines.
+- **Karoo:** new **kST Split** field: the distance to the first split and, afterwards, your gap to the PR
+  at the last split and the distance to the next one.
+
+### Overlapping segments
+
+- When several segments start or finish together, a single alert with all of them (“▶ Climb + Ramp”).
+- New setting in the Karoo app: which segment the fields show when you are inside two (**Finish**: the
+  first to finish, by default; **Longest**; **Start**). All of them are timed anyway.
+
+### Fixes
+
+- Pairing the Karoo over WiFi from the web always failed with a 422 error (since 0.5.0). It worked from
+  the command line.
+- If the Karoo changes address on the network, the PC finds it again without pairing again.
+
+### Other
+
+- The PC program can be used with Python (pipx) on Windows, Linux and macOS, without downloading
+  executables.
+
+## 0.9.0 · 5 December 2026 · beta
+
+- **“Getting started”** guide in the PC program and in the Karoo app: what is missing to have everything
+  ready.
+- **My segments:** each effort's gap to the PR and to the AVG 6.
+- **Summary:** average and maximum heart rate.
+- **Activities:** a click shows the route on a map; each activity can have its own name.
+- Fixed the **Route** tab, which did not load in 0.5.1.
+
+## 0.5.1 · 5 December 2026
+
+- **Spanish and English:** the Karoo app follows the Karoo's language; the PC program has an ES / EN
+  selector. English manual.
+- **PC program without installing Python:** executable for Windows (`Sk-kST.exe`) and Linux; a double
+  click opens the web app.
+- Notice in the web app when there is a new version.
+- New user manual, with screenshots.
+
+## 0.5.0 · 4 December 2026
+
+- **WiFi sync**, no cable: pair once with a 6-digit code from the Karoo app.
+- The app asks for file access so the PC can read your rides over WiFi.
+- The WiFi service switches off when a ride starts: no battery drain on the road.
+
+## 0.4.1 · 4 December 2026
+
+- First published version, with automatic updates from GitHub.
+- New icon: climb profile and finish flag.
+- The start and the approach alerts only count in the segment's direction.
+- Sync with the PC: the PC computes the PR and AVG 6 from your activities.
