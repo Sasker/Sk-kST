@@ -37,7 +37,9 @@ Los commits normales **no publican nada**: ni la estable (necesita etiqueta) ni 
    En [CHANGELOG.md](../CHANGELOG.md) y [CHANGELOG.en.md](../CHANGELOG.en.md), lo de «Sin publicar» / «Unreleased» pasa
    a una sección con el número y la fecha (y «Sin publicar» se queda en «Nada todavía»). Haz commit. Un test
    comprueba que las versiones coinciden.
-2. Crea la etiqueta con notas (aparecen en el Karoo como novedades) y súbela:
+2. Crea la etiqueta con notas (aparecen en el Karoo como novedades) y súbela. Que sean **cortas**: 2 o 3
+   líneas de lo más visible (cada una «español / English») y el enlace a las novedades completas, porque el
+   Karoo las enseña enteras al avisar de la versión nueva:
    ```powershell
    git tag -a v0.4.1 -m "* Lo que cambia"
    git push origin main v0.4.1

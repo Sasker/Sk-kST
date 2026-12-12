@@ -142,7 +142,8 @@ tasks.register("generateManifests") {
             "developer" to "github.com/Sasker",
             "description" to "Karoo Segment Tracker: tus propios segmentos, con PR, Media 6, delta y proyección en tiempo real.",
             "releaseNotes" to (System.getenv("RELEASE_NOTES") ?: ""),
-            "screenshotUrls" to (1..3).map { "$base/screenshot$it.png" },
+            // Una sola captura: el aviso de versión nueva del Karoo las enseña todas antes de las notas.
+            "screenshotUrls" to listOf("$base/screenshot1.png"),
             "tags" to listOf("performance"),
         )
         val outDir = layout.buildDirectory.dir("release").get().asFile.apply { mkdirs() }

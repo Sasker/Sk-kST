@@ -181,6 +181,8 @@ Con **capturas** de la web y del Karoo, y las mismas en el `manifest.json` (`scr
   marcas en el perfil y campo *kST Parcial*) y segmentos solapados (avisos agrupados y ajuste de qué
   segmento muestran los campos). Los subsegmentos con ficha propia quedan descartados. Además: emparejar
   desde la web (fallaba con 422 desde la 0.5.0) y puerto fijo 8768 para la variante Dev.
+- **v0.9.3 (2026-12-12):** proyección a tu ritmo frente a la referencia; en Mis segmentos, parciales de
+  cada pasada plegables y acumulados; avisos de versión nueva cortos (notas breves y una captura).
 
 ### Orden propuesto
 

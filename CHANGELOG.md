@@ -7,6 +7,10 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
 
 ## Sin publicar
 
+Nada todavía.
+
+## 0.9.3 · 12 de diciembre de 2026
+
 - **Proyección más realista:** ahora tiene en cuenta tu ritmo. Antes suponía que lo que queda lo harías
   al ritmo del PR; ahora, si vas un 10 % más rápido que el PR, supone que seguirás así (respetando dónde
   están las rampas). Con tus pasadas reales, el error medio baja de 79 s a 65 s, y mucho más cuando vas
@@ -14,6 +18,7 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
 - **Mis segmentos:** los parciales de cada pasada, en un desplegable con el tiempo acumulado, el de cada
   tramo y la diferencia con el PR y con la AVG en cada parcial. La tabla de parciales enseña también
   el acumulado del PR y de la AVG en cada punto.
+- **Avisos de versión nueva más cortos** en el Karoo: unas pocas líneas y una captura; el detalle, aquí.
 
 ## 0.9.2 · 7 de diciembre de 2026
 
