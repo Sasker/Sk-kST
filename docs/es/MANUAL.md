@@ -182,7 +182,7 @@ estado y sus colores.
 | **Tiempo** | Tiempo dentro del segmento |
 | **PR** · **Media 6** | Tu mejor tiempo · la media de tus 6 últimas pasadas |
 | **Δ PR** · **Δ Media 6** | Diferencia con el PR · con tu media, **en el mismo punto** del segmento (verde: vas mejor; rojo: peor; gris: casi igual) |
-| **Proyección** | Tiempo final estimado si mantienes la diferencia actual |
+| **Proyección** | Tiempo final estimado si sigues a tu ritmo: lo que le queda al PR, más rápido o más lento según cómo vayas frente a él |
 | **Restante** | Distancia hasta la meta (antes de empezar, hasta el inicio). En km: `0,25` son 250 m |
 | **Perfil** | Perfil del segmento coloreado por pendiente, con tu posición (blanco) y la de tu fantasma (azul). Los parciales, como líneas discontinuas |
 | **Parcial** | Antes del primer parcial, lo que falta hasta él. Después, tu diferencia con el PR **en el último parcial** (con color), fija hasta el siguiente, y lo que falta para el próximo |

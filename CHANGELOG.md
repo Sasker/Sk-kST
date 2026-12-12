@@ -7,7 +7,10 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
 
 ## Sin publicar
 
-Nada todavía.
+- **Proyección más realista:** ahora tiene en cuenta tu ritmo. Antes suponía que lo que queda lo harías
+  al ritmo del PR; ahora, si vas un 10 % más rápido que el PR, supone que seguirás así (respetando dónde
+  están las rampas). Con tus pasadas reales, el error medio baja de 79 s a 65 s, y mucho más cuando vas
+  muy distinto del PR.
 
 ## 0.9.2 · 7 de diciembre de 2026
 

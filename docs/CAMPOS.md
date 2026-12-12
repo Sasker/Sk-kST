@@ -116,7 +116,7 @@ guardado en el historial (PR y Media 6).
 |---|---|
 | Lejos | `--` |
 | Aproximación | Tiempo de la referencia (PR o Media 6) |
-| Dentro | Tiempo actual + lo que le faltaba a la referencia desde este punto. Color según el delta con la referencia |
+| Dentro | Tiempo actual + lo que le faltaba a la referencia desde este punto, **a tu ritmo**: si en lo recorrido llevas un 10 % menos de tiempo que la referencia, lo que queda también se supone un 10 % más rápido (el reparto por terreno sale del perfil de la referencia). En los primeros 300 m el ritmo pesa poco y se va fiando de él poco a poco. Color según la diferencia con el tiempo total de la referencia |
 | Resultado | Tiempo final |
 
 ### 6. kST Restante

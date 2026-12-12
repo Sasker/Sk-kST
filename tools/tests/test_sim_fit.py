@@ -147,11 +147,17 @@ def test_sim_media6_matches_python(tmp_path):
     assert done["average_count"] == after["count"] == 6
     assert math.isclose(done["average"], after["time_s"], abs_tol=0.05)
 
-    # Con la referencia Media 6, la proyección del primer instante ≈ la media.
+    # Con la referencia Media 6: al principio la proyección va de «media + diferencia de ahora» hacia tu
+    # ritmo; a partir de 300 m, a tu ritmo (10 m/s constantes) ≈ el tiempo con que acabas.
     res_avg = run(lib, make_track(ROUTE, 10.0, start_time=_day(11)), every_s=20, reference="average",
                   log=lambda m: None)
-    first = res_avg.of("live")[0]
-    assert math.isclose(first["projected"], first["average"] + first["delta_average"], abs_tol=0.5)
+    live_avg = res_avg.of("live")
+    final = res_avg.of("completed")[0]["elapsed"]
+    first = live_avg[0]  # antes de 300 m: entre «ritmo de la media» y «tu ritmo»
+    old_style = first["average"] + first["delta_average"]
+    assert final - 1 <= first["projected"] <= old_style + 1
+    later = [e for e in live_avg if e["progress"] >= 300]
+    assert later and all(math.isclose(e["projected"], final, abs_tol=3.0) for e in later)
 
 
 def _day(n: int):

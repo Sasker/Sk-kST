@@ -65,6 +65,23 @@ class EngineTest {
     }
 
     @Test
+    fun projectionTrustsYourPaceOnlyGradually() {
+        // Segunda vuelta (10 m/s frente a un PR de 8 m/s, termina en 200 s). A los 150 m solo lleva
+        // la mitad de confianza en el ritmo: entre «ritmo de PR» (≈ 246 s) y «tu ritmo» (200 s).
+        val (seg, fixes) = fixture("two_laps")
+        val (engine, _) = engineFor(seg)
+        val early = ArrayList<Double>()
+        var completed = 0
+        for (f in fixes) {
+            for (e in engine.onFix(f)) if (e is EngineEvent.Completed) completed++
+            val live = engine.live() ?: continue
+            if (completed == 1 && live.progressM in 140.0..160.0) early += live.projectedS!!
+        }
+        assertTrue(early.isNotEmpty())
+        early.forEach { assertTrue(it in 218.0..228.0, "$it") }
+    }
+
+    @Test
     fun liveDeltaProjectionAndGhostAgainstPr() {
         // Dos vueltas: la primera (8 m/s, 250 s) fija el PR; en la segunda (10 m/s, 200 s) vamos por delante.
         val (seg, fixes) = fixture("two_laps")
@@ -78,10 +95,10 @@ class EngineTest {
         }
         val live = assertNotNull(midLap2)
         // En 1000 m: PR ≈ 125 s, ahora ≈ 100 s → delta ≈ −25 s.
-        // Proyección = ahora + lo que le faltaba al PR desde aquí = 100 + (250 − 125) ≈ 225 s
-        // (conserva la ventaja actual y supone ritmo de PR en lo que queda).
+        // Proyección = ahora + lo que le faltaba al PR desde aquí, a tu ritmo: vas al 80 % del tiempo
+        // del PR (100 / 125), así que 100 + 0,8 × (250 − 125) ≈ 200 s, que es lo que acaba haciendo.
         assertEquals(-25.0, live.deltaS!!, 1.5)
-        assertEquals(225.0, live.projectedS!!, 1.5)
+        assertEquals(200.0, live.projectedS!!, 2.0)
         // El fantasma (8 m/s) va por detrás de nosotros: ≈ 100 s × 8 m/s = 800 m.
         assertEquals(800.0, live.ghostProgressM!!, 15.0)
         // length_m del JSON (haversine, redondeado a 0,1 m) y la longitud en proyección local difieren en cm.

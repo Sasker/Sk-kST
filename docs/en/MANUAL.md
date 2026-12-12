@@ -181,7 +181,7 @@ colours.
 | **Time** | Time inside the segment |
 | **PR** · **AVG 6** | Your best time · the average of your last 6 efforts |
 | **Δ PR** · **Δ AVG 6** | Gap to your PR · to your average, **at the same point** of the segment (green: faster; red: slower; grey: about the same) |
-| **Projection** | Estimated finish time if you keep the current gap |
+| **Projection** | Estimated finish time if you keep your pace: what the PR has left, faster or slower depending on how you are doing against it |
 | **Remaining** | Distance to the finish (before starting, to the start). In km: `0.25` is 250 m |
 | **Profile** | Segment profile coloured by grade, with your position (white) and your ghost's (blue). Splits are dashed lines |
 | **Split** | Before the first split, the distance to it. Afterwards, your gap to the PR **at the last split** (coloured), held until the next one, and the distance to the next |
