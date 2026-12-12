@@ -161,7 +161,9 @@ más de 100 m de la salida y de la meta, y a 200 m entre ellas.
   tus pasadas anteriores aparecen al momento.
 - La tabla **Parciales** muestra cada tramo con el tiempo del PR, tu **mejor** tramo (y de qué día) y el
   de la Media 6. **Ideal** es la suma de tus mejores tramos: lo que harías juntando tus mejores días.
-- Cada pasada muestra debajo sus tiempos por tramo; en verde, los que son tu mejor tramo.
+- Cada pasada tiene un desplegable **▸ parciales** con su tiempo acumulado en cada parcial, el de cada tramo
+  (en verde, los que son tu mejor tramo) y su diferencia con el PR y con la AVG en cada punto.
+- En la tabla, debajo del tiempo de cada tramo del PR y de la AVG, el acumulado desde la salida (`Σ`).
 - Si alguna pasada antigua no tiene tiempos de paso, **Buscar pasadas** los completa.
 - Al crear un segmento que va **por dentro** de otro (el último km de un puerto, por ejemplo), el
   programa te propone añadirlo como parciales de ese segmento, en lugar de tener dos segmentos

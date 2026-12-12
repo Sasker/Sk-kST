@@ -161,7 +161,9 @@ start and the finish, and 200 m apart.
   earlier efforts show up straight away.
 - The **Splits** table shows each sector with the PR's time, your **best** sector (and which day) and
   the AVG 6 one. **Ideal** is the sum of your best sectors: what you would do by joining your best days.
-- Each effort shows its sector times underneath; the green ones are your best sector.
+- Each effort has a **▸ splits** drop-down with its cumulative time at each split, each sector's time (the
+  green ones are your best sector) and its gap to the PR and to the AVG at each point.
+- In the table, under each sector time of the PR and the AVG, the cumulative time from the start (`Σ`).
 - If an old effort has no split times, **Find efforts** fills them in.
 - When you create a segment that lies **inside** another one (the last km of a climb, say), the program
   offers to add it as splits of that segment instead of keeping two overlapping segments.

@@ -203,5 +203,15 @@ table.sectors tfoot td { border-top: 2px solid var(--border); }
 table.splitEdit input { margin: 0; }
 table.splitEdit input[type=number] { width: 80px; }
 .splitTimes { font-variant-numeric: tabular-nums; white-space: nowrap; }
+button.splitToggle { background: none; border: 0; padding: 2px 0; margin: 2px 0 0; color: var(--muted); cursor: pointer; }
+button.splitToggle:hover { color: var(--text); }
+button.splitToggle .tri { display: inline-block; transition: transform .15s; }
+button.splitToggle[aria-expanded="true"] .tri { transform: rotate(90deg); }
+tr.splitRow td { padding-top: 0; border-top: 0; }
+table.passSplits { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; margin: 0 0 6px; }
+table.passSplits th, table.passSplits td { padding: 2px 5px; text-align: right; white-space: nowrap; border: 0; }
+table.passSplits { width: 100%; }
+table.passSplits thead th { color: var(--muted); font-weight: 600; }
+table.passSplits tbody th { text-align: left; color: var(--muted); font-weight: normal; }
 .suggest { border: 1px solid var(--accent); border-radius: 6px; padding: 8px; font-size: 12.5px; margin-bottom: 6px; }
 .suggest button { display: block; margin-top: 6px; }

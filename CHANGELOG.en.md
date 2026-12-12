@@ -11,6 +11,9 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
   the rest at the PR's pace; now, if you are 10 % faster than the PR, it assumes you will keep it up
   (respecting where the climbs are). On real efforts the average error drops from 79 s to 65 s, and far
   more when you ride very differently from the PR.
+- **My segments:** each effort's splits, in a drop-down with the cumulative time, each sector's time and
+  the gap to the PR and to the AVG at each split. The splits table also shows the PR's and the AVG's
+  cumulative time at each point.
 
 ## 0.9.2 · 7 December 2026
 

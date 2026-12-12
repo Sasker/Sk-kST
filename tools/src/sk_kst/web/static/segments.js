@@ -1,7 +1,7 @@
 "use strict";
 // Pestaña 2: todos los segmentos en el mapa, y el detalle de uno: perfil, PR, Media 6 y pasadas.
 
-const SG = { selected: null, detail: null, first: true, editSplits: null };
+const SG = { selected: null, detail: null, first: true, editSplits: null, openSplits: new Set() };
 const segMap = makeMap("segMap");
 const allLayer = L.layerGroup().addTo(segMap);     // todos los segmentos (vista general)
 const focusLayer = L.layerGroup().addTo(segMap);   // el elegido, con contexto y colores
@@ -132,6 +132,33 @@ $("segProfile").addEventListener("click", (e) => {
 });
 
 function sectorsOf(cum) { return cum.map((v, i) => v - (i ? cum[i - 1] : 0)); }
+function cumOf(secs) { let a = 0; return secs.map((v) => (a += v)); }
+
+// Detalle plegable de una pasada: acumulado y tramo en cada parcial, y la diferencia con el PR y la AVG
+// en ese punto (en verde el tramo que es tu mejor).
+function passSplitsHTML(d, p) {
+  const sec = d.sectors, cum = p.splits_s, n = cum.length;
+  const prCum = sec && sec.pr ? cumOf(sec.pr) : null, avgCum = sec && sec.average ? cumOf(sec.average) : null;
+  // Cabecera corta (P1…P5, Meta): el nombre del parcial, solo al pasar el ratón.
+  const sp = d.segment.splits || [];
+  const head = cum.map((_, k) => (k < n - 1
+    ? `<span${sp[k] && sp[k].name ? ` title="${esc(sp[k].name)}"` : ""}>${SPL}${k + 1}</span>` : t("Meta", "Finish")));
+  const row = (label, cells) => `<tr><th>${label}</th>${cells.map((c) => `<td>${c}</td>`).join("")}</tr>`;
+  const deltas = (ref) => cum.map((v, k) => {
+    const dl = v - ref[k], cls = Math.round(dl) > 0 ? "ab" : Math.round(dl) < 0 ? "better" : "muted";
+    return `<span class="${cls}">${fmtDelta(dl)}</span>`;
+  });
+  const secs = sectorsOf(cum).map((v, k) => {
+    const b = sec && sec.best[k];
+    return `<span class="${b && b.achieved_at === p.achieved_at ? "better" : ""}">${fmtTime(v)}</span>`;
+  });
+  return `<table class="passSplits"><thead><tr><th></th>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>
+    ${row(t("Acumulado", "Cumulative"), cum.map(fmtTime))}
+    ${row(t("Tramo", "Sector"), secs)}
+    ${prCum && !p.is_pr ? row("Δ PR", deltas(prCum)) : ""}
+    ${avgCum ? row("Δ AVG", deltas(avgCum)) : ""}
+  </tbody></table>`;
+}
 
 function splitsHTML(d) {
   const s = d.segment, sp = s.splits || [];
@@ -163,12 +190,16 @@ function splitsHTML(d) {
   const sec = d.sectors, bounds = [0, ...sp.map((x) => x.dist_m), s.length_m];
   const names = [t("Salida", "Start"), ...sp.map((x, i) => splitLabel(i, x)), t("Meta", "Finish")];
   const cell = (v) => (v == null ? '<span class="muted">--</span>' : fmtTime(v));
+  // Debajo del tramo, el acumulado desde la salida (el tiempo de paso en ese punto).
+  const prCum = sec.pr ? cumOf(sec.pr) : null, avgCum = sec.average ? cumOf(sec.average) : null;
+  const withCum = (v, c, i) => cell(v) + (v != null && c && i > 0
+    ? `<br><span class="muted small" title="${t("Acumulado desde la salida", "Cumulative from the start")}">Σ ${fmtTime(c[i])}</span>` : "");
   const rows = bounds.slice(1).map((b, i) => {
     const best = sec.best[i];
-    return `<tr><td>${names[i]} → ${names[i + 1]}<br><span class="muted small">${fmtKm(b - bounds[i])}</span></td>
-      <td class="t">${cell(sec.pr && sec.pr[i])}</td>
+    return `<tr><td>${names[i]} → ${names[i + 1]}<br><span class="muted small">${fmtKm(b - bounds[i])} · ${fmtKm(b)}</span></td>
+      <td class="t">${withCum(sec.pr && sec.pr[i], prCum, i)}</td>
       <td class="t">${best ? `<b class="better">${fmtTime(best.time_s)}</b><br><span class="muted small">${fmtDate(best.achieved_at)}</span>` : cell(null)}</td>
-      <td class="t">${cell(sec.average && sec.average[i])}</td></tr>`;
+      <td class="t">${withCum(sec.average && sec.average[i], avgCum, i)}</td></tr>`;
   }).join("");
   const rec = s.record, ideal = sec.ideal_s;
   const missing = sec.fillable;
@@ -233,17 +264,15 @@ function renderDetail(d) {
       <td>${fmtDate(p.achieved_at)}<br><span class="muted small">${new Date(p.achieved_at).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })}</span></td>
       <td class="t"><b>${fmtTime(p.time_s)}</b>${p.is_pr ? '<span class="prtag">PR</span>' : ""}
         <br>${deltaTag(p.is_pr ? null : p.delta_pr_s, "PR")}${avg ? deltaTag(p.time_s - avg.time_s, "AVG") : ""}
-        ${p.splits_s ? `<br><span class="small splitTimes">${sectorsOf(p.splits_s).map((v, k) => {
-          const b = d.sectors && d.sectors.best[k];
-          return `<span class="${b && b.achieved_at === p.achieved_at ? "better" : "muted"}"${k < p.splits_s.length - 1 ? ` title="${SPL}${k + 1} ${fmtTime(p.splits_s[k])}"` : ""}>${fmtTime(v)}</span>`;
-        }).join(" · ")}</span>` : ""}</td>
-      <td>${p.in_average ? '<span class="avgtag" title="${t("Cuenta para la Media 6", "Counts towards AVG 6")}">AVG</span>' : ""}</td>
+        ${p.splits_s ? `<br><button class="link small splitToggle" data-split-toggle="${p.achieved_at}" aria-expanded="${SG.openSplits.has(p.achieved_at)}">` +
+          `<span class="tri">▸</span> ${t("parciales", "splits")}</button>` : ""}</td>
+      <td>${p.in_average ? `<span class="avgtag" title="${t("Cuenta para la Media 6", "Counts towards AVG 6")}">AVG</span>` : ""}</td>
       <td class="r">${p.activity_id
         ? `<button class="icon" data-route="${p.activity_id}" title="${t("Ver la ruta completa de ese día", "See that day's full route")}">${t("Ver ruta", "View route")}</button>`
         : `<span class="muted small" title="${esc(p.source === "karoo"
           ? t("Pasada registrada en el Karoo: no hay actividad guardada", "Effort recorded on the Karoo: no saved activity")
           : t("La actividad no está en tu carpeta de actividades", "The activity is not in your activities folder"))}">${p.source === "karoo" ? "Karoo" : t("sin ruta", "no route")}</span>`}</td>
-    </tr>`).join("");
+    </tr>${p.splits_s ? `<tr class="splitRow"${SG.openSplits.has(p.achieved_at) ? "" : " hidden"}><td colspan="5">${passSplitsHTML(d, p)}</td></tr>` : ""}`).join("");
   $("segDetail").innerHTML = `
     <section>
       <h2 class="title">${esc(s.name)}</h2>
@@ -281,6 +310,13 @@ $("segDetail").addEventListener("click", async (e) => {
   const b = e.target.closest("button"); if (!b || !SG.detail) return;
   const s = SG.detail.segment;
   if (b.dataset.route) return go(`ruta/${b.dataset.route}`);
+  if (b.dataset.splitToggle) {
+    const k = b.dataset.splitToggle, open = !SG.openSplits.has(k);
+    if (open) SG.openSplits.add(k); else SG.openSplits.delete(k);
+    b.setAttribute("aria-expanded", String(open));
+    b.closest("tr").nextElementSibling.hidden = !open;
+    return;
+  }
   if (b.dataset.splitDel != null) {
     SG.editSplits.splice(Number(b.dataset.splitDel), 1);
     renderDetail(SG.detail); drawSplits(); return;
