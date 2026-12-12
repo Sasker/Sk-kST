@@ -521,3 +521,24 @@ def test_pair_endpoint_reads_json_body(client, monkeypatch):
     assert r.status_code == 200, r.text
     assert seen == {"code": "123456", "host": "192.168.1.20", "port": 8770}
     assert c.post("/api/karoo/pair", json={"code": "123456"}).status_code == 200  # sin IP: lo busca en la red
+
+
+def test_ctrl_c_closes_without_traceback(monkeypatch, capsys, tmp_path):
+    """Ctrl+C con la web abierta (uvicorn relanza KeyboardInterrupt) o en cualquier orden: sin traza."""
+    import uvicorn
+
+    from sk_kst.cli import main
+    from sk_kst.web import app as web
+
+    def interrupted(self):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(uvicorn.Server, "run", interrupted)
+    monkeypatch.setattr(web, "_already_running", lambda url: False)
+    assert main(["--library", str(tmp_path / "lib"), "ui", "--no-browser", "--port", "8799"]) == 0
+    assert "Sk-kST" in capsys.readouterr().out
+
+    from sk_kst import cli
+
+    monkeypatch.setattr(cli, "cmd_segment_list", lambda args, lib: (_ for _ in ()).throw(KeyboardInterrupt))
+    assert main(["--library", str(tmp_path / "lib"), "segment", "list"]) == 130

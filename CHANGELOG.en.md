@@ -7,7 +7,7 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
 
 ## Unreleased
 
-Nothing yet.
+- **PC from the terminal:** closing with Ctrl+C no longer shows a Python error; it says “Sk-kST closed.”.
 
 ## 0.9.3 · 12 December 2026
 

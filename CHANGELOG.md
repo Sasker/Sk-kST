@@ -7,7 +7,7 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
 
 ## Sin publicar
 
-Nada todavía.
+- **PC desde la terminal:** cerrar con Ctrl+C ya no muestra un error de Python; dice «Sk-kST cerrado.».
 
 ## 0.9.3 · 12 de diciembre de 2026
 

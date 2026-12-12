@@ -840,4 +840,8 @@ def run(library: Library, host: str = "127.0.0.1", port: int = 8765, open_browse
     print(tr("Para cerrarlo: botón «Salir» de la web, o Ctrl+C aquí.", "To close it: the “Quit” button on the web page, or Ctrl+C here."))
     if open_browser:
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
-    server.run()
+    try:
+        server.run()
+    except KeyboardInterrupt:  # Ctrl+C: uvicorn ya ha parado el servidor, solo relanza la interrupción
+        pass
+    print(tr("Sk-kST cerrado.", "Sk-kST closed."))

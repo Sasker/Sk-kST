@@ -483,6 +483,10 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         return args.func(args, lib)
+    except KeyboardInterrupt:
+        # Ctrl+C en cualquier orden: sin traza de Python (130 = interrumpido, como en las shells).
+        print(tr("\nInterrumpido.", "\nInterrupted."), file=sys.stderr)
+        return 130
     except (UnsupportedFormat, SegmentError, FileNotFoundError) as exc:
         # Errores esperables (fichero que no existe o no se puede leer): mensaje, sin traza de Python.
         detail = (tr("No existe: ", "Not found: ") + str(exc.filename)
