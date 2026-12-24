@@ -54,7 +54,8 @@ $("syncBtn").addEventListener("click", async () => {
     const sims = r.simulated.map((s) => `<li>${esc(s.file)}: ${esc(s.why)}</li>`).join("");
     const diffs = r.differ.map((c) => `<li class="ab">${esc(c.segment)} ${fmtDateTime(c.started_at)}: Karoo ${fmtTime(c.karoo_s)} · PC ${fmtTime(c.pc_s)}</li>`).join("");
     const only = r.only_karoo.map((c) => `<li>${esc(c.segment)} ${fmtDateTime(c.started_at)}: ${fmtTime(c.karoo_s)} (${t("solo en el Karoo, añadida", "only on the Karoo, added")})</li>`).join("");
-    const ok = r.checked - r.differ.length - r.only_karoo.length;
+    const gone = r.discarded.map((c) => `<li>${esc(c.segment)} ${fmtDateTime(c.started_at)}: ${fmtTime(c.karoo_s)}</li>`).join("");
+    const ok = r.checked - r.differ.length - r.only_karoo.length - r.discarded.length;
     $("syncText").innerHTML = `<b>${t("✔ Sincronizado", "✔ Synced")}</b><br>
       ${t(`${r.fits_on_device} actividades en el Karoo · ${r.downloaded} nuevas bajadas · ${r.added} guardadas · `,
         `${r.fits_on_device} activities on the Karoo · ${r.downloaded} new downloaded · ${r.added} saved · `)}
@@ -64,6 +65,7 @@ $("syncBtn").addEventListener("click", async () => {
       ${r.pushed ? t(`Paquete forzado enviado (${r.segment_count} segmentos): el Karoo lo cargará al empezar la próxima actividad.`,
         `Forced package sent (${r.segment_count} segments): the Karoo will load it when the next ride starts.`) : ""}
       ${sims ? `<details open><summary>${t("Salidas simuladas descartadas", "Simulated rides discarded")}</summary><ul>${sims}</ul></details>` : ""}
+      ${gone ? `<details open><summary>${t("Pasadas de salidas simuladas, descartadas", "Efforts from simulated rides, discarded")}</summary><ul>${gone}</ul></details>` : ""}
       ${diffs ? `<details open><summary>${t("No cuadran", "Do not match")}</summary><ul>${diffs}</ul></details>` : ""}
       ${only ? `<details open><summary>${t("Solo las tenía el Karoo", "Only the Karoo had them")}</summary><ul>${only}</ul></details>` : ""}`;
     await App.loadSegments();

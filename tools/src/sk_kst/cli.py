@@ -309,11 +309,14 @@ def sync_summary(r) -> str:
         for f, err in imp.errors:
             lines.append(tr("  Error en ", "  Error in ") + f"{f}: {err}")
     if r.checked:
-        ok = r.checked - len(r.differ) - len(r.only_karoo)
+        ok = r.checked - len(r.differ) - len(r.only_karoo) - len(r.discarded)
         lines.append(tr(f"  Pasadas medidas por el Karoo: {r.checked} · {ok} cuadran con el PC",
                         f"  Efforts measured by the Karoo: {r.checked} · {ok} match the PC"))
         for c in r.differ:
             lines.append(f"    ≠ {c.segment} {c.started_at}: Karoo {c.karoo_s} s, PC {c.pc_s} s")
+        for c in r.discarded:
+            lines.append(f"    - {c.segment} {c.started_at}: " + tr(f"de una salida simulada ({c.karoo_s} s), descartada",
+                                                                     f"from a simulated ride ({c.karoo_s} s), discarded"))
         for c in r.only_karoo:
             lines.append(f"    + {c.segment} {c.started_at}: " + tr(f"solo en el Karoo ({c.karoo_s} s), se añade",
                                                                      f"only on the Karoo ({c.karoo_s} s), added"))

@@ -169,11 +169,13 @@ class SyncResult:
     checked: int = 0  # pasadas del Karoo comparadas con las calculadas en el PC
     differ: list[EffortCheck] = None  # type: ignore[assignment]
     only_karoo: list[EffortCheck] = None  # type: ignore[assignment]
+    discarded: list[EffortCheck] = None  # type: ignore[assignment]  # pasadas de salidas simuladas
     push: PushResult | None = None
 
     def __post_init__(self) -> None:
         self.differ = self.differ or []
         self.only_karoo = self.only_karoo or []
+        self.discarded = self.discarded or []
 
 
 def riding() -> bool:
@@ -241,7 +243,7 @@ def sync(library: Library, res: ImportResult | None = None, push_after: bool = T
     store.mark_karoo_seen({n: size for n, size, _ in listing})
     out.imported = res
 
-    _check_karoo_efforts(library, out, res, t)
+    _check_karoo_efforts(library, store, out, res, t)
     if push_after:
         res.current = tr("Enviando el paquete al Karoo…", "Sending the package to the Karoo…")
         out.push = push(library, authoritative=True, transport=t)
@@ -249,9 +251,10 @@ def sync(library: Library, res: ImportResult | None = None, push_after: bool = T
     return out
 
 
-def _check_karoo_efforts(library: Library, out: SyncResult, res: ImportResult, t: Transport) -> None:
+def _check_karoo_efforts(library: Library, store: ActivityStore, out: SyncResult, res: ImportResult, t: Transport) -> None:
     """Compara las pasadas que midió el Karoo en ruta con las calculadas en el PC desde los FIT.
-    Las que el PC no encuentre (p. ej. si falta el FIT) se añaden tal cual, para no perderlas."""
+    Las que el PC no encuentre (p. ej. si falta el FIT) se añaden tal cual, para no perderlas, salvo las
+    de una salida simulada: la app estable no tiene modo pruebas y también cronometra las reproducciones."""
     names = t.effort_names()
     if not names:
         return
@@ -269,7 +272,9 @@ def _check_karoo_efforts(library: Library, out: SyncResult, res: ImportResult, t
                    if abs(_ts(p["achieved_at"]) - start) <= SAME_PASS_S), None)
         chk = EffortCheck(seg["name"], iso(e.started_at), round(e.elapsed_s, 1),
                           None if pc is None else round(pc["time_s"], 1))
-        if pc is None:
+        if pc is None and store.is_simulated_effort(e):
+            out.discarded.append(chk)
+        elif pc is None:
             out.only_karoo.append(chk)
             missing.append(e)
         elif abs(pc["time_s"] - e.elapsed_s) > SAME_TIME_S:

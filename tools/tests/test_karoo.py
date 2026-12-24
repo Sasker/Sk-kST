@@ -152,6 +152,54 @@ def test_sync_downloads_skips_replays_checks_and_pushes_forced(tmp_path, segment
         karoo.sync(lib)
 
 
+def test_sync_discards_efforts_timed_during_a_replay(tmp_path, segment, monkeypatch):
+    """La estable cronometra también las reproducciones: su pasada (sin FIT válido) no debe entrar."""
+    from datetime import timedelta
+
+    from sk_kst import karoo
+    from sk_kst.io.fitwrite import write_fit
+    from sk_kst.model import Track, TrackPoint
+    from sk_kst.synth import DEFAULT_START
+
+    lib = Library(tmp_path / "lib")
+    lib.save_segment(segment, {"source": "test"})
+    fake = FakeKaroo(tmp_path)
+    monkeypatch.setattr(karoo, "_adb", fake.adb)
+    real = make_track(ROUTE, 8.0, start_time=DEFAULT_START + timedelta(days=1))
+    t0 = real.points[0].time
+    replay = Track("r", "r", [TrackPoint(p.lat, p.lon, p.ele, t0 + timedelta(days=2) + (p.time - t0) / 2)
+                              for p in real.points])
+    for name, tr in [("aaa.fit", real), ("bbb.fit", replay)]:
+        fake.files[f"/sdcard/FitFiles/{name}"] = write_fit(tr, tmp_path / name).read_bytes()
+        fake.mtimes[f"/sdcard/FitFiles/{name}"] = 100
+    ext = "/sdcard/Android/data/io.github.sasker.skkst/files"
+
+    def karoo_effort(track, **kw):
+        e = find_efforts(track, segment)[0]
+        doc = dict(KAROO_EFFORT, segment_id=segment["id"], started_at=e.to_json()["started_at"],
+                   elapsed_s=round(e.elapsed_s, 2), time_profile={"step_m": 25.0, "t": [round(x, 3) for x in e.time_profile]})
+        return json.dumps(doc | kw).encode()
+
+    # Primero se sincroniza sin la pasada (como con la Dev): el FIT simulado queda visto y descartado.
+    first = karoo.sync(lib)
+    assert [f for f, _ in first.imported.simulated] == ["bbb.fit"]
+    before = lib.records()[segment["id"]]
+
+    # Después llegan la pasada falsa y la de la salida real.
+    lost = dict(KAROO_EFFORT, segment_id=segment["id"], started_at="2026-07-10T08:00:00Z", elapsed_s=260.0)
+    fake.files[f"{ext}/efforts/a.json"] = karoo_effort(replay, started_at="2026-06-20T08:30:08Z")  # reloj cambiado
+    fake.files[f"{ext}/efforts/b.json"] = karoo_effort(real)
+    r = karoo.sync(lib)
+    assert r.downloaded == 0 and r.checked == 2 and len(r.discarded) == 1 and r.only_karoo == [] and r.differ == []
+    assert lib.records()[segment["id"]] == before and len(lib.passes(segment["id"], segment["version"])) == 1
+    assert not any(k.startswith(f"{ext}/efforts/") for k in fake.files)
+
+    # Una pasada real sin FIT, distinta de la simulada, se sigue conservando.
+    fake.files[f"{ext}/efforts/c.json"] = json.dumps(lost).encode()
+    r = karoo.sync(lib)
+    assert r.discarded == [] and len(r.only_karoo) == 1 and len(lib.passes(segment["id"], segment["version"])) == 2
+
+
 def test_dev_variant_uses_its_own_folder():
     from sk_kst import karoo
 

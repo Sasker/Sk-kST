@@ -31,6 +31,7 @@ SAME_START_S = 60.0
 FP_EVERY = 32  # se guarda ~1 de cada 32 puntos (elegidos por su valor, así se eligen los mismos)
 REPLAY_MATCH = 0.8
 REPLAY_MIN_POINTS = 5
+SIM_TOLERANCE_S = 2.0  # la misma pasada medida por el Karoo y calculada desde el FIT
 MIN_DISTANCE_M = 200.0  # menos que esto no es una salida (actividad empezada y parada al momento)
 SAME_DISTANCE = 0.10  # ±10 %
 _UNNAMED = re.compile(r"^[0-9a-f-]{16,}$|^\d+$", re.I)  # nombres de fichero sin sentido (uuid del Karoo, id de Strava)
@@ -117,7 +118,8 @@ class ActivityStore:
         self.index_path = self.root / "index.json"
 
     # --- índice ------------------------------------------------------------------------------
-    # index.json: {"format": 1, "activities": [...], "skipped": {huella: motivo}, "folders": [...]}
+    # index.json: {"format": 1, "activities": [...], "skipped": {huella: motivo}, "folders": [...],
+    #              "simulated": [{segment_id, segment_version, elapsed_s, t}]}  (pasadas de salidas simuladas)
     @_locked
     def _load(self) -> dict:
         if not self.index_path.exists():
@@ -313,6 +315,10 @@ class ActivityStore:
             if why:
                 res.simulated.append((f.name, why))
                 skipped[act_id] = "simulated"
+                doc.setdefault("simulated", []).extend(
+                    {"segment_id": e.segment_id, "segment_version": e.segment_version, "elapsed_s": round(e.elapsed_s, 2),
+                     "t": [round(x, 1) for x in e.time_profile]}
+                    for seg in segments for e in find_efforts(t, seg) if e.status == "completed" and e.time_profile)
                 dirty = True
                 res.done = n
                 continue
@@ -372,6 +378,18 @@ class ActivityStore:
         tmp = self.root / "fingerprints.json.tmp"
         tmp.write_text(json.dumps(self._fp_cache, separators=(",", ":")), encoding="utf-8")
         tmp.replace(self.root / "fingerprints.json")
+
+    def is_simulated_effort(self, e: Effort) -> bool:
+        """¿Es una pasada de una salida simulada ya descartada, en esta sincronización o en otra?
+
+        Se reconoce por el segmento y los tiempos de paso cada 25 m, no por la hora: karoo-ride-replay
+        cambia el reloj del Karoo mientras reproduce, pero el FIT se graba con la hora de verdad."""
+        def same(s: dict) -> bool:
+            return (s["segment_id"] == e.segment_id and s["segment_version"] == e.segment_version
+                    and abs(s["elapsed_s"] - e.elapsed_s) <= SIM_TOLERANCE_S and len(s["t"]) == len(e.time_profile or [])
+                    and all(abs(a - b) <= SIM_TOLERANCE_S for a, b in zip(s["t"], e.time_profile)))
+
+        return any(same(s) for s in self._load().get("simulated", []))
 
     def _simulated(self, t: Track, acts: list[dict], windows, detect_replays: bool) -> str | None:
         start = t.points[0].time.timestamp()

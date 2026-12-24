@@ -741,6 +741,7 @@ def create_app(library: Library) -> FastAPI:
             "added": len(imp.added) if imp else 0, "simulated": [{"file": f, "why": w} for f, w in (imp.simulated if imp else [])],
             "passes_added": imp.passes_added if imp else 0, "checked": r.checked,
             "differ": [c.__dict__ for c in r.differ], "only_karoo": [c.__dict__ for c in r.only_karoo],
+            "discarded": [c.__dict__ for c in r.discarded],
             "pushed": r.push is not None, "segment_count": r.push.segment_count if r.push else 0,
         }
 

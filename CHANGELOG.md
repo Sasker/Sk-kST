@@ -8,6 +8,8 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
 ## Sin publicar
 
 - **PC desde la terminal:** cerrar con Ctrl+C ya no muestra un error de Python; dice «Sk-kST cerrado.».
+- **Sincronizar tras una reproducción:** si la app estable cronometraba una salida simulada
+  (karoo-ride-replay), su pasada podía entrar como un PR falso. Ahora el PC la descarta.
 - **Karoo, datos de la salida:** seis campos nuevos, sueltos o como casilla de cualquier compuesto
   configurable: **Pulso** (color de tu zona), **Desnivel** (suavizado, con color), **Velocidad** (media
   de 3 s), **Ascenso**, **Temperatura** (nueve colores) y **Marcha** del cambio electrónico (naranja con

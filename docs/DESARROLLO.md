@@ -165,7 +165,10 @@ adb uninstall io.github.sasker.skkst      # borra también sus datos en el Karoo
 2. Descarta las salidas simuladas (las apuntadas en modo pruebas y las reproducciones de
    karoo-ride-replay: mismas coordenadas exactas que otra anterior) y las de menos de 200 m.
 3. Calcula pasadas, PR y Media 6 en el PC.
-4. Compara con las pasadas medidas por el Karoo; las que el PC no encuentre se añaden tal cual.
+4. Compara con las pasadas medidas por el Karoo; las que el PC no encuentre se añaden tal cual, salvo
+   las de una salida simulada (la estable no tiene modo pruebas y también las cronometra), que se
+   descartan. Se reconocen por sus tiempos de paso cada 25 m (guardados en `activities/index.json`), no
+   por la hora: karoo-ride-replay cambia el reloj del Karoo, pero el FIT lleva la hora de verdad.
 5. Envía un paquete **forzado** (`index.json` con `authoritative`): el Karoo sustituye sus récords al
    empezar la próxima actividad.
 
@@ -187,6 +190,9 @@ simulada*. Usa la variante **Sk-kST Dev** (la publicada no tiene modo pruebas).
    real) y no deben guardarse.
 3. En karoo-ride-replay, el fichero y Play; empieza una actividad y mira la página de Sk-kST.
 4. Al terminar, **descarta** la actividad y desactiva el modo pruebas.
+
+Si la estable también está instalada, cronometra y avisa a la vez: sus avisos pueden tapar los de la Dev
+(desactívalos en sus ajustes durante la prueba). Su PR falso se corrige al sincronizarla.
 
 karoo-ride-replay pone el reloj del Karoo en la fecha del FIT mientras reproduce. Aunque una
 reproducción acabe en `FitFiles`, `karoo sync` la descarta.

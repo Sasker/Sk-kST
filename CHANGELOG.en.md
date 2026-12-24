@@ -8,6 +8,8 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
 ## Unreleased
 
 - **PC from the terminal:** closing with Ctrl+C no longer shows a Python error; it says “Sk-kST closed.”.
+- **Syncing after a replay:** if the stable app timed a simulated ride (karoo-ride-replay), its effort could
+  get in as a false PR. The PC now discards it.
 - **Karoo, ride values:** six new fields, on their own or as a cell of any configurable composite:
   **Heart rate** (your zone's colour), **Grade** (smoothed, coloured), **Speed** (3 s average), **Ascent**,
   **Temperature** (nine colours) and electronic shifting **Gear** (orange on low battery, red when
