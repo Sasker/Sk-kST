@@ -6,6 +6,8 @@ se recalculan al momento si cambias tu pulso máximo o tu umbral, sin volver a l
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta
+
 from .model import Track
 
 # Súbelo al cambiar un cálculo: las actividades guardadas se recalculan solas al abrir la web.
@@ -87,6 +89,20 @@ def best_average(samples: list[tuple[float, float]], window_s: float) -> float |
         total += grid[i] - grid[i - w]
         best = max(best, total)
     return round(best / w, 1)
+
+
+def average_hr(track: Track, start: datetime, seconds: float) -> float | None:
+    """Pulso medio entre dos momentos, o None si falta en más de un 20 % del rato."""
+    end = start + timedelta(seconds=seconds)
+    pts = [(p.time, p.hr) for p in track.points if p.time is not None and start <= p.time <= end
+           and p.hr and HR_MIN <= p.hr <= HR_MAX]
+    total = covered = 0.0
+    for (t, hr), (t2, _) in zip(pts, pts[1:]):
+        dt = (t2 - t).total_seconds()
+        if 0 < dt <= HR_GAP_S:
+            total += hr * dt
+            covered += dt
+    return round(total / covered, 1) if covered >= 0.8 * seconds else None
 
 
 def hr_peak(hist: dict[str, float]) -> int | None:

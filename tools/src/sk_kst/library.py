@@ -144,12 +144,16 @@ class Library:
                 if e.activity_id and not old.get("activity_id"):
                     old["activity_id"] = e.activity_id  # la misma pasada, ahora con su actividad guardada
                     changed = True
+                if "avg_hr" not in old and e.activity_id:
+                    old["avg_hr"] = e.avg_hr
+                    changed = True
                 if e.time_profile and not old.get("time_profile"):
                     old["time_profile"] = _profile(e)  # pasadas de antes de los parciales: se completan al buscar
                     changed = True
                 continue
             lst.append({"segment_version": e.segment_version, "time_s": round(e.elapsed_s, 2), "achieved_at": at,
                         "source": Path(e.source).name if e.source else "karoo", "activity_id": e.activity_id,
+                        **({"avg_hr": e.avg_hr} if e.activity_id else {}),
                         **({"time_profile": _profile(e)} if e.time_profile else {})})
             lst.sort(key=lambda p: p["achieved_at"])
             changed = True
@@ -168,6 +172,29 @@ class Library:
                     changed = True
         if changed:
             self._save_passes(passes)
+
+    @_locked
+    def passes_without_hr(self) -> dict[str, list[tuple[str, float]]]:
+        """{actividad: [(hora, segundos), ...]} de las pasadas guardadas antes de anotar su pulso."""
+        out: dict[str, list[tuple[str, float]]] = {}
+        for lst in self._load_passes().values():
+            for p in lst:
+                if p.get("activity_id") and "avg_hr" not in p:
+                    out.setdefault(p["activity_id"], []).append((p["achieved_at"], p["time_s"]))
+        return out
+
+    @_locked
+    def set_passes_hr(self, values: dict[tuple[str, str], float | None]) -> None:
+        """Anota el pulso medio de las pasadas: {(actividad, hora): ppm}. None: no tiene pulso."""
+        if not values:
+            return
+        passes = self._load_passes()
+        for lst in passes.values():
+            for p in lst:
+                key = (p.get("activity_id"), p["achieved_at"])
+                if key in values:
+                    p["avg_hr"] = values[key]
+        self._save_passes(passes)
 
     @_locked
     def drop_activity_passes(self, act_id: str) -> int:

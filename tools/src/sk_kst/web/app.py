@@ -24,6 +24,7 @@ from .. import geo
 from ..analysis import climbs, effort, hr_profile, zone_limits
 from ..activities import ActivityStore, ImportResult, near_start
 from ..athlete import Athlete, AthleteError, estimate_hr, hr_for_year
+from ..evolution import evolution
 from ..history import seed_reference
 from ..i18n import set_lang, tr
 from ..io import SUPPORTED, is_supported, iter_activity_files, read_track
@@ -409,6 +410,23 @@ def create_app(library: Library) -> FastAPI:
         } for p in passes]
         return {"segment": view, "passes": out, "context": context(doc["meta"]), "trend": trend(passes),
                 "sectors": sector_summary(splits, passes, cum, pr, library.records().get(seg_id), seg)}
+
+    @app.get("/api/segments/{seg_id}/evolution")
+    def segment_evolution(seg_id: str):
+        """Tiempos al mismo pulso, por pasada y por año (se calcula al desplegar «Evolución»)."""
+        seg = load_doc(seg_id)["segment"]
+        manual, est = athlete.load()["hr"], estimated_hr()
+        years: dict[str, dict | None] = {}
+
+        def hr_of_year(y: str) -> dict | None:
+            if y not in years:
+                years[y] = hr_for_year(y, manual, est)
+            return years[y]
+
+        known = {a["id"] for a in store.all()}
+        passes = [p | {"activity_id": p.get("activity_id") if p.get("activity_id") in known else None}
+                  for p in library.passes(seg_id, seg["version"])]
+        return {"evolution": evolution(passes, seg, hr_of_year, athlete.weight_at)}
 
     def sector_summary(splits, passes, cum, pr, rec, seg) -> dict | None:
         """Por tramo: el del PR, el mejor de todas las pasadas, el medio de la Media 6, y el ideal."""

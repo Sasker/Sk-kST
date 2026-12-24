@@ -181,6 +181,22 @@ select.filterSel, select.sportSel { width: auto; margin: 0; padding: 4px 6px; fo
 .athlete input[type=month] { width: 170px; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
 .athlete td { vertical-align: middle; }
 
+/* Evolución de un segmento */
+#evBox { margin: 0; }
+#evBox > summary { font-weight: 600; color: var(--text); }
+.evHead { margin: 10px 0 6px; }
+.evBig { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.evChart svg { width: 100%; height: auto; display: block; }
+.evChart text { font: 11px system-ui; fill: var(--muted); }
+.evGrid { stroke: var(--border); stroke-width: 1; }
+.evDot { fill: var(--track, #2f6fdb); opacity: .38; }
+.evDot.link { cursor: pointer; }
+.evDot.link:hover { opacity: 1; }
+.evLine { fill: none; stroke: var(--track, #2f6fdb); stroke-width: 2; stroke-linejoin: round; }
+.evMed { fill: var(--track, #2f6fdb); stroke: var(--panel); stroke-width: 2; }
+table.evTable td.t, table.evTable th { text-align: right; }
+table.evTable td:first-child, table.evTable th:first-child { text-align: left; }
+
 /* Análisis de la ruta */
 .zoomOut { position: absolute; top: 4px; left: 50px; z-index: 2; background: var(--panel); }
 #anBox { margin: 0; }

@@ -339,8 +339,8 @@ class ElevationChart {
 
 // Punto (lat, lon) a una distancia m de una lista [[lat, lon, ele, dist], ...].
 function pointAtDist(P, m) {
-  if (m <= 0) return P[0];
-  if (m >= P[P.length - 1][3]) return P[P.length - 1];
+  if (m <= 0) return P[0].slice(0, 2); // solo lat y lon: Leaflet no acepta los 4 valores
+  if (m >= P[P.length - 1][3]) return P[P.length - 1].slice(0, 2);
   let lo = 0, hi = P.length - 1;
   while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (P[mid][3] <= m) lo = mid; else hi = mid; }
   const a = P[lo], b = P[hi], f = (m - a[3]) / ((b[3] - a[3]) || 1);

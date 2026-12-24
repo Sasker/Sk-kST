@@ -181,6 +181,18 @@ del **Análisis**; si cambias algo, se nota al momento, también en las salidas 
   el perfil; **Ver toda la ruta** vuelve atrás. Los vatios se calculan por lo que subes (a partir del 4 %, de
   3 minutos y sin toboganes): sirven para compararte contigo, no con un potenciómetro.
 
+**Evolución en un segmento.** En **Mis segmentos**, despliega **Evolución** en la ficha. El tiempo de un día
+depende de lo fuerte que fuiste; para ver tu **forma**, cada pasada se convierte al tiempo que habrías hecho
+**con tu pulso habitual ahí** (por ejemplo, «5:50 a 160 ppm»). Si ese tiempo baja, subes más rápido con el
+mismo esfuerzo.
+
+- Arriba, los últimos 12 meses frente a los 12 anteriores, y tu mejor año.
+- La gráfica tiene un punto por pasada y la mediana de cada año. Clic en un punto abre esa salida.
+- En la tabla, por año: mejor tiempo, lo normal (mediana) y, en subidas claras, los W/kg estimados con tu
+  peso de entonces.
+
+Un día suelto dice poco (calor, cansancio, una parada): fíjate en los años con varias pasadas.
+
 El **umbral** es el pulso más alto que podrías aguantar alrededor de una hora.
 
 Al pasar el ratón por un perfil verás distancia, altitud y pendiente (`1,23 km · 300 m · 4,6 %`).

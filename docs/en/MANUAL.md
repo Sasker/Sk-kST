@@ -181,6 +181,18 @@ come from here; if you change something you see it at once, also in old rides:
   **Show the whole route** goes back. Watts come from your climbing speed (from 4%, 3 minutes and without
   dips): use them to compare with yourself, not with a power meter.
 
+**Progress on a segment.** In **My segments**, open **Progress** on its page. One day's time depends on how
+hard you went; to see your **fitness**, each effort is converted to the time you would have done **at your
+usual heart rate there** (for example, “5:50 at 160 bpm”). If that time drops, you climb faster with the same
+effort.
+
+- On top, the last 12 months against the 12 before, and your best year.
+- The chart has one dot per effort and the median of each year. Click a dot to open that ride.
+- In the table, by year: best time, the typical one (median) and, on clear climbs, the W/kg estimated with
+  your weight at the time.
+
+A single day says little (heat, tiredness, a stop): look at the years with several efforts.
+
 The **threshold** is the highest heart rate you could hold for about one hour.
 
 Hovering over a profile shows distance, altitude and grade (`1.23 km · 300 m · 4.6 %`). A notice

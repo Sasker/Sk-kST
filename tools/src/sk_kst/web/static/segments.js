@@ -296,6 +296,8 @@ function renderDetail(d) {
       </div>
     </section>
     ${splitsHTML(d)}
+    ${passes.length > 1 ? `<section><details id="evBox" ${EV.open ? "open" : ""}><summary>${t("Evolución", "Progress")}</summary>
+      <div id="evBody"></div></details></section>` : ""}
     <section>
       <h2>${t("Pasadas", "Efforts")} <span class="badge">${passes.length}</span></h2>
       ${passes.length ? `<p class="hint">${t('Las más recientes arriba. <span class="avgtag">AVG</span> marca las 6 últimas, las que forman la Media 6.',
@@ -304,7 +306,89 @@ function renderDetail(d) {
         : `<p class="muted small">${t('Ninguna todavía. Añade actividades en <a href="#actividades">Actividades</a> o pulsa «Buscar pasadas».',
           'None yet. Add activities in <a href="#actividades">Activities</a> or press “Find efforts”.')}</p>`}
     </section>`;
+  const box = $("evBox");
+  if (box) {
+    box.addEventListener("toggle", () => {
+      EV.open = box.open;
+      try { localStorage.setItem("skkst-evolution-open", EV.open ? "1" : ""); } catch { /* sin almacenamiento */ }
+      if (EV.open) loadEvolution(s.id);
+    });
+    if (EV.open) loadEvolution(s.id);
+  }
 }
+
+// ---------- evolución: el tiempo al mismo pulso, año a año -------------------------------------
+const EV = { open: false };
+try { EV.open = localStorage.getItem("skkst-evolution-open") === "1"; } catch { /* sin almacenamiento */ }
+
+async function loadEvolution(id) {
+  $("evBody").innerHTML = `<p class="muted small">${t("Calculando…", "Calculating…")}</p>`;
+  let e;
+  try { e = (await api("GET", `/api/segments/${id}/evolution`)).evolution; }
+  catch (err) { if ($("evBody")) $("evBody").innerHTML = `<p class="ab small">${esc(err.message)}</p>`; return; }
+  if (SG.selected !== id || !$("evBody")) return; // se eligió otro mientras calculaba
+  if (!e) {
+    $("evBody").innerHTML = `<p class="muted small">${t("Ninguna pasada tiene pulso: no se puede comparar tu forma.", "No effort has heart rate: your fitness cannot be compared.")}</p>`;
+    return;
+  }
+  const missing = e.points.filter((p) => !p.same_hr_s).length, at = t(`a ${e.ref_hr} ppm`, `at ${e.ref_hr} bpm`);
+  $("evBody").innerHTML = `${evHeadline(e, at)}
+    <div class="evChart"><svg viewBox="0 0 368 170" role="img" aria-label="${t("Tiempo al mismo pulso en cada pasada y mediana de cada año", "Time at the same heart rate for each effort and median of each year")}">${evChart(e)}</svg></div>
+    <p class="hint">${t(`Cada punto es una pasada, pasada a tiempo ${at}; la línea, la mediana de cada año. Más arriba es mejor: más rápido con el mismo pulso. Clic en un punto para ver esa salida.`,
+      `Each dot is an effort, converted to time ${at}; the line is each year's median. Higher is better: faster at the same heart rate. Click a dot to see that ride.`)}</p>
+    ${evTable(e, at)}
+    ${missing ? `<p class="hint">${t(`${plural(missing, "pasada", "pasadas", "", "")} sin pulso o muy suaves: no cuentan ${at}.`, `${plural(missing, "", "", "effort", "efforts")} without heart rate or very easy: not counted ${at}.`)}</p>` : ""}`;
+}
+
+function evHeadline(e, at) {
+  const c = e.change;
+  if (!c) return `<p class="muted small">${t("Faltan pasadas con pulso en los últimos 12 meses para comparar.", "Not enough efforts with heart rate in the last 12 months to compare.")}</p>`;
+  const pct = c.pct == null ? "" : dec(Math.abs(c.pct), Math.abs(c.pct) < 10 ? 1 : 0);
+  const verdict = c.trend === "better" ? `<b class="better">${t(`${pct} % más rápido`, `${pct}% faster`)}</b>`
+    : c.trend === "worse" ? `<b class="ab">${t(`${pct} % más lento`, `${pct}% slower`)}</b>` : `<b>${t("casi igual", "about the same")}</b>`;
+  const versus = c.trend ? `${verdict} ${t(`que los 12 meses anteriores (${fmtTime(c.before_s)})`, `than the 12 months before (${fmtTime(c.before_s)})`)}`
+    : t("faltan pasadas para compararlo con el año anterior", "not enough efforts to compare with the year before");
+  const best = c.best_year ? t(` Tu mejor año: ${c.best_year} (${fmtTime(c.best_s)}).`, ` Your best year: ${c.best_year} (${fmtTime(c.best_s)}).`) : "";
+  return `<p class="evHead"><span class="evBig">${fmtTime(c.now_s)}</span> ${at}<br>
+    <span class="small">${t("Últimos 12 meses", "Last 12 months")}: ${versus}.${best}</span></p>`;
+}
+
+function evChart(e) {
+  const P = e.points.filter((p) => p.same_hr_s), W = 368, H = 170, M = { l: 40, r: 8, t: 8, b: 20 };
+  const v = P.map((p) => p.same_hr_s).sort((a, b) => a - b), q = (f) => v[Math.min(v.length - 1, Math.floor(v.length * f))];
+  // Las pasadas rarísimas (paradas largas) se quedan en el borde, sin aplastar a las demás.
+  const pad = Math.max(5, (q(0.95) - v[0]) * 0.08), lo = v[0] - pad, hi = q(0.95) + pad;
+  const y0 = Number(P[0].achieved_at.slice(0, 4)), y1 = Number(P[P.length - 1].achieved_at.slice(0, 4)) + 1;
+  const x = (yr) => M.l + ((yr - y0) / (y1 - y0)) * (W - M.l - M.r);
+  const y = (s) => M.t + ((Math.min(hi, s) - lo) / (hi - lo)) * (H - M.t - M.b); // rápido arriba
+  const yearOf = (iso) => { const d = new Date(iso), a = Date.UTC(d.getUTCFullYear(), 0), b = Date.UTC(d.getUTCFullYear() + 1, 0); return d.getUTCFullYear() + (d - a) / (b - a); };
+  const step = [5, 10, 15, 30, 60, 120, 300, 600].find((s) => (hi - lo) / s <= 5) || 900;
+  let s = "";
+  for (let k = Math.ceil(lo / step) * step; k <= hi; k += step) {
+    s += `<line x1="${M.l}" x2="${W - M.r}" y1="${y(k)}" y2="${y(k)}" class="evGrid"/><text x="${M.l - 5}" y="${y(k) + 4}" text-anchor="end">${fmtTime(k)}</text>`;
+  }
+  const every = Math.ceil((y1 - y0) / 6);
+  for (let k = y0; k < y1; k += every) s += `<text x="${x(k + 0.5)}" y="${H - 4}" text-anchor="middle">${k}</text>`;
+  s += P.map((p) => `<circle cx="${x(yearOf(p.achieved_at)).toFixed(1)}" cy="${y(p.same_hr_s).toFixed(1)}" r="3.2" class="evDot${p.activity_id ? " link" : ""}" data-act-id="${p.activity_id || ""}">
+    <title>${fmtDate(p.achieved_at)}: ${fmtTime(p.time_s)} ${t("a", "at")} ${Math.round(p.avg_hr)} ${t("ppm", "bpm")} → ${fmtTime(p.same_hr_s)} ${t("a", "at")} ${e.ref_hr}</title></circle>`).join("");
+  const med = e.years.filter((k) => k.same_hr_s).map((k) => [x(Number(k.year) + 0.5).toFixed(1), y(k.same_hr_s).toFixed(1), k]);
+  s += `<polyline class="evLine" points="${med.map((m) => `${m[0]},${m[1]}`).join(" ")}"/>`;
+  s += med.map((m) => `<circle cx="${m[0]}" cy="${m[1]}" r="4.5" class="evMed"><title>${m[2].year}: ${fmtTime(m[2].same_hr_s)} (${plural(m[2].with_hr, "pasada", "pasadas", "effort", "efforts")})</title></circle>`).join("");
+  return s;
+}
+
+function evTable(e, at) {
+  const watts = e.years.some((k) => k.w_kg);
+  const best = e.change && e.change.best_year;
+  return `<table class="passes evTable"><thead><tr><th>${t("Año", "Year")}</th><th>${t("Mejor", "Best")}</th><th title="${t("Tiempo y pulso medianos del año", "Median time and heart rate of the year")}">${t("Normal", "Typical")}</th>
+      <th>${at}</th>${watts ? `<th title="${t("Estimados por lo que subes y tu peso de entonces", "Estimated from your climbing speed and your weight then")}">≈ W/kg</th>` : ""}</tr></thead><tbody>` +
+    [...e.years].reverse().map((k) => `<tr class="${k.year === best ? "isPr" : ""}"><td>${k.year}<br><span class="muted small">${plural(k.passes, "pasada", "pasadas", "effort", "efforts")}</span></td>
+      <td class="t">${fmtTime(k.best_s)}</td>
+      <td class="t">${fmtTime(k.median_s)}${k.avg_hr ? `<br><span class="muted small">${k.avg_hr} ${t("ppm", "bpm")}</span>` : ""}</td>
+      <td class="t">${k.same_hr_s ? `<b>${fmtTime(k.same_hr_s)}</b>` : '<span class="muted">--</span>'}</td>
+      ${watts ? `<td class="t">${k.w_kg ? dec(k.w_kg, 1) : "--"}${k.watts ? `<br><span class="muted small">${k.watts} W</span>` : ""}</td>` : ""}</tr>`).join("") + "</tbody></table>";
+}
+$("segDetail").addEventListener("click", (e) => { if (e.target.dataset.actId) go(`ruta/${e.target.dataset.actId}`); });
 
 $("segDetail").addEventListener("click", async (e) => {
   const b = e.target.closest("button"); if (!b || !SG.detail) return;
