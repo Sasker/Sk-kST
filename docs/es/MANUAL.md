@@ -169,13 +169,17 @@ del **Análisis**; si cambias algo, se nota al momento, también en las salidas 
 
 **Análisis de una salida.** En **Ruta**, al final del panel, despliega **Análisis**:
 
-- **Estilo:** recuperación, suave, fondo, ritmo o intensa, según los puntos por hora.
+- **Estilo:** recuperación, suave, fondo, ritmo o intensa, según los puntos por hora. También
+  es intensa si pasas más de 70 minutos en Z4 o Z5, aunque las bajadas rebajen la media.
 - **Carga:** cuánto te exigió. **100 puntos equivalen a una hora a tu umbral**, así que se puede comparar
   una salida larga y suave con una corta e intensa.
-- **Zonas de pulso:** el tiempo en cada una, y si quieres, el **pulso dibujado sobre el perfil**.
-- **Subidas:** las de más de 30 m y un 3 %, con su tiempo sin paradas, metros por hora, pulso y vatios
-  estimados. Haz clic en una para verla en el mapa y en el perfil. Los vatios se calculan por lo que subes
-  (solo a partir del 4 % y de 3 minutos): sirven para compararte contigo, no con un potenciómetro.
+- **Zonas de pulso:** el tiempo en cada una, y si quieres, el **pulso dibujado sobre el perfil**. Bajo el
+  perfil, una banda muestra la zona de cada tramo, debajo de la de tus segmentos.
+- **Subidas y segmentos:** tus segmentos y las demás subidas de más de 30 m y un 3 %, en orden, con su
+  tiempo, metros por hora, pulso y vatios estimados. Si una subida es casi igual que un segmento, sale solo
+  el segmento; si es más amplia o más corta, salen los dos. Haz clic en una para ampliarla en el mapa y en
+  el perfil; **Ver toda la ruta** vuelve atrás. Los vatios se calculan por lo que subes (a partir del 4 %, de
+  3 minutos y sin toboganes): sirven para compararte contigo, no con un potenciómetro.
 
 El **umbral** es el pulso más alto que podrías aguantar alrededor de una hora.
 

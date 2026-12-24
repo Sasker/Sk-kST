@@ -26,6 +26,12 @@ CLIMB_SMOOTH = 2  # puntos a cada lado (±50 m)
 CLIMB_MIN_GAIN_M, CLIMB_MIN_LENGTH_M, CLIMB_MIN_GRADE = 30.0, 300.0, 3.0
 CLIMB_DROP_M, CLIMB_DROP_SHARE = 10.0, 0.15  # bajada que se perdona dentro de una subida
 CLIMB_FLAT_M = 500.0  # llano a partir del cual la subida se da por terminada
+SAME_CLIMB = 0.7  # parte en común (sobre la unión) para que una subida y un segmento sean lo mismo
+CLEAN_CLIMB = 0.92  # desnivel neto sobre lo subido: por debajo tiene bajadas y no se estiman vatios
+MOSTLY_INSIDE = 0.8  # parte de uno dentro del otro para decir que lo incluye
+
+HARD_SHARE = 0.80  # de la reserva: donde empieza la Z4 de Karvonen
+HARD_MIN_S = 70 * 60.0
 
 
 def zone_limits(hr: dict, method: str = DEFAULT_METHOD) -> list[int]:
@@ -56,9 +62,14 @@ def training_load(hist: dict[str, float], hr: dict) -> float:
     return total / 3600 / _strain(hr["threshold"], hr) * 100
 
 
-def style(load: float, hours: float) -> str:
-    """Tipo de esfuerzo según los puntos por hora (y las horas, si fue suave)."""
+def style(load: float, hours: float, hard_s: float = 0.0) -> str:
+    """Tipo de esfuerzo según los puntos por hora (y las horas, si fue suave).
+
+    `hard_s`: segundos por encima del 80 % de la reserva. Con más de 70 minutos es intensa aunque las
+    bajadas rebajen la media: subir varias veces a tope no es ir a ritmo."""
     per_hour = load / hours
+    if hard_s >= HARD_MIN_S:
+        return "hard"
     if per_hour < 40:
         return "recovery"
     if per_hour < 60:
@@ -72,8 +83,10 @@ def effort(hist: dict[str, float], hr: dict, method: str = DEFAULT_METHOD) -> di
     if secs < 60:
         return None
     limits, load = zone_limits(hr, method), training_load(hist, hr)
+    start = hr["rest"] + HARD_SHARE * (hr["max"] - hr["rest"])
+    hard = sum(s for bpm, s in hist.items() if int(bpm) >= start)
     return {"limits": limits, "max": hr["max"], "zones_s": zone_times(hist, limits), "hr_s": round(secs),
-            "load": round(load), "load_per_hour": round(load / secs * 3600), "style": style(load, secs / 3600)}
+            "load": round(load), "load_per_hour": round(load / secs * 3600), "style": style(load, secs / 3600, hard)}
 
 
 # --- subidas ------------------------------------------------------------------------------------
@@ -126,8 +139,12 @@ def _trim(elev: list[float], a: int, b: int) -> tuple[int, int]:
     return a, b
 
 
-def climbs(track: Track, weight_kg: float | None = None) -> list[dict]:
-    """Subidas de la ruta con su ritmo, su pulso y, en las que son claras, los W/kg estimados."""
+def climbs(track: Track, weight_kg: float | None = None, segments: list[dict] | None = None) -> list[dict]:
+    """Subidas de la ruta con su ritmo, su pulso y, en las que son claras, los W/kg estimados.
+
+    `segments`: las pasadas por tus segmentos en esta salida ({name, start_m, end_m, time_s…}). Salen en la
+    misma lista: si una subida es prácticamente el segmento, queda solo el segmento, con su tiempo oficial;
+    si es bastante más amplia o más corta, salen los dos y la subida dice con cuál coincide."""
     if not track.points or not track.has_time:
         return []
     elev = _elevation_grid(track)
@@ -138,24 +155,54 @@ def climbs(track: Track, weight_kg: float | None = None) -> list[dict]:
     moving = [0.0]  # segundos en movimiento acumulados: las paradas a mitad no bajan el ritmo
     for i, on in enumerate(moving_flags(secs, dist), start=1):
         moving.append(moving[-1] + (secs[i] - secs[i - 1] if on else 0.0))
-    out = []
-    for a, b in find_climbs(elev):
-        m0, m1 = a * CLIMB_STEP_M, b * CLIMB_STEP_M
-        time_s = geo.interp(dist, moving, m1) - geo.interp(dist, moving, m0)
-        if time_s <= 0:
-            continue
-        gain, grade = elev[b] - elev[a], (elev[b] - elev[a]) / (m1 - m0) * 100
+    grid = [k * CLIMB_STEP_M for k in range(len(elev))]
+
+    def measure(m0: float, m1: float, time_s: float | None = None) -> dict | None:
+        time_s = time_s or geo.interp(dist, moving, m1) - geo.interp(dist, moving, m0)
+        if time_s <= 0 or m1 <= m0:
+            return None
+        ends = geo.interp(grid, elev, m0), geo.interp(grid, elev, m1)
+        line = [ends[0], *(e for g, e in zip(grid, elev) if m0 < g < m1), ends[1]]
+        net = ends[1] - ends[0]
+        up = sum(max(0.0, b - a) for a, b in zip(line, line[1:]))  # lo que subes, con los toboganes
+        gain = up if net > 0 else net
+        grade = net / (m1 - m0) * 100
         hrs = [p.hr for d, p in zip(dist, track.points) if m0 <= d <= m1 and p.hr and HR_MIN <= p.hr <= HR_MAX]
         vam = gain / time_s * 3600
         # Fórmula de Ferrari (velocidad de ascenso → W/kg). Por debajo del 4 % o en repechos cortos pesan
-        # demasiado el aire y la inercia, y el número engañaría.
-        wkg = vam / (200 + 10 * grade) if grade >= 4 and time_s >= 180 else None
-        out.append({
+        # demasiado el aire y la inercia, y el número engañaría; con toboganes, el tiempo de las bajadas.
+        clean = grade >= 4 and time_s >= 180 and net >= CLEAN_CLIMB * up
+        wkg = vam / (200 + 10 * grade) if clean else None
+        return {
             "start_m": round(m0), "end_m": round(m1), "gain_m": round(gain), "grade": round(grade, 1),
-            "time_s": round(time_s), "vam": round(vam), "avg_hr": round(sum(hrs) / len(hrs)) if hrs else None,
+            "time_s": round(time_s), "vam": round(vam) if gain > 0 else None,
+            "avg_hr": round(sum(hrs) / len(hrs)) if hrs else None,
             "w_kg": round(wkg, 1) if wkg else None, "watts": round(wkg * weight_kg) if wkg and weight_kg else None,
-        })
-    return out
+            "segment": None, "contains": [], "inside": [],
+        }
+
+    out = []
+    for n, s in enumerate(segments or []):
+        c = measure(s["start_m"], s["end_m"], s["time_s"])
+        if c:
+            out.append(c | {"segment": n})
+    for a, b in find_climbs(elev):
+        c = measure(a * CLIMB_STEP_M, b * CLIMB_STEP_M)
+        if c is None:
+            continue
+        replaced = False
+        for n, s in enumerate(segments or []):
+            both = max(0.0, min(c["end_m"], s["end_m"]) - max(c["start_m"], s["start_m"]))
+            climb_m, seg_m = c["end_m"] - c["start_m"], s["end_m"] - s["start_m"]
+            if both / (climb_m + seg_m - both) >= SAME_CLIMB:
+                replaced = True
+            elif both >= MOSTLY_INSIDE * seg_m:
+                c["contains"].append(n)
+            elif both >= MOSTLY_INSIDE * climb_m:
+                c["inside"].append(n)
+        if not replaced:
+            out.append(c)
+    return sorted(out, key=lambda c: (c["start_m"], -c["end_m"]))
 
 
 def hr_profile(track: Track, step_m: float = 50.0) -> list[list[float]]:

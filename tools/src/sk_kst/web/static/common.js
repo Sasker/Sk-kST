@@ -177,15 +177,16 @@ class ElevationChart {
   constructor(canvas, tip, onHover) {
     this.cv = canvas; this.ctx = canvas.getContext("2d"); this.tip = tip; this.onHover = onHover;
     this.pts = null; this.bands = []; this.grade = null; this.bars = []; this.hover = null; this.markers = [];
-    this.line = null; // [[m, valor], ...] dibujado encima del perfil (el pulso), con su escala a la derecha
-    this.focus = null; // {a, b}: tramo resaltado
+    this.hr = null; // {pts: [[m, ppm], ...], line: dibujarlo encima, limits, colors}: pulso y sus zonas
+    this.focus = null; // {a, b}: tramo ampliado
+    canvas.addEventListener("dblclick", () => this.focus && this.zoom(null));
     canvas.addEventListener("mousemove", (e) => this.scale && this.setHover(this.mAt(e.offsetX), true));
     canvas.addEventListener("mouseleave", () => this.setHover(null, true));
     window.addEventListener("resize", () => this.draw());
   }
   set(pts, { bands = [], grade = null, bars = [] } = {}) {
     this.pts = pts; this.bands = bands; this.grade = grade; this.bars = bars; this.hover = null;
-    this.line = null; this.focus = null; this.draw();
+    this.hr = null; this.focus = null; this.draw();
   }
   // Pendiente (%) en m, medida sobre ±50 m (como el campo del Karoo, sin el ruido punto a punto).
   gradeAt(m) {
@@ -193,7 +194,13 @@ class ElevationChart {
     const ea = this.eleAt(a), eb = this.eleAt(b);
     return b - a > 1 && ea != null && eb != null ? ((eb - ea) / (b - a)) * 100 : null;
   }
-  mAt(px) { const s = this.scale; return Math.max(0, Math.min(s.L0, ((px - 44) / (s.W - 56)) * s.L0)); }
+  mAt(px) { const s = this.scale; return Math.max(s.v0, Math.min(s.v1, s.v0 + ((px - 44) / (s.W - 56)) * (s.v1 - s.v0))); }
+  // Amplía un tramo {a, b} con un poco de lo que hay antes y después; null: toda la ruta.
+  zoom(range) {
+    this.focus = range; this.hover = null; if (this.tip) this.tip.hidden = true;
+    this.draw();
+    if (this.onZoom) this.onZoom(range);
+  }
   eleAt(m) {
     const P = this.pts; let lo = 0, hi = P.length - 1;
     if (m <= P[0][0]) return P[0][1];
@@ -210,22 +217,42 @@ class ElevationChart {
         const e = this.eleAt(m), g = this.gradeAt(m);
         this.tip.hidden = false;
         this.tip.textContent = `${fmtKm(m)}${e != null ? " · " + Math.round(e) + " m" : ""}` +
-          `${g != null ? " · " + dec(g, 1) + " %" : ""}` + (this.line ? this.lineText(m) : "");
-        this.tip.style.left = `${Math.min(this.scale.x(m) + 8, this.scale.W - 120)}px`;
+          `${g != null ? " · " + dec(g, 1) + " %" : ""}` + (this.hr ? this.hrText(m) : "");
+        // A la derecha del cursor o, si no cabe entera, a la izquierda (se mide: con el pulso es más larga).
+        this.tip.style.left = "0";
+        const px = this.scale.x(m), w = this.tip.offsetWidth;
+        this.tip.style.left = `${px + 8 + w <= this.scale.W ? px + 8 : Math.max(0, px - 8 - w)}px`;
       }
     }
     if (fromChart && this.onHover) this.onHover(m);
   }
-  lineText(m) {
-    const p = this.line.reduce((b, q) => (Math.abs(q[0] - m) < Math.abs(b[0] - m) ? q : b));
-    return Math.abs(p[0] - m) <= 150 ? ` · ${p[1]} ${t("ppm", "bpm")}` : "";
+  zoneOf(bpm) { return this.hr.limits.filter((x) => bpm >= x).length; }
+  hrText(m) {
+    const p = this.hr.pts.reduce((b, q) => (Math.abs(q[0] - m) < Math.abs(b[0] - m) ? q : b));
+    if (Math.abs(p[0] - m) > 150) return "";
+    const z = this.hr.limits ? this.zoneOf(p[1]) : 0;
+    return ` · ${p[1]} ${t("ppm", "bpm")}${z ? ` (Z${z})` : ""}`;
   }
-  drawLine(ctx, x, top, bottom, right) {
-    const v = this.line.map((p) => p[1]), lo = Math.floor(Math.min(...v) / 10) * 10, hi = Math.max(lo + 20, Math.ceil(Math.max(...v) / 10) * 10);
+  // Banda con el color de la zona de pulso de cada tramo, bajo la de los segmentos.
+  drawZones(ctx, x, y, v0, v1) {
+    const P = this.hr.pts;
+    P.forEach((p, i) => {
+      const a = i && p[0] - P[i - 1][0] < 150 ? (P[i - 1][0] + p[0]) / 2 : p[0] - 25;
+      const b = i < P.length - 1 && P[i + 1][0] - p[0] < 150 ? (p[0] + P[i + 1][0]) / 2 : p[0] + 25;
+      if (b < v0 || a > v1) return;
+      const xa = x(Math.max(a, v0));
+      ctx.fillStyle = this.hr.colors[this.zoneOf(p[1])];
+      ctx.fillRect(xa, y, x(Math.min(b, v1)) - xa + 0.6, 6); // +0,6: sin rayas entre tramos
+    });
+  }
+  drawHr(ctx, x, top, bottom, right, v0, v1) {
+    const P = this.hr.pts.filter((p) => p[0] >= v0 && p[0] <= v1);
+    if (P.length < 2) return;
+    const v = P.map((p) => p[1]), lo = Math.floor(Math.min(...v) / 10) * 10, hi = Math.max(lo + 20, Math.ceil(Math.max(...v) / 10) * 10);
     const y = (b) => bottom - ((b - lo) / (hi - lo)) * (bottom - top);
     const path = () => {
       ctx.beginPath();
-      this.line.forEach((p, i) => (i && p[0] - this.line[i - 1][0] < 400 ? ctx.lineTo(x(p[0]), y(p[1])) : ctx.moveTo(x(p[0]), y(p[1]))));
+      P.forEach((p, i) => (i && p[0] - P[i - 1][0] < 400 ? ctx.lineTo(x(p[0]), y(p[1])) : ctx.moveTo(x(p[0]), y(p[1]))));
       ctx.stroke();
     };
     ctx.lineJoin = "round";
@@ -240,13 +267,17 @@ class ElevationChart {
     if (!W || !H) return;
     cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     if (!this.pts || this.pts.length < 2) { this.scale = null; return; }
-    const P = this.pts, L0 = P[P.length - 1][0] || 1, PAD = { l: 44, r: 12, t: 12, b: this.bars.length ? 32 : 22 };
-    const eles = P.map((p) => p[1]).filter((e) => e != null);
+    const P = this.pts, L0 = P[P.length - 1][0] || 1, zones = !!(this.hr && this.hr.limits),
+      PAD = { l: 44, r: 12, t: 12, b: 22 + (this.bars.length ? 10 : 0) + (zones ? 9 : 0) };
+    // Tramo a la vista: toda la ruta o el ampliado, con un 8 % de margen a cada lado.
+    const pad = this.focus ? Math.max(100, (this.focus.b - this.focus.a) * 0.08) : 0;
+    const v0 = this.focus ? Math.max(0, this.focus.a - pad) : 0, v1 = this.focus ? Math.min(L0, this.focus.b + pad) : L0;
+    const eles = P.filter((p) => p[0] >= v0 && p[0] <= v1).map((p) => p[1]).filter((e) => e != null);
     let lo = eles.length ? Math.min(...eles) : 0, hi = eles.length ? Math.max(...eles) : 1;
     const span = Math.max(hi - lo, 20); lo -= span * 0.08; hi = lo + span * 1.2;
-    const x = (m) => PAD.l + (m / L0) * (W - PAD.l - PAD.r);
+    const x = (m) => PAD.l + ((m - v0) / (v1 - v0)) * (W - PAD.l - PAD.r);
     const y = (e) => H - PAD.b - (((e ?? lo) - lo) / (hi - lo)) * (H - PAD.t - PAD.b);
-    this.scale = { x, L0, W };
+    this.scale = { x, L0, W, v0, v1 };
     const muted = cssVar("--muted"), border = cssVar("--border");
     ctx.font = "11px system-ui"; ctx.fillStyle = muted; ctx.strokeStyle = border; ctx.lineWidth = 1;
     const stepE = niceStep((hi - lo) / 4);
@@ -254,12 +285,13 @@ class ElevationChart {
       ctx.beginPath(); ctx.moveTo(PAD.l, y(e)); ctx.lineTo(W - PAD.r, y(e)); ctx.stroke();
       ctx.fillText(`${Math.round(e)} m`, 4, y(e) + 4);
     }
-    const stepD = niceStep(L0 / Math.max(2, Math.floor((W - 56) / 60)));
-    for (let d = 0; d <= L0; d += stepD) ctx.fillText(`${(d / 1000).toFixed(stepD < 1000 ? 1 : 0)} km`, x(d) - 10, H - 4);
+    const stepD = niceStep((v1 - v0) / Math.max(2, Math.floor((W - 56) / 60)));
+    for (let d = Math.ceil(v0 / stepD) * stepD; d <= v1; d += stepD) ctx.fillText(`${(d / 1000).toFixed(stepD < 100 ? 2 : stepD < 1000 ? 1 : 0)} km`, x(d) - 10, H - 4);
+    ctx.save(); ctx.beginPath(); ctx.rect(PAD.l, 0, W - PAD.l - PAD.r, H); ctx.clip(); // al ampliar, nada se sale
 
     const area = (a, b, fill, stroke) => {
       ctx.beginPath(); ctx.moveTo(x(a), y(lo)); ctx.lineTo(x(a), y(this.eleAt(a)));
-      const step = Math.max(1, Math.floor(P.length / (W * 2)));
+      const step = Math.max(1, Math.floor((P.length * (v1 - v0)) / L0 / (W * 2)));
       for (let i = 0; i < P.length; i += step) if (P[i][0] > a && P[i][0] < b) ctx.lineTo(x(P[i][0]), y(P[i][1]));
       ctx.lineTo(x(b), y(this.eleAt(b))); ctx.lineTo(x(b), y(lo)); ctx.closePath();
       ctx.fillStyle = fill; ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
@@ -267,7 +299,9 @@ class ElevationChart {
     if (this.grade) {
       const { step_m, elev } = this.grade;
       for (let k = 0; k < elev.length - 1; k++) {
-        const a = k * step_m, b = Math.min((k + 1) * step_m, L0), c = gradeColor(smoothGrade(elev, k, step_m));
+        const a = k * step_m, b = Math.min((k + 1) * step_m, L0);
+        if (b < v0 || a > v1) continue;
+        const c = gradeColor(smoothGrade(elev, k, step_m));
         ctx.lineWidth = 1; area(a, b, c, c);
       }
     } else {
@@ -275,16 +309,18 @@ class ElevationChart {
       for (const bd of this.bands) area(bd.a, bd.b, bd.color, bd.color);
     }
     if (this.focus) { // lo que queda fuera del tramo elegido, atenuado
-      ctx.fillStyle = `color-mix(in srgb, ${cssVar("--panel")} 65%, transparent)`;
+      ctx.fillStyle = `color-mix(in srgb, ${cssVar("--panel")} 55%, transparent)`;
       ctx.fillRect(PAD.l, PAD.t, x(this.focus.a) - PAD.l, H - PAD.b - PAD.t);
       ctx.fillRect(x(this.focus.b), PAD.t, W - PAD.r - x(this.focus.b), H - PAD.b - PAD.t);
     }
-    if (this.line && this.line.length > 1) this.drawLine(ctx, x, PAD.t + 18, H - PAD.b, W - PAD.r - 2);
+    if (this.hr && this.hr.line) this.drawHr(ctx, x, PAD.t + 18, H - PAD.b, W - PAD.r - 2, v0, v1);
+    if (zones) this.drawZones(ctx, x, H - PAD.b + (this.bars.length ? 11 : 2), v0, v1);
     // Segmentos: una barra fina bajo el eje, para no tapar los colores de la pendiente.
     for (const bar of this.bars) {
       ctx.fillStyle = bar.color;
       ctx.fillRect(x(bar.a), H - PAD.b + 2, Math.max(2, x(bar.b) - x(bar.a)), 6);
     }
+    ctx.restore();
     for (const mk of this.markers) {
       ctx.strokeStyle = mk.color; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x(mk.m), PAD.t); ctx.lineTo(x(mk.m), H - PAD.b); ctx.stroke();
       if (mk.label) {
@@ -294,7 +330,7 @@ class ElevationChart {
         ctx.fillStyle = "#fff"; ctx.fillText(mk.label, x(mk.m) - w / 2 + 4, ty + 11); ctx.font = "11px system-ui";
       }
     }
-    if (this.hover != null) {
+    if (this.hover != null && this.hover >= v0 && this.hover <= v1) {
       ctx.strokeStyle = muted; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
       ctx.beginPath(); ctx.moveTo(x(this.hover), PAD.t); ctx.lineTo(x(this.hover), H - PAD.b); ctx.stroke(); ctx.setLineDash([]);
     }

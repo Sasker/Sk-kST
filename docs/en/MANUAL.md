@@ -169,13 +169,17 @@ come from here; if you change something you see it at once, also in old rides:
 
 **Ride analysis.** In **Route**, at the end of the panel, open **Analysis**:
 
-- **Style:** recovery, easy, endurance, tempo or hard, from the points per hour.
+- **Style:** recovery, easy, endurance, tempo or hard, from the points per hour. It is also hard
+  if you spend over 70 minutes in Z4 or Z5, even if the descents lower the average.
 - **Load:** how demanding it was. **100 points equal one hour at your threshold**, so a long easy ride can be
   compared with a short hard one.
-- **Heart-rate zones:** the time in each one and, if you like, the **heart rate drawn over the profile**.
-- **Climbs:** those over 30 m and 3%, with their time without stops, metres per hour, heart rate and
-  estimated watts. Click one to see it on the map and the profile. Watts come from your climbing speed (only
-  from 4% and 3 minutes): use them to compare with yourself, not with a power meter.
+- **Heart-rate zones:** the time in each one and, if you like, the **heart rate drawn over the profile**. Under
+  the profile, a band shows the zone of each stretch, below the one of your segments.
+- **Climbs and segments:** your segments and the other climbs over 30 m and 3%, in order, with their time,
+  metres per hour, heart rate and estimated watts. If a climb is almost the same as a segment, only the
+  segment is listed; if it is longer or shorter, both are. Click one to zoom in on the map and the profile;
+  **Show the whole route** goes back. Watts come from your climbing speed (from 4%, 3 minutes and without
+  dips): use them to compare with yourself, not with a power meter.
 
 The **threshold** is the highest heart rate you could hold for about one hour.
 

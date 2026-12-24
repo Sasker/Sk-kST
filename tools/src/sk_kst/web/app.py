@@ -656,6 +656,34 @@ def create_app(library: Library) -> FastAPI:
             raise HTTPException(400, str(exc)) from exc
         return athlete_view()
 
+    def activity_efforts(act: dict, t: Track) -> list[dict]:
+        """Pasadas completas de la salida por tus segmentos, en orden, con su sitio en la ruta."""
+        cum, t0 = t.distances(), t.points[0].time
+        secs = [(p.time - t0).total_seconds() for p in t.points]
+        records = library.records()
+
+        def dist_at(when: datetime) -> float:
+            return round(geo.interp(secs, cum, (when - t0).total_seconds()), 1)
+
+        efforts = []
+        for s in library.segments() if sport_of(act) in SEGMENT_SPORTS else []:
+            if not near_start(act["bbox"], s):
+                continue
+            rec = records.get(s["id"])
+            rec = rec if rec and rec["segment_version"] == s["version"] else None
+            for e in find_efforts(t, s):
+                if e.status != "completed":
+                    continue
+                efforts.append({
+                    "segment_id": s["id"], "name": s["name"], "time_s": round(e.elapsed_s, 1),
+                    "started_at": iso(e.started_at),
+                    "start_m": dist_at(e.started_at),
+                    "end_m": dist_at(e.started_at + timedelta(seconds=e.elapsed_s)),
+                    "is_pr": bool(rec and rec["achieved_at"] == iso(e.started_at)),
+                    "delta_pr_s": round(e.elapsed_s - rec["time_s"], 1) if rec else None,
+                })
+        return sorted(efforts, key=lambda e: e["start_m"])
+
     @app.get("/api/activities/{act_id}/analysis")
     def activity_analysis(act_id: str):
         """Zonas, carga, estilo y subidas (se calcula al desplegar «Análisis» en la ruta)."""
@@ -674,7 +702,7 @@ def create_app(library: Library) -> FastAPI:
             except Exception as exc:
                 raise HTTPException(400, tr(f"No se pudo leer la actividad: {exc}", f"Could not read the activity: {exc}")) from exc
             bike = sport_of(act) in SEGMENT_SPORTS
-            out["climbs"] = climbs(t, athlete.weight_at(act["started_at"]))
+            out["climbs"] = climbs(t, athlete.weight_at(act["started_at"]), activity_efforts(act, t))
             if not bike:  # la fórmula de los vatios solo vale en bici
                 for c in out["climbs"]:
                     c["w_kg"] = c["watts"] = None
@@ -709,32 +737,7 @@ def create_app(library: Library) -> FastAPI:
             raise HTTPException(400, tr(f"No se pudo leer la actividad: {exc}", f"Could not read the activity: {exc}")) from exc
         if act["bbox"] is None:  # sin GPS: ni mapa ni segmentos
             return {"activity": activity_view(act, {}), "track": None, "efforts": []}
-        cum = t.distances()
-        t0 = t.points[0].time
-        secs = [(p.time - t0).total_seconds() for p in t.points]
-        records = library.records()
-
-        def dist_at(when: datetime) -> float:
-            return round(geo.interp(secs, cum, (when - t0).total_seconds()), 1)
-
-        efforts = []
-        for s in library.segments() if sport_of(act) in SEGMENT_SPORTS else []:
-            if not near_start(act["bbox"], s):
-                continue
-            rec = records.get(s["id"])
-            rec = rec if rec and rec["segment_version"] == s["version"] else None
-            for e in find_efforts(t, s):
-                if e.status != "completed":
-                    continue
-                efforts.append({
-                    "segment_id": s["id"], "name": s["name"], "time_s": round(e.elapsed_s, 1),
-                    "started_at": iso(e.started_at),
-                    "start_m": dist_at(e.started_at),
-                    "end_m": dist_at(e.started_at + timedelta(seconds=e.elapsed_s)),
-                    "is_pr": bool(rec and rec["achieved_at"] == iso(e.started_at)),
-                    "delta_pr_s": round(e.elapsed_s - rec["time_s"], 1) if rec else None,
-                })
-        efforts.sort(key=lambda e: e["start_m"])
+        efforts = activity_efforts(act, t)
         return {"activity": activity_view(act, library.activity_pass_counts()),
                 "track": track_payload(act_id, t, act["original_name"]), "efforts": efforts}
 

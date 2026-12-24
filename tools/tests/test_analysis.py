@@ -36,6 +36,14 @@ def test_style(load, hours, expected):
     assert style(load, hours) == expected
 
 
+def test_long_time_near_the_top_is_hard():
+    """Muchas subidas fuertes con bajadas entre medias: la media por hora sola diría «ritmo»."""
+    assert style(243, 3.4) == "tempo" and style(243, 3.4, hard_s=77 * 60) == "hard"
+    hist = {"165": 77 * 60.0, "130": 125 * 60.0}
+    assert effort(hist, HR)["style"] == "hard"
+    assert effort({"165": 30 * 60.0, "140": 170 * 60.0}, HR)["style"] != "hard"
+
+
 def test_find_climbs_forgives_dips_and_ignores_bumps():
     step = 25
     up = [k * step * 0.08 for k in range(41)]  # 1 km al 8 %: +80 m
@@ -74,6 +82,32 @@ def test_climb_pace_and_watts():
     stopped, = climbs(climb_track(stop_s=300), None)
     assert stopped["time_s"] == pytest.approx(c["time_s"], abs=12) and stopped["watts"] is None
     assert climbs(Track("v", "v", [TrackPoint(41, 2, 5.0)])) == []
+
+
+def test_segments_join_the_climbs():
+    t = climb_track()  # una sola subida de 0 a 2 km
+    whole, = climbs(t)
+
+    def seg(a, b, time_s=300):
+        return {"start_m": a, "end_m": b, "time_s": time_s}
+
+    same = climbs(t, 80, [seg(whole["start_m"] + 50, whole["end_m"] - 50, 700)])
+    assert len(same) == 1 and same[0]["segment"] == 0 and same[0]["time_s"] == 700  # manda el segmento
+    part = climbs(t, 80, [seg(800, 1200)])
+    assert [c["segment"] for c in part] == [None, 0] and part[0]["contains"] == [0]
+    apart = climbs(t, 80, [seg(0, 200, 80), seg(1900, 2000, 40)])
+    assert sum(c["segment"] is not None for c in apart) == 2 and len(apart) == 3
+
+
+def test_no_watts_on_a_rolling_segment():
+    flat = climb_track()
+
+    def ele(d):  # sube al 10 % 350 m y baja al 6 % 150 m, una y otra vez: +26 m netos cada 500 m
+        return (d // 500) * 26 + min(d % 500, 350) * 0.10 - max(0, d % 500 - 350) * 0.06
+
+    t = Track("t", "t", [TrackPoint(p.lat, p.lon, ele(d), p.time) for p, d in zip(flat.points, flat.distances())])
+    s = next(c for c in climbs(t, 80, [{"start_m": 0, "end_m": 2000, "time_s": 900}]) if c["segment"] == 0)
+    assert s["grade"] > 4 and s["w_kg"] is None and 120 < s["gain_m"] < 142  # 104 m netos, 140 subidos
 
 
 def test_hr_profile():
