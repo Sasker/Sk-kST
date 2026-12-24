@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from .model import Track
 
 # Súbelo al cambiar un cálculo: las actividades guardadas se recalculan solas al abrir la web.
-STATS_VERSION = 2
+STATS_VERSION = 3
 
 MOVING_WINDOW_S = 10.0
 MOVING_MIN_MPS = 0.8  # 2,9 km/h: por debajo se considera parado (una caminata lenta no lo es)

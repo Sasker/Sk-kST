@@ -193,6 +193,17 @@ effort.
 
 A single day says little (heat, tiredness, a stop): look at the years with several efforts.
 
+**Comparing two rides.** In **Route**, press **Compare**. It looks for your other rides on the same or a very
+similar route and starts with the latest earlier one that is almost the same; pick another from the list. They
+do not have to be identical: only the **stretches in common** count, in the same direction and without stops,
+so a detour or another way home does not spoil the comparison.
+
+- How much faster or slower you were, and whether it was **fitness** or **effort**, from the heart rate.
+- Every climb and segment, with both times. Click to zoom in.
+- On the map and under the profile, **green** where you gained time, **red** where you lost it and grey where
+  you were level. The other route, as a dashed line.
+- The line over the profile is your cumulative lead: above the dashed line, you are ahead.
+
 The **threshold** is the highest heart rate you could hold for about one hour.
 
 Hovering over a profile shows distance, altitude and grade (`1.23 km · 300 m · 4.6 %`). A notice

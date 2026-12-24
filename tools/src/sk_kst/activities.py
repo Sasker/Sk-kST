@@ -24,6 +24,7 @@ from .library import Library, _locked, now_iso
 from .matcher import Effort, find_efforts, iso
 from .metrics import STATS_VERSION, average_hr, hr_metrics, ride_stats
 from .model import Track
+from .similar import RouteShape, route_cells, similarity
 from .sports import SEGMENT_SPORTS, SPORTS, detect, sport_of
 
 SAME_START_S = 60.0
@@ -100,6 +101,7 @@ class ActivityStore:
         self.root = library.activities_dir
         self.index_path = self.root / "index.json"
         self.metrics_path = self.root / "metrics.json"
+        self.cells_path = self.root / "route_cells.json"
 
     # --- índice ------------------------------------------------------------------------------
     # index.json: {"format": 1, "activities": [...], "skipped": {huella: motivo}, "folders": [...],
@@ -132,24 +134,45 @@ class ActivityStore:
         doc["activities"] = acts
         self._write(doc)
 
-    # metrics.json: {id: {"hr_hist": {ppm: segundos}, ...}}, aparte para no hacer pesado el índice.
+    # Aparte, para no hacer pesado el índice, y por actividad: metrics.json {id: {"hr_hist": …}} y
+    # route_cells.json {id: [cuadrículas de ~100 m por las que pasa]}, para encontrar salidas parecidas.
+    @staticmethod
     @_locked
+    def _read_side(path: Path) -> dict:
+        return json.loads(path.read_text(encoding="utf-8")).get("activities", {}) if path.exists() else {}
+
     def metrics(self) -> dict[str, dict]:
-        if not self.metrics_path.exists():
-            return {}
-        return json.loads(self.metrics_path.read_text(encoding="utf-8")).get("activities", {})
+        return self._read_side(self.metrics_path)
 
     @_locked
-    def _save_metrics(self, changed: dict[str, dict | None]) -> None:
-        """Añade o cambia las medidas de esas actividades (None: ya no tiene) y olvida las borradas."""
+    def _save_measures(self, changed: dict[str, dict]) -> None:
+        """Guarda lo medido de esas actividades ({"hr": …, "cells": …}) y olvida las borradas."""
         if not changed:
             return
         known = {a["id"] for a in self._load()["activities"]}
-        out = {k: v for k, v in (self.metrics() | changed).items() if v and k in known}
         self.root.mkdir(parents=True, exist_ok=True)
-        tmp = self.metrics_path.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps({"format": 1, "activities": out}, separators=(",", ":")), encoding="utf-8")
-        tmp.replace(self.metrics_path)
+        for path, key in ((self.metrics_path, "hr"), (self.cells_path, "cells")):
+            merged = self._read_side(path) | {k: v[key] for k, v in changed.items()}
+            out = {k: v for k, v in merged.items() if v and k in known}
+            tmp = path.with_suffix(".json.tmp")
+            tmp.write_text(json.dumps({"format": 1, "activities": out}, separators=(",", ":")), encoding="utf-8")
+            tmp.replace(path)
+
+    def similar(self, act_id: str) -> list[tuple[dict, float]]:
+        """Actividades del mismo tipo que pasan casi por el mismo sitio, de más a menos parecida."""
+        act, cells = self.get(act_id), self._read_side(self.cells_path)
+        if act_id not in cells:
+            return []
+        mine, out = RouteShape(cells[act_id]), []
+        for a in self.all():
+            if a["id"] == act_id or a["id"] not in cells or sport_of(a) != sport_of(act):
+                continue
+            if not 0.55 <= a["distance_m"] / max(1.0, act["distance_m"]) <= 1.8:
+                continue
+            share = similarity(mine, RouteShape(cells[a["id"]]))
+            if share:
+                out.append((a, share))
+        return sorted(out, key=lambda x: (-round(x[1], 2), x[0]["started_at"]))
 
     def outdated(self) -> list[dict]:
         """Actividades calculadas con una versión anterior, o con pasadas sin su pulso anotado."""
@@ -162,7 +185,7 @@ class ActivityStore:
         todo = self.outdated()
         res.files = len(todo)
         pending: dict[str, dict] = {}
-        measures: dict[str, dict | None] = {}
+        measures: dict[str, dict] = {}
         no_hr = self.library.passes_without_hr()
         passes_hr: dict[tuple[str, str], float | None] = {}
 
@@ -174,7 +197,7 @@ class ActivityStore:
                 if a["id"] in pending:
                     a.update(pending[a["id"]])
             self._write(doc)
-            self._save_metrics(measures)
+            self._save_measures(measures)
             self.library.set_passes_hr(passes_hr)
             passes_hr.clear()
             pending.clear()
@@ -185,7 +208,7 @@ class ActivityStore:
             try:
                 t = read_track(self.path(a))
                 pending[a["id"]] = _computed(t, a["distance_m"])
-                measures[a["id"]] = hr_metrics(t)
+                measures[a["id"]] = {"hr": hr_metrics(t), "cells": route_cells(t)}
                 for at, secs in no_hr.get(a["id"], []):
                     passes_hr[a["id"], at] = average_hr(t, _parse(at), secs)
             except Exception as exc:  # fichero desaparecido o dañado: seguir con el resto
@@ -319,7 +342,7 @@ class ActivityStore:
         by_id = {a["id"]: a for a in acts}
         segments = self.library.segments() if scan else []
         dirty = False
-        measures: dict[str, dict | None] = {}
+        measures: dict[str, dict] = {}
         if doc.get("skipped_v") != 2:  # antes se descartaban las actividades sin GPS: se vuelven a mirar
             for k in [k for k, why in skipped.items() if why == "no_time"]:
                 del skipped[k]
@@ -388,7 +411,7 @@ class ActivityStore:
             for k in ("title", "sport"):  # el FIT que sustituye a otra copia conserva lo que escribiste
                 if dup is not None and dup.get(k):
                     entry[k] = dup[k]
-            measures[act_id] = hr_metrics(t)
+            measures[act_id] = {"hr": hr_metrics(t), "cells": route_cells(t)}
             self._fingerprints()[act_id] = fingerprint(t)
             acts.append(entry)
             by_id[act_id] = entry
@@ -408,7 +431,7 @@ class ActivityStore:
                 dirty = False
         res.current = ""
         self._write(doc)
-        self._save_metrics(measures)
+        self._save_measures(measures)
         self._save_fingerprints()
         if segments:
             self._apply(segments, res)

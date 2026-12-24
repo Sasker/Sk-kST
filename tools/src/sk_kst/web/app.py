@@ -34,6 +34,7 @@ from ..model import Track
 from ..package import build_package
 from ..segments import SegmentError, SegmentOptions, build_segment, checkpoint_policy
 from ..sports import SEGMENT_SPORTS, SPORTS, sport_of
+from ..similar import ALMOST_SAME, compare
 from ..splits import SplitError, contained_in, fit_splits, normalize_splits, sectors, split_times
 
 STATIC = Path(__file__).parent / "static"
@@ -702,6 +703,37 @@ def create_app(library: Library) -> FastAPI:
                 })
         return sorted(efforts, key=lambda e: e["start_m"])
 
+    @app.get("/api/activities/{act_id}/similar")
+    def similar_activities(act_id: str):
+        try:
+            found = store.similar(act_id)
+        except KeyError as exc:
+            raise HTTPException(404, tr("Actividad no encontrada", "Activity not found")) from exc
+        counts = library.activity_pass_counts()
+        return {"activity": activity_view(store.get(act_id), counts), "almost_same": ALMOST_SAME,
+                "similar": [activity_view(a, counts) | {"share": round(s, 2)} for a, s in found]}
+
+    @app.get("/api/activities/{act_id}/compare/{other_id}")
+    def compare_activities(act_id: str, other_id: str):
+        """Una salida frente a otra, solo en los tramos que tienen en común."""
+        try:
+            a, b = store.get(act_id), store.get(other_id)
+        except KeyError as exc:
+            raise HTTPException(404, tr("Actividad no encontrada", "Activity not found")) from exc
+        if a["bbox"] is None or b["bbox"] is None:
+            raise HTTPException(400, tr("Esta actividad no tiene GPS", "This activity has no GPS"))
+        try:
+            ta, tb = store.track(act_id), store.track(other_id)
+        except Exception as exc:
+            raise HTTPException(400, tr(f"No se pudo leer la actividad: {exc}", f"Could not read the activity: {exc}")) from exc
+        efforts = activity_efforts(a, ta)
+        hills = climbs(ta, None, efforts)
+        for c in hills:
+            c["name"] = efforts[c["segment"]]["name"] if c["segment"] is not None else None
+        counts = library.activity_pass_counts()
+        return {"a": activity_view(a, counts), "b": activity_view(b, counts), "climbs": hills, "result": compare(ta, tb, hills),
+                "track": track_payload(act_id, ta, a["original_name"]), "other": simplified(tb)}
+
     @app.get("/api/activities/{act_id}/analysis")
     def activity_analysis(act_id: str):
         """Zonas, carga, estilo y subidas (se calcula al desplegar «Análisis» en la ruta)."""
@@ -739,9 +771,12 @@ def create_app(library: Library) -> FastAPI:
             raise HTTPException(400, tr(f"No se pudo leer la actividad: {exc}", f"Could not read the activity: {exc}")) from exc
         if not t.points:
             return {"points": []}
+        return {"points": simplified(t)}
+
+    def simplified(t: Track) -> list[list[float]]:
         proj = geo.LocalProjection(t.points[0].lat, t.points[0].lon)
         keep = geo.douglas_peucker([proj.to_xy(p.lat, p.lon) for p in t.points], 8.0)
-        return {"points": [[round(t.points[i].lat, 6), round(t.points[i].lon, 6)] for i in keep]}
+        return [[round(t.points[i].lat, 6), round(t.points[i].lon, 6)] for i in keep]
 
     @app.get("/api/activities/{act_id}")
     def activity_detail(act_id: str):

@@ -16,6 +16,8 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
 - **PC, ride analysis** (in Route, collapsed): style, load, time in each heart-rate zone, your segments and
   the other climbs with their pace and estimated watts (click to zoom in on the map and the profile), and the
   heart rate and its zones drawn on the profile.
+- **PC, compare rides** (button in Route): it finds the ones you did on the same or a very similar route and
+  tells where you gained or lost time, only on the stretches in common and without stops.
 - **PC, progress on each segment** (on its page, collapsed): whether you climb faster **at the same heart
   rate**, year by year, with your best year and the estimated W/kg.
 - **PC, athlete profile** (in Summary): weight by period; maximum, threshold and resting heart rate by year,

@@ -178,6 +178,7 @@ class ElevationChart {
     this.cv = canvas; this.ctx = canvas.getContext("2d"); this.tip = tip; this.onHover = onHover;
     this.pts = null; this.bands = []; this.grade = null; this.bars = []; this.hover = null; this.markers = [];
     this.hr = null; // {pts: [[m, ppm], ...], line: dibujarlo encima, limits, colors}: pulso y sus zonas
+    this.gap = null; // {pts: [[m, s], ...], text}: ventaja acumulada en una comparación
     this.focus = null; // {a, b}: tramo ampliado
     canvas.addEventListener("dblclick", () => this.focus && this.zoom(null));
     canvas.addEventListener("mousemove", (e) => this.scale && this.setHover(this.mAt(e.offsetX), true));
@@ -186,7 +187,7 @@ class ElevationChart {
   }
   set(pts, { bands = [], grade = null, bars = [] } = {}) {
     this.pts = pts; this.bands = bands; this.grade = grade; this.bars = bars; this.hover = null;
-    this.hr = null; this.focus = null; this.draw();
+    this.hr = null; this.gap = null; this.focus = null; this.draw();
   }
   // Pendiente (%) en m, medida sobre ±50 m (como el campo del Karoo, sin el ruido punto a punto).
   gradeAt(m) {
@@ -217,7 +218,7 @@ class ElevationChart {
         const e = this.eleAt(m), g = this.gradeAt(m);
         this.tip.hidden = false;
         this.tip.textContent = `${fmtKm(m)}${e != null ? " · " + Math.round(e) + " m" : ""}` +
-          `${g != null ? " · " + dec(g, 1) + " %" : ""}` + (this.hr ? this.hrText(m) : "");
+          `${g != null ? " · " + dec(g, 1) + " %" : ""}` + (this.hr ? this.hrText(m) : "") + (this.gap ? this.gap.text(m) : "");
         // A la derecha del cursor o, si no cabe entera, a la izquierda (se mide: con el pulso es más larga).
         this.tip.style.left = "0";
         const px = this.scale.x(m), w = this.tip.offsetWidth;
@@ -225,6 +226,27 @@ class ElevationChart {
       }
     }
     if (fromChart && this.onHover) this.onHover(m);
+  }
+  // Ventaja a lo largo de la ruta: por encima de la línea de cero, vas por delante.
+  drawGap(ctx, x, top, bottom, right, v0, v1) {
+    const P = this.gap.pts.filter((p) => p[0] >= v0 && p[0] <= v1);
+    if (P.length < 2) return;
+    const v = P.map((p) => p[1]), hi = Math.max(5, ...v), lo = Math.min(-5, ...v);
+    const y = (s) => bottom - ((s - lo) / (hi - lo)) * (bottom - top);
+    const path = () => {
+      ctx.beginPath();
+      P.forEach((p, i) => (i && p[0] - P[i - 1][0] < 200 ? ctx.lineTo(x(p[0]), y(p[1])) : ctx.moveTo(x(p[0]), y(p[1]))));
+      ctx.stroke();
+    };
+    ctx.strokeStyle = cssVar("--text"); ctx.lineWidth = 1; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(x(v0), y(0)); ctx.lineTo(x(v1), y(0)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = cssVar("--panel"); ctx.lineWidth = 5; path();
+    ctx.strokeStyle = cssVar("--text"); ctx.lineWidth = 2.2; path();
+    ctx.fillStyle = cssVar("--text"); ctx.textAlign = "right";
+    if (Math.max(...v) > 5) ctx.fillText(fmtDelta(hi), right, y(hi) + 10);
+    if (Math.min(...v) < -5) ctx.fillText(fmtDelta(lo), right, y(lo) - 3);
+    ctx.textAlign = "left";
   }
   zoneOf(bpm) { return this.hr.limits.filter((x) => bpm >= x).length; }
   hrText(m) {
@@ -314,6 +336,7 @@ class ElevationChart {
       ctx.fillRect(x(this.focus.b), PAD.t, W - PAD.r - x(this.focus.b), H - PAD.b - PAD.t);
     }
     if (this.hr && this.hr.line) this.drawHr(ctx, x, PAD.t + 18, H - PAD.b, W - PAD.r - 2, v0, v1);
+    if (this.gap) this.drawGap(ctx, x, PAD.t + 18, H - PAD.b - 2, W - PAD.r - 2, v0, v1);
     if (zones) this.drawZones(ctx, x, H - PAD.b + (this.bars.length ? 11 : 2), v0, v1);
     // Segmentos: una barra fina bajo el eje, para no tapar los colores de la pendiente.
     for (const bar of this.bars) {

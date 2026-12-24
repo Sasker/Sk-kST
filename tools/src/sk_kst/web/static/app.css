@@ -197,6 +197,12 @@ select.filterSel, select.sportSel { width: auto; margin: 0; padding: 4px 6px; fo
 table.evTable td.t, table.evTable th { text-align: right; }
 table.evTable td:first-child, table.evTable th:first-child { text-align: left; }
 
+/* Comparar salidas */
+#cmpList { max-height: 320px; overflow: auto; }
+.cmpPick h2 { display: flex; align-items: center; gap: 6px; }
+.cmpClimbs tr { cursor: pointer; }
+.cmpClimbs tr:hover { background: var(--hover); }
+
 /* Análisis de la ruta */
 .zoomOut { position: absolute; top: 4px; left: 50px; z-index: 2; background: var(--panel); }
 #anBox { margin: 0; }

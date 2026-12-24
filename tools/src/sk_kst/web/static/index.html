@@ -18,6 +18,7 @@
     <a href="#actividades" data-tab="actividades"><span data-en="Activities">Actividades</span> <span id="actCountTab" class="badge"></span></a>
     <a href="#resumen" data-tab="resumen" data-en="Summary">Resumen</a>
     <a href="#ruta" data-tab="ruta" id="routeTabLink" hidden data-en="Route">Ruta</a>
+    <a href="#comparar" data-tab="comparar" id="compareTabLink" hidden data-en="Compare">Comparar</a>
     <a href="#exportar" data-tab="exportar" data-en="Export to Karoo">Exportar al Karoo</a>
   </nav>
   <a id="updateBanner" class="update" hidden target="_blank" rel="noopener"></a>
@@ -264,6 +265,21 @@
 </main>
 
 <!-- 5. Exportar -------------------------------------------------------------------------------->
+<!-- Comparar dos salidas parecidas ---------------------------------------------------------------->
+<main class="tab" id="tab-comparar" hidden>
+  <aside id="cmpSide">
+    <div class="empty muted" data-en="Open a ride in Route and press Compare.">Abre una salida en Ruta y pulsa Comparar.</div>
+  </aside>
+  <div class="mainArea">
+    <div id="cmpMap" class="map"></div>
+    <div class="profileWrap">
+      <canvas id="cmpProfile"></canvas>
+      <button id="cmpZoomOut" class="icon zoomOut" hidden data-en="Show the whole route">Ver toda la ruta</button>
+      <div id="cmpProfileTip" class="profileTip" hidden></div>
+    </div>
+  </div>
+</main>
+
 <main class="tab" id="tab-exportar" hidden>
   <div class="page">
     <section class="card">
@@ -323,6 +339,7 @@
 <script src="/static/segments.js"></script>
 <script src="/static/activities.js"></script>
 <script src="/static/route.js"></script>
+<script src="/static/compare.js"></script>
 <script src="/static/export.js"></script>
 <script src="/static/summary.js"></script>
 <script src="/static/athlete.js"></script>

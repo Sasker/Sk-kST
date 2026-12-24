@@ -82,7 +82,8 @@ function renderRouteSide(d) {
       </div>
       <label class="sportRow"><span>${t("Tipo", "Type")}</span>${sportSelectHTML(a)}</label>
       <div class="buttons" ${d.track ? "" : "hidden"}><button class="primary" data-act="create" title="${t("Abre esta salida en «Crear segmentos» para marcar un segmento en ella",
-        "Opens this ride in “Create segments” to mark a segment on it")}">${t("✂ Crear un segmento en esta ruta", "✂ Create a segment on this route")}</button></div>
+        "Opens this ride in “Create segments” to mark a segment on it")}">${t("✂ Crear un segmento en esta ruta", "✂ Create a segment on this route")}</button>
+        <button data-act="compare" title="${t("Compara esta salida con otras por la misma ruta o muy parecida", "Compares this ride with others on the same or a very similar route")}">${t("Comparar", "Compare")}</button></div>
       <div class="stats">
         ${[[a.gps ? fmtKm(a.distance_m) : "--", t("distancia", "distance")], [fmtTime(a.elapsed_s), t("duración total", "total time")],
            [a.moving_s ? fmtTime(a.moving_s) : "--", t("en movimiento", "moving")], [a.gps ? `+${Math.round(a.elev_gain_m)} m` : "--", t("desnivel", "elevation")],
@@ -227,6 +228,7 @@ $("routeSide").addEventListener("change", async (e) => {
 $("routeSide").addEventListener("keydown", (e) => { if (e.target.id === "actTitle" && e.key === "Enter") saveTitle(); });
 $("routeSide").addEventListener("click", (e) => {
   if (e.target.id === "actTitleBtn") return saveTitle();
+  if (e.target.closest("[data-act=compare]") && RT.id) return go(`comparar/${RT.id}`);
   if (e.target.closest("[data-act=create]") && RT.id) return go(`crear/act:${RT.id}`);
   const climb = e.target.closest("[data-climb]"); if (climb) return focusClimb(climb);
   const item = e.target.closest(".item"); if (!item || !RT.data) return;

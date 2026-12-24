@@ -193,6 +193,17 @@ mismo esfuerzo.
 
 Un día suelto dice poco (calor, cansancio, una parada): fíjate en los años con varias pasadas.
 
+**Comparar dos salidas.** En **Ruta**, pulsa **Comparar**. Busca tus otras salidas por la misma ruta o muy
+parecida y empieza por la anterior más reciente casi igual; elige otra en la lista. No hace falta que sean
+idénticas: solo cuentan los **tramos en común**, en el mismo sentido y sin contar paradas, así que un rodeo u
+otra vuelta a casa no estropean la comparación.
+
+- Cuánto más rápida o más lenta fuiste, y si fue por **forma** o por **esfuerzo**, según el pulso.
+- Cada subida y segmento, con los dos tiempos. Clic para ampliarla.
+- En el mapa y bajo el perfil, en **verde** donde ganaste tiempo, en **rojo** donde lo perdiste y en gris
+  donde fuiste igual. La otra ruta, en línea discontinua.
+- La línea sobre el perfil es tu ventaja acumulada: por encima de la línea de puntos, vas por delante.
+
 El **umbral** es el pulso más alto que podrías aguantar alrededor de una hora.
 
 Al pasar el ratón por un perfil verás distancia, altitud y pendiente (`1,23 km · 300 m · 4,6 %`).
