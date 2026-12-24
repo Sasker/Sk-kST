@@ -18,19 +18,17 @@ Karoo.
 
 ![Mis segmentos: el tramo en el mapa, su perfil por pendiente, PR, media, tendencia y todas las pasadas](docs/img/web-segmentos.png)
 
-En el Karoo (página de ejemplo con *Segmento + progreso*, *Panel* y *Perfil*):
+En el Karoo, los mismos campos en cada momento del segmento. La bolita blanca eres tú y la azul, tu
+«fantasma» (*Segmento + HUD3*, *Panel* y *Perfil*):
 
-| Aproximación | Vas mejor | Vas peor | Anulado |
-|---|---|---|---|
-| <img src="docs/img/karoo-aproximacion.png" width="180"> | <img src="docs/img/karoo-mejor.png" width="180"> | <img src="docs/img/karoo-peor.png" width="180"> | <img src="docs/img/karoo-anulado.png" width="180"> |
+| Aproximación | Vas mejor | Vas peor | Nuevo PR | Anulado |
+|---|---|---|---|---|
+| <img src="docs/img/karoo-aproximacion.png" width="150"> | <img src="docs/img/karoo-mejor.png" width="150"> | <img src="docs/img/karoo-peor.png" width="150"> | <img src="docs/img/karoo-nuevo-pr.png" width="150"> | <img src="docs/img/karoo-anulado.png" width="150"> |
 
-Cada página se monta a tu gusto con los campos de Sk-kST y los del Karoo. Arriba, dentro del segmento;
-abajo, al terminar con un **nuevo PR**:
+Cada página se monta a tu gusto, mezclando datos del segmento y de la salida (pulso, desnivel, marcha,
+temperatura…). Por ejemplo, solo con *Segmento + HUD6* y el *Perfil* en grande:
 
-| 2 filas: *Segmento + HUD6* y *Perfil* | *Segmento + progreso*, *Triple*, *PR \| AVG* y *Δ PR \| Δ AVG* | *Triple* en columna |
-|---|---|---|
-| <img src="docs/img/karoo-pagina-perfil-dentro.png" width="180"> | <img src="docs/img/karoo-pagina-paneles-dentro.png" width="180"> | <img src="docs/img/karoo-pagina-columna-dentro.png" width="180"> |
-| <img src="docs/img/karoo-pagina-perfil-nuevo-pr.png" width="180"> | <img src="docs/img/karoo-pagina-paneles-nuevo-pr.png" width="180"> | <img src="docs/img/karoo-pagina-columna-nuevo-pr.png" width="180"> |
+<img src="docs/img/karoo-perfil-grande.png" width="180">
 
 <sub>Capturas con datos de demostración.</sub>
 

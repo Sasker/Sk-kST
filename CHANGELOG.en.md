@@ -22,6 +22,8 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
   whether you beat your average, with two short notes.
 - **Profiles in the Grade colours:** the Profile field and the PC program's profiles and maps use the same
   bands (green from −2 to 4%, purple from 20%).
+- **Page editor samples:** the ghost was drawn the wrong way round (in front when you were faster). During
+  rides it was always right.
 - **Karoo, larger numbers:** values use the native fields' narrower typeface and fill the cell better:
   in three columns they grow by 30 to 50%.
 

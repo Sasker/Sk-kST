@@ -22,6 +22,8 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
   has ido mejor o peor que tu media, y suenan dos notas cortas.
 - **Perfiles con los colores del Desnivel:** el campo Perfil y los perfiles y mapas del programa del PC usan
   los mismos tramos (verde de −2 a 4 %, lila desde el 20 %).
+- **Ejemplos del editor de páginas:** el fantasma salía al revés (por delante cuando ibas mejor). En ruta
+  siempre fue correcto.
 - **Karoo, números más grandes:** los valores usan la letra de los campos nativos, más estrecha, y llenan
   mejor la casilla: en tres columnas crecen entre un 30 y un 50 %.
 

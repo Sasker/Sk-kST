@@ -198,18 +198,19 @@ Grade colours, the same in **Grade**, in **Profile** and in the PC program's pro
 
 ![Colours by grade and sample profile](../img/pendiente-colores.svg)
 
-Some possible pages (top: inside the segment; bottom: finishing with a new PR):
+Pages are laid out as you like, mixing segment and ride values. Two ideas: several fields with everything
+in view (*Segment + HUD3*, *Panel* and *Profile*, in the screenshots below) or few fields and a large
+profile (*Segment + HUD6* and *Profile*). The gear, in orange, warns of a low battery:
 
-| 2 rows: *Segment + HUD6* and *Profile* | *Segment + progress*, *Triple*, *PR \| AVG* and *Δ PR \| Δ AVG* | *Triple* in a column |
-|---|---|---|
-| <img src="../img/karoo-pagina-perfil-dentro.png" width="180"> | <img src="../img/karoo-pagina-paneles-dentro.png" width="180"> | <img src="../img/karoo-pagina-columna-dentro.png" width="180"> |
-| <img src="../img/karoo-pagina-perfil-nuevo-pr.png" width="180"> | <img src="../img/karoo-pagina-paneles-nuevo-pr.png" width="180"> | <img src="../img/karoo-pagina-columna-nuevo-pr.png" width="180"> |
+<img src="../img/karoo-perfil-grande.png" width="180">
 
 ### 7.2 During the ride
 
-| Approach | Faster | Slower | Voided |
-|---|---|---|---|
-| <img src="../img/karoo-aproximacion.png" width="180"> | <img src="../img/karoo-mejor.png" width="180"> | <img src="../img/karoo-peor.png" width="180"> | <img src="../img/karoo-anulado.png" width="180"> |
+| Approach | Faster | Slower | New PR | Voided |
+|---|---|---|---|---|
+| <img src="../img/karoo-aproximacion.png" width="150"> | <img src="../img/karoo-mejor.png" width="150"> | <img src="../img/karoo-peor.png" width="150"> | <img src="../img/karoo-nuevo-pr.png" width="150"> | <img src="../img/karoo-anulado.png" width="150"> |
+
+The white dot is you and the blue one, your ghost: if it is behind, you are beating it.
 
 | Moment | What happens |
 |---|---|
@@ -221,6 +222,8 @@ Some possible pages (top: inside the segment; bottom: finishing with a new PR):
 
 Colours always mean the same, in alerts and fields: **blue** information, **green** better, **grey** about
 the same, **red** worse, **gold** new PR and **purple** voided.
+
+![Alerts: 100 m before the start, split, new PR, finish better and worse than your average, and voided](../img/karoo-avisos.png)
 
 On the **map** you will see two markers per nearby segment: “kST start” and “kST finish”.
 

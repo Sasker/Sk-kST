@@ -101,9 +101,9 @@ jobs:
         run: |
           mkdir -p out
           cp karoo/release/skkst.png out/
-          cp docs/img/karoo-pagina-perfil-dentro.png out/screenshot1.png
-          cp docs/img/karoo-pagina-paneles-nuevo-pr.png out/screenshot2.png
-          cp docs/img/karoo-mejor.png out/screenshot3.png
+          cp docs/img/karoo-mejor.png out/screenshot1.png
+          cp docs/img/karoo-nuevo-pr.png out/screenshot2.png
+          cp docs/img/karoo-perfil-grande.png out/screenshot3.png
           if [ "$IS_TAG" = "true" ]; then
             cp karoo/app/build/outputs/apk/stable/release/app-stable-release.apk out/skkst.apk
             cp karoo/app/build/release/manifest.json out/

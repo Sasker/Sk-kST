@@ -33,7 +33,7 @@ object Previews {
         Display.Active(LiveStatus(
             segment = SEGMENT, elapsedS = elapsed, progressM = progress, remainingM = SEGMENT.lengthM - progress,
             prS = 420.0, deltaS = delta, averageS = 445.0, averageCount = 6, deltaAverageS = deltaAvg,
-            projectedS = 420.0 + delta, ghostProgressM = (progress - delta * 7.6).coerceIn(0.0, SEGMENT.lengthM),
+            projectedS = 420.0 + delta, ghostProgressM = (progress + delta * 7.6).coerceIn(0.0, SEGMENT.lengthM),
             offCourse = off,
             splitsPassed = SEGMENT.splits.count { it.distM <= progress },
             lastSplitS = if (progress >= 1000.0) elapsed * 0.9 else null,

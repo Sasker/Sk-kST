@@ -199,18 +199,19 @@ Colores de la pendiente, los mismos en **Desnivel**, en **Perfil** y en los perf
 
 ![Colores según la pendiente y perfil de ejemplo](../img/pendiente-colores.svg)
 
-Algunas páginas posibles (arriba, dentro del segmento; abajo, al terminar con un nuevo PR):
+Las páginas se montan a tu gusto, mezclando datos del segmento y de la salida. Dos ideas: varios campos
+con todo a la vista (*Segmento + HUD3*, *Panel* y *Perfil*, en las capturas de abajo) o pocos campos y el
+perfil en grande (*Segmento + HUD6* y *Perfil*). La marcha, en naranja, avisa de batería baja:
 
-| 2 filas: *Segmento + HUD6* y *Perfil* | *Segmento + progreso*, *Triple*, *PR \| AVG* y *Δ PR \| Δ AVG* | *Triple* en columna |
-|---|---|---|
-| <img src="../img/karoo-pagina-perfil-dentro.png" width="180"> | <img src="../img/karoo-pagina-paneles-dentro.png" width="180"> | <img src="../img/karoo-pagina-columna-dentro.png" width="180"> |
-| <img src="../img/karoo-pagina-perfil-nuevo-pr.png" width="180"> | <img src="../img/karoo-pagina-paneles-nuevo-pr.png" width="180"> | <img src="../img/karoo-pagina-columna-nuevo-pr.png" width="180"> |
+<img src="../img/karoo-perfil-grande.png" width="180">
 
 ### 7.2 Durante la ruta
 
-| Aproximación | Vas mejor | Vas peor | Anulado |
-|---|---|---|---|
-| <img src="../img/karoo-aproximacion.png" width="180"> | <img src="../img/karoo-mejor.png" width="180"> | <img src="../img/karoo-peor.png" width="180"> | <img src="../img/karoo-anulado.png" width="180"> |
+| Aproximación | Vas mejor | Vas peor | Nuevo PR | Anulado |
+|---|---|---|---|---|
+| <img src="../img/karoo-aproximacion.png" width="150"> | <img src="../img/karoo-mejor.png" width="150"> | <img src="../img/karoo-peor.png" width="150"> | <img src="../img/karoo-nuevo-pr.png" width="150"> | <img src="../img/karoo-anulado.png" width="150"> |
+
+La bolita blanca eres tú y la azul, tu fantasma: si va detrás, le estás ganando.
 
 | Momento | Qué pasa |
 |---|---|
@@ -222,6 +223,8 @@ Algunas páginas posibles (arriba, dentro del segmento; abajo, al terminar con u
 
 Los colores significan siempre lo mismo, en los avisos y en los campos: **azul** información, **verde**
 mejor, **gris** casi igual, **rojo** peor, **dorado** nuevo PR y **morado** anulado.
+
+![Avisos: a 100 m del inicio, parcial, nuevo PR, final mejor y peor que tu media, y anulado](../img/karoo-avisos.png)
 
 En el **mapa** verás dos marcas por segmento cercano: «kST inicio» y «kST meta».
 

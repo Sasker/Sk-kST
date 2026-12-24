@@ -117,6 +117,15 @@ class DisplayTest {
     }
 
     @Test
+    fun previewGhostIsBehindWhenAhead() {
+        for (d in Previews.SEGMENT_SEQUENCE.filterIsInstance<Display.Active>()) {
+            val delta = d.live.deltaS!!
+            val gap = d.live.ghostProgressM!! - d.live.progressM // > 0: el fantasma va por delante
+            assertEquals(kotlin.math.sign(delta), kotlin.math.sign(gap), "delta $delta")
+        }
+    }
+
+    @Test
     fun profileHelpers() {
         val seg = Previews.SEGMENT
         assertEquals(4.0, Profiles.gradeAt(seg, 100.0), 0.3)

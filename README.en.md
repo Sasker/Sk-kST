@@ -19,19 +19,17 @@ your Karoo.
 
 ![My segments: the stretch on the map, its profile by grade, PR, average, trend and every effort](docs/img/web-segmentos.png)
 
-On the Karoo (example page with *Segment + progress*, *Panel* and *Profile*):
+On the Karoo, the same fields at each moment of the segment. The white dot is you and the blue one, your
+“ghost” (*Segment + HUD3*, *Panel* and *Profile*):
 
-| Approach | Faster | Slower | Voided |
-|---|---|---|---|
-| <img src="docs/img/karoo-aproximacion.png" width="180"> | <img src="docs/img/karoo-mejor.png" width="180"> | <img src="docs/img/karoo-peor.png" width="180"> | <img src="docs/img/karoo-anulado.png" width="180"> |
+| Approach | Faster | Slower | New PR | Voided |
+|---|---|---|---|---|
+| <img src="docs/img/karoo-aproximacion.png" width="150"> | <img src="docs/img/karoo-mejor.png" width="150"> | <img src="docs/img/karoo-peor.png" width="150"> | <img src="docs/img/karoo-nuevo-pr.png" width="150"> | <img src="docs/img/karoo-anulado.png" width="150"> |
 
-Each page is laid out as you like with the Sk-kST fields and the Karoo's own. Top: inside the
-segment; bottom: finishing with a **new PR**:
+Each page is laid out as you like, mixing segment and ride values (heart rate, grade, gear,
+temperature…). For example, with just *Segment + HUD6* and a large *Profile*:
 
-| 2 rows: *Segment + HUD6* and *Profile* | *Segment + progress*, *Triple*, *PR \| AVG* and *Δ PR \| Δ AVG* | *Triple* in a column |
-|---|---|---|
-| <img src="docs/img/karoo-pagina-perfil-dentro.png" width="180"> | <img src="docs/img/karoo-pagina-paneles-dentro.png" width="180"> | <img src="docs/img/karoo-pagina-columna-dentro.png" width="180"> |
-| <img src="docs/img/karoo-pagina-perfil-nuevo-pr.png" width="180"> | <img src="docs/img/karoo-pagina-paneles-nuevo-pr.png" width="180"> | <img src="docs/img/karoo-pagina-columna-nuevo-pr.png" width="180"> |
+<img src="docs/img/karoo-perfil-grande.png" width="180">
 
 <sub>Screenshots with demo data, showing the Spanish interface (in English the same screens appear
 with English texts).</sub>
