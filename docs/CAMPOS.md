@@ -323,21 +323,22 @@ Cada color significa **una sola cosa**, la misma en avisos y campos:
 
 | Evento | Pitido | Aviso en pantalla (`InRideAlert`) | Color |
 |---|---|---|---|
-| A 100 m del inicio | — | `En 90 m: Alto del Pinar` y debajo `PR 5:31 · AVG 5:52` (o `Primera pasada`), 5 s | Azul |
+| A 100 m del inicio | — | `En 90 m: Alto del Pinar` y debajo `PR 5:31` / `AVG 5:52` (o `Primera pasada`), 5 s | Azul |
 | Empieza un segmento | Corto | `▶ Alto del Pinar` y debajo lo mismo, 6 s | Azul |
-| Pasas un parcial | Muy corto | `P1 Curvas · 6:32` y debajo `-0:08 PR` / `+0:03 Media`, 6 s | Verde, gris o rojo **frente al PR** (a la Media 6 si no hay PR) |
+| Pasas un parcial | Muy corto | `P1 · 6:32 Curvas` y debajo `-0:08 PR` / `+0:03 Media`, 6 s | Verde, gris o rojo **frente al PR** (a la Media 6 si no hay PR) |
 | Nuevo PR | Melodía corta | `★ ¡NUEVO PR! 5:24` y debajo `-0:07 PR` / `Alto del Pinar`, 10 s | Dorado |
-| Terminas sin PR | Dos notas cortas | `Alto del Pinar: 5:40` y debajo `Mejor: -0:12 Media` / `+0:09 PR` (o `Igual`, `Peor`), 10 s | Verde, gris o rojo **frente a tu Media 6** |
-| Terminas tu primera pasada | Dos notas cortas | `Alto del Pinar: 5:48` y debajo `Primera pasada guardada`, 10 s | Azul |
+| Terminas sin PR | Dos notas cortas | `5:40 Alto del Pinar` y debajo `Mejor: -0:12 Media` / `+0:09 PR` (o `Igual`, `Peor`), 10 s | Verde, gris o rojo **frente a tu Media 6** |
+| Terminas tu primera pasada | Dos notas cortas | `5:48 Alto del Pinar` y debajo `Primera pasada guardada`, 10 s | Azul |
 | Anulado | Grave | `✖ Anulado` y debajo el motivo (`fuera del trazado`, `checkpoint saltado`, `tiempo máximo`, `actividad detenida`) / el nombre, 8 s | Morado |
 
 El Karoo escribe el título pequeño, en una línea, y debajo caben dos líneas de unos 18 caracteres: cada
-dato va en la suya («/» en la tabla) y lo que no quepa se corta con «…».
+dato va en la suya («/» en la tabla) y lo que no quepa se corta con «…». Por eso el tiempo va siempre
+delante del nombre.
 
 El final sin PR se compara con la media porque frente al PR casi siempre saldría rojo.
 
 **Segmentos solapados.** Si empiezan (o terminan) varios segmentos con menos de 8 s de diferencia, sale
-un solo aviso con todos: `▶ Puerto + Rampa`, o al terminar `Puerto 34:44` / `★ Rampa 6:10` (★ = nuevo PR),
+un solo aviso con todos: `▶ Puerto + Rampa`, o al terminar `34:44 Puerto` / `★ 6:10 Rampa` (★ = nuevo PR),
 en lugar de que el segundo tape al primero. Los pitidos de inicio y de final suenan una vez. El final
 conjunto va en dorado si hay algún PR y en azul si no.
 

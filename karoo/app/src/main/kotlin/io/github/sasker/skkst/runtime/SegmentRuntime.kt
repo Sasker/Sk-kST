@@ -309,11 +309,12 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
                     }
                 }
                 is EngineEvent.Split -> {
-                    val label = Texts.of(lang).splitName(e.index + 1) + (e.segment.splits.getOrNull(e.index)?.name?.let { " $it" } ?: "")
-                    Log.i(TAG, "Parcial $label de «${e.segment.name}» en ${TimeFormat.elapsed(e.elapsedS)}")
+                    val label = Texts.of(lang).splitName(e.index + 1)
+                    val name = e.segment.splits.getOrNull(e.index)?.name
+                    Log.i(TAG, "Parcial $label ${name ?: ""} de «${e.segment.name}» en ${TimeFormat.elapsed(e.elapsedS)}")
                     if (s.beeps) beep(Tones.SPLIT_TONES)
                     if (s.alerts) {
-                        alert("split", Alerts.split(label, e.segment.name, e.elapsedS, e.deltaPrS, e.deltaAverageS, s.colorThresholdS.toDouble(), lang), 6_000)
+                        alert("split", Alerts.split(label, name, e.segment.name, e.elapsedS, e.deltaPrS, e.deltaAverageS, s.colorThresholdS.toDouble(), lang), 6_000)
                     }
                 }
                 is EngineEvent.Completed -> {

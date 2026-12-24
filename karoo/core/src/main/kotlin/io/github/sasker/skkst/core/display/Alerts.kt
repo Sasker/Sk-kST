@@ -21,7 +21,7 @@ data class Finish(
  * verde mejor, gris casi igual, rojo peor, dorado nuevo PR y morado anulado (ver docs/CAMPOS.md).
  *
  * El Karoo pinta el título pequeño, en una línea (unos 19 caracteres), y debajo dos líneas grandes de
- * unos 18: un dato por línea y lo importante primero.
+ * unos 18: un dato por línea y el tiempo antes que el nombre, que se puede cortar.
  */
 object Alerts {
     fun approach(name: String, distanceM: Double, prS: Double?, averageS: Double?, lang: Lang) = with(Texts.of(lang)) {
@@ -31,14 +31,14 @@ object Alerts {
     /** [names]: los que empiezan a la vez, el último es el de las referencias. */
     fun started(names: List<String>, prS: Double?, averageS: Double?, lang: Lang) = with(Texts.of(lang)) {
         val refs = refs(prS, averageS)
-        AlertView(alertStarted(names.joinToString(" + ")), if (names.size > 1) "${names.last()} · $refs" else refs, Tone.INFO)
+        AlertView(alertStarted(names.joinToString(" + ")), if (names.size > 1) "${names.last()}: $refs" else refs, Tone.INFO)
     }
 
-    /** Parcial: el color compara con el PR (con la Media 6 si no hay PR). */
-    fun split(label: String, segment: String, elapsedS: Double, deltaPrS: Double?, deltaAverageS: Double?, thresholdS: Double, lang: Lang) =
+    /** Parcial [label] ("P1"), con su [name] si tiene: el color compara con el PR (con la Media 6 si no hay PR). */
+    fun split(label: String, name: String?, segment: String, elapsedS: Double, deltaPrS: Double?, deltaAverageS: Double?, thresholdS: Double, lang: Lang) =
         with(Texts.of(lang)) {
             val detail = listOfNotNull(deltaPrS?.let(::vsPr), deltaAverageS?.let { vsAverage(TimeFormat.delta(it)) })
-            AlertView("$label · ${TimeFormat.elapsed(elapsedS)}", detail.joinToString("\n").ifEmpty { segment },
+            AlertView("$label · ${TimeFormat.elapsed(elapsedS)}" + (name?.let { " $it" } ?: ""), detail.joinToString("\n").ifEmpty { segment },
                 Fields.tone(deltaPrS ?: deltaAverageS, thresholdS).orInfo())
         }
 
@@ -53,7 +53,7 @@ object Alerts {
             // Varios a la vez: sin juicio conjunto (azul) salvo que haya un PR.
             return AlertView(
                 if (all.any { it.newPr }) alertNewPrTitle else alertSeveral(all.size),
-                all.joinToString("\n") { "${if (it.newPr) "★ " else ""}${it.name} ${TimeFormat.elapsed(it.elapsedS)}" },
+                all.joinToString("\n") { "${if (it.newPr) "★ " else ""}${TimeFormat.elapsed(it.elapsedS)} ${it.name}" },
                 if (all.any { it.newPr }) Tone.HIGHLIGHT else Tone.INFO,
             )
         }
@@ -78,10 +78,10 @@ object Alerts {
     /** Un ejemplo de cada aviso, para verlos en el Karoo sin salir (variante Dev). */
     fun samples(lang: Lang): List<AlertView> {
         val n = "Alto del Pinar"
-        fun split(e: Double, pr: Double, avg: Double) = split("P1", n, e, pr, avg, 5.0, lang)
+        fun split(e: Double, pr: Double, avg: Double) = split("P1", "Curvas del bosque", n, e, pr, avg, 5.0, lang)
         fun end(e: Double, pr: Double?, avg: Double?, newPr: Boolean = false) = finished(listOf(Finish(n, e, pr, avg, newPr)), 5.0, lang)
         return listOf(
-            approach(n, 95.0, 331.0, 352.0, lang), started(listOf(n), 331.0, 352.0, lang),
+            approach(n, 95.0, 811.0, 956.0, lang), started(listOf(n), 811.0, 956.0, lang),
             split(130.0, -8.0, -12.0), split(140.0, 2.0, -2.0), split(152.0, 14.0, 10.0),
             end(324.0, -7.0, -28.0, newPr = true), end(340.0, 9.0, -12.0), end(350.0, 19.0, -2.0), end(380.0, 49.0, 28.0),
             end(348.0, null, null),
@@ -92,7 +92,7 @@ object Alerts {
 
     private fun UiText.refs(prS: Double?, averageS: Double?) = listOfNotNull(
         prS?.let { "PR ${TimeFormat.elapsed(it)}" }, averageS?.let { "AVG ${TimeFormat.elapsed(it)}" },
-    ).joinToString(" · ").ifEmpty { firstPass }
+    ).joinToString("\n").ifEmpty { firstPass }
 
     private fun vsPr(s: Double) = "${TimeFormat.delta(s)} PR"
     private fun Tone.orInfo() = if (this == Tone.NONE) Tone.INFO else this
