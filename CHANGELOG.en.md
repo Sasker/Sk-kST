@@ -15,6 +15,9 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
 - **Karoo, Segment + HUD:** now with **3, 4 or 6 cells**. The 6-cell one is the former “Segment + panel”:
   it stays on your pages with the cells you chose.
 - **Karoo, free composites:** **Free 3**, **Free 4** and **Free 6** (3 + 3), always horizontal.
+- **Clearer alerts:** each colour means one thing (blue information, green better, grey about the same, red
+  worse, gold new PR, purple voided). Finishing without a PR is no longer always grey: the alert says
+  whether you beat your average, with two short notes.
 - **Profiles in the Grade colours:** the Profile field and the PC program's profiles and maps use the same
   bands (green from −2 to 4%, purple from 20%).
 - **Karoo, larger numbers:** values use the native fields' narrower typeface and fill the cell better:

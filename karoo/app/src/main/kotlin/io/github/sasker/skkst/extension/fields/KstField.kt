@@ -21,7 +21,6 @@ import io.github.sasker.skkst.core.display.Progress
 import io.github.sasker.skkst.core.display.ProgressView
 import io.github.sasker.skkst.core.display.RideData
 import io.github.sasker.skkst.core.display.Swatch
-import io.github.sasker.skkst.core.display.Tone
 import io.github.sasker.skkst.core.display.Texts
 import io.github.sasker.skkst.core.display.forCell
 import io.github.sasker.skkst.extension.ViewPacer
@@ -342,13 +341,7 @@ object FieldRenderer {
 
     private fun tone(context: Context, rv: RemoteViews, v: FieldView, root: Int, value: Int, label: Int, sub: Int) {
         v.swatch?.let { return paint(rv, it, root, value, label, sub) }
-        val bg = when (v.tone) {
-            Tone.NONE -> return
-            Tone.BETTER -> R.color.kst_better
-            Tone.NEUTRAL -> R.color.kst_neutral
-            Tone.WORSE -> R.color.kst_worse
-            Tone.HIGHLIGHT -> R.color.kst_highlight
-        }
+        val bg = v.tone.colorRes() ?: return
         rv.setInt(root, "setBackgroundColor", context.getColor(bg))
         rv.setTextColor(value, context.getColor(R.color.kst_text_on_color))
         val labelColor = context.getColor(R.color.kst_label_on_color)

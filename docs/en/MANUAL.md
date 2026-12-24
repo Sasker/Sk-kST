@@ -215,9 +215,12 @@ Some possible pages (top: inside the segment; bottom: finishing with a new PR):
 |---|---|
 | You approach a start | The fields show the coming segment and, at **100 m**, an alert with your PR and your average. Only if you are heading **towards** the start and in its direction |
 | You cross the start | A beep and an “▶ name” alert once you are a few metres into the segment. Time counts from the line |
-| You pass a split | A short beep and an “S1 · 6:32” alert with your gap to the PR and the average, in green or red |
-| You finish | Your time and the gap to your PR and average; if it is a PR, a tune and “NEW PR!” in green |
-| You leave the course or skip a stretch | The attempt is voided (low beep) |
+| You pass a split | A short beep and an “S1 · 6:32” alert with your gap to the PR and the average, in green, grey or red |
+| You finish | Two short notes, your time and whether you beat **your average** (green, grey or red); if it is a PR, a tune and “★ NEW PR!” in gold |
+| You leave the course or skip a stretch | The attempt is voided (low beep and purple alert) |
+
+Colours always mean the same, in alerts and fields: **blue** information, **green** better, **grey** about
+the same, **red** worse, **gold** new PR and **purple** voided.
 
 On the **map** you will see two markers per nearby segment: “kST start” and “kST finish”.
 

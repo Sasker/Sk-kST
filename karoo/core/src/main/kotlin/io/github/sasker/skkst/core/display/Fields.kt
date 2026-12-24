@@ -34,8 +34,11 @@ enum class FieldId(val typeId: String, /** Dato de la salida (sensores del Karoo
  */
 fun FieldView.forCell(id: FieldId, t: UiText) = copy(label = if (label == t.label(id)) t.short(id) else label, sub = null)
 
-/** Color de fondo del campo. */
-enum class Tone { NONE, BETTER, NEUTRAL, WORSE, HIGHLIGHT }
+/**
+ * Color de fondo de campos y avisos, con un solo significado cada uno: mejor (verde), casi igual
+ * (gris), peor (rojo), nuevo PR (dorado), información (azul) y anulado o a punto de anularse (morado).
+ */
+enum class Tone { NONE, BETTER, NEUTRAL, WORSE, HIGHLIGHT, INFO, VOID }
 
 /** Lo que pinta un campo: cabecera, valor grande, línea secundaria opcional y color. */
 data class FieldView(
@@ -150,10 +153,10 @@ object Fields {
             } else FieldView(label, noSegmentsNear)
             is Display.Approach -> FieldView(label, d.segment.name, inDistance(distance(d.distanceM, s)))
             is Display.Active -> if (d.live.offCourse) {
-                FieldView(label, d.live.segment.name, backOnCourse, Tone.WORSE)
+                FieldView(label, d.live.segment.name, backOnCourse, Tone.VOID)
             } else FieldView(label, d.live.segment.name, summary(d.live.segment, s))
             is Display.Result -> if (!d.completed) {
-                FieldView(label, voided, "${d.segment.name} · ${abortReason(d.abortReason)}", Tone.WORSE)
+                FieldView(label, voided, "${d.segment.name} · ${abortReason(d.abortReason)}", Tone.VOID)
             } else if (d.isNewRecord) {
                 FieldView(label, newPr(TimeFormat.elapsed(d.elapsedS)), d.segment.name, Tone.HIGHLIGHT)
             } else {

@@ -216,9 +216,12 @@ Algunas páginas posibles (arriba, dentro del segmento; abajo, al terminar con u
 |---|---|
 | Te acercas a un inicio | Los campos muestran el segmento que viene y, a **100 m**, un aviso con tu PR y tu media. Solo si vas **hacia** el inicio y en su sentido |
 | Cruzas la salida | Pitido y aviso «▶ nombre» en cuanto llevas unos metros por el segmento. El tiempo cuenta desde la línea |
-| Pasas un parcial | Pitido corto y aviso «P1 · 6:32» con tu diferencia frente al PR y a la media, en verde o rojo |
-| Terminas | Tu tiempo y la diferencia con el PR y la media; si es PR, melodía y «¡NUEVO PR!» en verde |
-| Te sales del trazado o te saltas un tramo | El intento se anula (pitido grave) |
+| Pasas un parcial | Pitido corto y aviso «P1 · 6:32» con tu diferencia frente al PR y a la media, en verde, gris o rojo |
+| Terminas | Dos notas cortas, tu tiempo y si vas mejor o peor que **tu media** (verde, gris o rojo); si es PR, melodía y «★ ¡NUEVO PR!» en dorado |
+| Te sales del trazado o te saltas un tramo | El intento se anula (pitido grave y aviso morado) |
+
+Los colores significan siempre lo mismo, en los avisos y en los campos: **azul** información, **verde**
+mejor, **gris** casi igual, **rojo** peor, **dorado** nuevo PR y **morado** anulado.
 
 En el **mapa** verás dos marcas por segmento cercano: «kST inicio» y «kST meta».
 

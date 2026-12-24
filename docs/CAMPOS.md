@@ -286,7 +286,7 @@ Sustituye a Segmento + Restante en una sola fila.
 | Lejos | `PRÓXIMO` con `3,40 km` y el nombre del próximo segmento |
 | Aproximación | `EN 0,18 KM`, el nombre, longitud y desnivel, y la barra vacía |
 | Dentro | `SEGMENTO · 70 %`, el nombre, `quedan 0,95 km · +45 m` y la barra recorrida con tu posición (blanca) y la del fantasma (azul) |
-| Fuera del trazado | Fondo rojo y `⚠ Vuelve al trazado` |
+| Fuera del trazado | Fondo morado y `⚠ Vuelve al trazado` |
 | Resultado | El mismo texto que el campo Segmento (`✔ ¡NUEVO PR! 6:45`…) con su color |
 
 La barra solo se redibuja si se mueve al menos un 0,5 %.
@@ -310,18 +310,36 @@ sea la página (8 o 10 casillas, campos anchos o estrechos).
 
 Todos se pueden desactivar en los ajustes.
 
-| Evento | Pitido | Aviso en pantalla (`InRideAlert`) |
+Cada color significa **una sola cosa**, la misma en avisos y campos:
+
+| Color | Código | Significado |
 |---|---|---|
-| A 100 m del inicio | — | `En 100 m: Alto del Pinar` y debajo `PR 5:31 · AVG 5:52`, durante 5 s |
-| Empieza un segmento | Corto | `▶ Alto del Pinar` y debajo `PR 5:31 · AVG 5:52` |
-| Termina | — | `5:48 · +0:17 PR · -0:04 AVG` |
-| Nuevo PR | Especial (melodía corta) | `¡NUEVO PR! 5:24 (-0:07)` con fondo verde |
-| Anulado | Grave | `Anulado: fuera del trazado` / `checkpoint saltado` |
-| Pasas un parcial | Muy corto | `P1 Curvas · 6:32` y debajo `-0:08 PR · +0:03 Media`, en verde, gris o rojo según el delta frente al PR |
+| Azul | `#1A5A96` | Información: se acerca, empieza o es tu primera pasada |
+| Verde | `#1F6B2E` | Mejor |
+| Gris | `#3A3A3A` | Casi igual (dentro del umbral de color de los ajustes) |
+| Rojo | `#8A1F1F` | Peor |
+| Dorado | `#8A6A00` | Nuevo PR |
+| Morado | `#5B2A86` | Anulado, o fuera del trazado y a punto de anularse |
+
+| Evento | Pitido | Aviso en pantalla (`InRideAlert`) | Color |
+|---|---|---|---|
+| A 100 m del inicio | — | `En 90 m: Alto del Pinar` y debajo `PR 5:31 · AVG 5:52` (o `Primera pasada`), 5 s | Azul |
+| Empieza un segmento | Corto | `▶ Alto del Pinar` y debajo lo mismo, 6 s | Azul |
+| Pasas un parcial | Muy corto | `P1 Curvas · 6:32` y debajo `-0:08 PR` / `+0:03 Media`, 6 s | Verde, gris o rojo **frente al PR** (a la Media 6 si no hay PR) |
+| Nuevo PR | Melodía corta | `★ ¡NUEVO PR! 5:24` y debajo `-0:07 PR` / `Alto del Pinar`, 10 s | Dorado |
+| Terminas sin PR | Dos notas cortas | `Alto del Pinar: 5:40` y debajo `Mejor: -0:12 Media` / `+0:09 PR` (o `Igual`, `Peor`), 10 s | Verde, gris o rojo **frente a tu Media 6** |
+| Terminas tu primera pasada | Dos notas cortas | `Alto del Pinar: 5:48` y debajo `Primera pasada guardada`, 10 s | Azul |
+| Anulado | Grave | `✖ Anulado` y debajo el motivo (`fuera del trazado`, `checkpoint saltado`, `tiempo máximo`, `actividad detenida`) / el nombre, 8 s | Morado |
+
+El Karoo escribe el título pequeño, en una línea, y debajo caben dos líneas de unos 18 caracteres: cada
+dato va en la suya («/» en la tabla) y lo que no quepa se corta con «…».
+
+El final sin PR se compara con la media porque frente al PR casi siempre saldría rojo.
 
 **Segmentos solapados.** Si empiezan (o terminan) varios segmentos con menos de 8 s de diferencia, sale
-un solo aviso con todos: `▶ Puerto + Rampa`, o al terminar `Puerto 34:44 · ★ Rampa 6:10` (★ = nuevo PR),
-en lugar de que el segundo tape al primero. El pitido de inicio suena una vez.
+un solo aviso con todos: `▶ Puerto + Rampa`, o al terminar `Puerto 34:44` / `★ Rampa 6:10` (★ = nuevo PR),
+en lugar de que el segundo tape al primero. Los pitidos de inicio y de final suenan una vez. El final
+conjunto va en dorado si hay algún PR y en azul si no.
 
 **Aviso de los 100 m y altas velocidades.** El aviso previo y el de inicio usan el mismo hueco de
 aviso, así que el de inicio **sustituye** al previo en cuanto cruzas la salida: nunca queda debajo ni

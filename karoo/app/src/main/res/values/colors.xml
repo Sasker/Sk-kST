@@ -7,7 +7,8 @@
     <color name="kst_highlight">#FF8A6A00</color>
     <color name="kst_text_on_color">#FFFFFFFF</color>
     <color name="kst_label_on_color">#FFE6E6E6</color>
-    <color name="kst_alert_bg">#FF2B2B2B</color>
+    <color name="kst_info">#FF1A5A96</color>
+    <color name="kst_void">#FF5B2A86</color>
     <color name="kst_accent">#FFE8542F</color>
     <color name="kst_icon">#FF22C59A</color>
     <!-- Campos sin color: siguen el tema del Karoo (este fichero = día; values-night = noche). -->

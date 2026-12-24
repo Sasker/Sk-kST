@@ -113,7 +113,7 @@ object Progress {
                 else leftWithGain(Fields.distance(d.live.remainingM, s), left),
                 fraction = frac,
                 ghost = d.live.ghostProgressM?.let { (it / len).coerceIn(0.0, 1.0) },
-                tone = if (d.live.offCourse) Tone.WORSE else Tone.NONE,
+                tone = if (d.live.offCourse) Tone.VOID else Tone.NONE,
             )
         }
         is Display.Result -> {

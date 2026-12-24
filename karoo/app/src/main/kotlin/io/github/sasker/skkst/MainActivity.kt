@@ -122,7 +122,7 @@ class MainActivity : Activity() {
         })
 
         col.addView(section(tr("Avisos", "Alerts")))
-        col.addView(toggle(tr("Pitidos (empezar, parcial, PR, anulado)", "Beeps (start, split, PR, voided)"), s.beeps) { v -> store.update { it.copy(beeps = v) } })
+        col.addView(toggle(tr("Pitidos (empezar, parcial, final, PR, anulado)", "Beeps (start, split, finish, PR, voided)"), s.beeps) { v -> store.update { it.copy(beeps = v) } })
         col.addView(toggle(tr("Avisos en pantalla", "On-screen alerts"), s.alerts) { v -> store.update { it.copy(alerts = v) } })
         col.addView(toggle(tr("Inicio y meta de los segmentos en el mapa", "Segment start and finish on the map"), s.mapPois) { v -> store.update { it.copy(mapPois = v) } })
 
@@ -136,6 +136,11 @@ class MainActivity : Activity() {
                 "Se aplica a partir de la siguiente actividad.",
                 "Turn it on when replaying rides with karoo-ride-replay: at 2× times come out halved. " +
                 "Applies from the next ride.")))
+            col.addView(button(tr("Ver los avisos de ejemplo", "Show sample alerts")) {
+                io.github.sasker.skkst.extension.RuntimeHolder.runtime?.showSampleAlerts()
+            })
+            col.addView(note(tr("Pulsa y vuelve a la pantalla de la salida: en 8 s empiezan a salir, uno tras otro.",
+                "Press it and go back to the ride screen: they start in 8 s, one after another.")))
         }
 
         col.addView(section(tr("Campos compuestos", "Composite fields")))

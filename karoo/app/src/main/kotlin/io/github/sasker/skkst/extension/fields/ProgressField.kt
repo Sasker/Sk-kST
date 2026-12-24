@@ -126,13 +126,7 @@ object ProgressRenderer {
             rv.setViewVisibility(R.id.progress_bar, View.VISIBLE)
             rv.setImageViewBitmap(R.id.progress_bar, bar(context, (w - dp(12f)).toInt(), dp(14f).toInt(), v))
         }
-        if (v.tone != Tone.NONE) {
-            val bg = when (v.tone) {
-                Tone.BETTER -> R.color.kst_better
-                Tone.NEUTRAL -> R.color.kst_neutral
-                Tone.WORSE -> R.color.kst_worse
-                else -> R.color.kst_highlight
-            }
+        v.tone.colorRes()?.let { bg ->
             rv.setInt(R.id.progress_root, "setBackgroundColor", context.getColor(bg))
             rv.setTextColor(R.id.progress_name, context.getColor(R.color.kst_text_on_color))
             val label = context.getColor(R.color.kst_label_on_color)
