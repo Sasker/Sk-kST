@@ -168,6 +168,30 @@ table.summary .caret { display: inline-block; width: 12px; color: var(--muted); 
 #quitBtn { flex: none; }
 #langSel { flex: none; width: auto; padding: 3px 6px; font-size: 12px; }
 
+/* Tipo de actividad y perfil deportivo */
+select.filterSel, select.sportSel { width: auto; margin: 0; padding: 4px 6px; font-size: 12.5px; }
+.sportTag { background: var(--hover); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; font-size: 11px; color: var(--muted); }
+.sportRow { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.sportRow select { flex: 1; }
+.athlete { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin-top: 16px; }
+.athlete .cols { display: flex; flex-wrap: wrap; gap: 8px 40px; margin-top: 8px; }
+.athlete section { flex: 1 1 340px; max-width: 520px; padding: 0; border: 0; }
+.athlete input { margin: 0; }
+.athlete input[type=number] { width: 84px; }
+.athlete input[type=month] { width: 170px; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
+.athlete td { vertical-align: middle; }
+
+/* Análisis de la ruta */
+#anBox { margin: 0; }
+#anBox > summary { font-weight: 600; color: var(--text); }
+#anBox h3 { font-size: 13px; margin: 14px 0 6px; }
+.anStyle { margin: 10px 0 8px; }
+.anStyle b { font-size: 16px; }
+.zoneBar { display: flex; gap: 2px; height: 14px; margin: 10px 0 4px; border-radius: 4px; overflow: hidden; }
+.zoneBar span { min-width: 2px; }
+table.zones { font-size: 12.5px; margin-top: 4px; }
+table.zones td { padding: 3px 4px; }
+
 /* Guía de primera vez */
 .setup { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px; position: relative; padding: 12px 16px; background: var(--panel); border-bottom: 1px solid var(--border); }
 .setup .intro { flex: 0 0 200px; padding-right: 24px; }
@@ -186,6 +210,9 @@ table.summary .caret { display: inline-block; width: 12px; color: var(--muted); 
 /* Actividades: lista arriba, mapa de la elegida abajo */
 .actList { flex: 1; overflow: auto; padding: 0 16px 16px; min-height: 0; }
 .actPreview { flex: 0 0 40%; display: flex; flex-direction: column; border-top: 1px solid var(--border); position: relative; min-height: 220px; }
+.actPreview.noGps { flex: none; min-height: 0; padding: 10px 16px; }
+.actPreview.noGps .map { display: none; }
+.actPreview.noGps .actPreviewInfo { position: static; box-shadow: none; border: 0; }
 .actPreviewInfo { position: absolute; left: 56px; top: 10px; z-index: 500; background: var(--panel); border: 1px solid var(--border);
   border-radius: 6px; padding: 4px 10px; box-shadow: 0 1px 4px rgba(0,0,0,.15); display: flex; gap: 10px; align-items: center; }
 table.acts tbody tr.selected { background: var(--hover); box-shadow: inset 3px 0 0 var(--accent); }

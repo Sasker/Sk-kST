@@ -452,7 +452,7 @@ def test_complete_stats_for_old_activities(tmp_path):
     store.import_files([d / "a.gpx"])
     doc = store._load()
     for a in doc["activities"]:
-        for k in ("moving_s", "avg_hr", "max_hr"):
+        for k in ("moving_s", "avg_hr", "max_hr", "stats_v"):
             a.pop(k)
     store._write(doc)
     r = store.complete_stats()
@@ -542,3 +542,19 @@ def test_ctrl_c_closes_without_traceback(monkeypatch, capsys, tmp_path):
 
     monkeypatch.setattr(cli, "cmd_segment_list", lambda args, lib: (_ for _ in ()).throw(KeyboardInterrupt))
     assert main(["--library", str(tmp_path / "lib"), "segment", "list"]) == 130
+
+
+def test_sport_and_athlete_endpoints(client):
+    c, _ = client
+    data = gpx_bytes(make_track(ROUTE, 8.0, start_time=day(3)))
+    run_job(c, c.post("/api/activities/import-files", files=[("files", ("a.gpx", data, "application/gpx+xml"))]))
+    a = c.get("/api/activities").json()["activities"][0]
+    assert a["sport"] == "bike" and a["gps"] and not a["sport_manual"]
+    r = c.post(f"/api/activities/{a['id']}/sport", json={"sport": "hike"}).json()
+    assert r["sport"] == "hike" and r["sport_auto"] == "bike" and r["sport_manual"]
+    assert c.post(f"/api/activities/{a['id']}/sport", json={"sport": "x"}).status_code == 400
+    assert not c.post(f"/api/activities/{a['id']}/sport", json={"sport": None}).json()["sport_manual"]
+    assert c.get("/api/athlete").json()["weights"] == []
+    ok = c.put("/api/athlete", json={"weights": [{"from": "2020-01", "kg": 80}], "hr": {"2026": {"max": 180, "threshold": 162}}}).json()
+    assert ok["weights"][0]["kg"] == 80 and ok["used"]["2026"] == {"max": 180, "threshold": 162, "rest": 60}
+    assert c.put("/api/athlete", json={"weights": [{"from": "", "kg": 80}], "hr": {}}).status_code == 400

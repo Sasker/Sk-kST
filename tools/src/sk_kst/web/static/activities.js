@@ -30,12 +30,13 @@ $("folderList").addEventListener("click", async (e) => {
 // Velocidad media en movimiento si se conoce (actividades importadas desde ahora o ya abiertas).
 function speedText(a) {
   const s = a.moving_s || a.elapsed_s;
-  return s ? dec((a.distance_m / s) * 3.6, 1) : "--";
+  return s && a.gps ? dec((a.distance_m / s) * 3.6, 1) : "--";
 }
 
 function renderActivities() {
-  const q = $("actFilter").value.trim().toLowerCase(), only = $("actOnlyPasses").checked;
-  const rows = AC.list.filter((a) => (!only || a.passes) &&
+  fillSportFilter($("actSport"), AC.list, "skkst-act-sport");
+  const q = $("actFilter").value.trim().toLowerCase(), only = $("actOnlyPasses").checked, sport = $("actSport").value;
+  const rows = AC.list.filter((a) => (!only || a.passes) && (!sport || a.sport === sport) &&
     (!q || a.name.toLowerCase().includes(q) || (a.title || "").toLowerCase().includes(q) ||
       a.started_at.startsWith(q) || fmtDate(a.started_at).includes(q)));
   $("actCount").textContent = AC.list.length ? (rows.length === AC.list.length ? AC.list.length : t(`${rows.length} de ${AC.list.length}`, `${rows.length} of ${AC.list.length}`)) : "";
@@ -43,12 +44,12 @@ function renderActivities() {
   $("actRows").innerHTML = rows.map((a) => `
     <tr data-id="${a.id}" class="${a.id === AC.selected ? "selected" : ""}">
       <td class="t">${fmtDateTime(a.started_at)}</td>
-      <td><b>${esc(a.title || a.name)}</b><br><span class="muted small">${a.title ? esc(a.name) + " · " : ""}${esc(a.original_name)}</span></td>
-      <td class="n">${fmtKm(a.distance_m)}</td>
+      <td><b>${esc(a.title || a.name)}</b>${a.sport === "bike" ? "" : ` <span class="sportTag">${SPORTS[a.sport]}</span>`}<br><span class="muted small">${a.title ? esc(a.name) + " · " : ""}${esc(a.original_name)}</span></td>
+      <td class="n">${a.gps ? fmtKm(a.distance_m) : "--"}</td>
       <td class="n">${fmtTime(a.elapsed_s)}</td>
       <td class="n">${speedText(a)}</td>
       <td class="n">${a.avg_hr ? `${a.avg_hr}` : '<span class="muted">--</span>'}</td>
-      <td class="n">+${Math.round(a.elev_gain_m)} m</td>
+      <td class="n">${a.gps ? `+${Math.round(a.elev_gain_m)} m` : "--"}</td>
       <td class="n">${a.passes ? `<b>${a.passes}</b>` : '<span class="muted">0</span>'}</td>
       <td class="r"><button class="icon" data-route>${t("Ver ruta", "View route")}</button></td>
     </tr>`).join("");
@@ -68,9 +69,13 @@ async function previewActivity(id) {
   const a = AC.list.find((x) => x.id === id);
   $("actPreview").hidden = false;
   if (!actMap) { actMap = makeMap("actMap"); actLayer = L.layerGroup().addTo(actMap); }
+  $("actPreview").classList.toggle("noGps", !a.gps);
   actMap.invalidateSize();
-  $("actPreviewInfo").innerHTML = `<b>${esc(a.title || a.name)}</b><span class="muted">${fmtDateTime(a.started_at)} · ${fmtKm(a.distance_m)}</span>` +
+  $("actPreviewInfo").innerHTML = `<b>${esc(a.title || a.name)}</b><span class="muted">${fmtDateTime(a.started_at)} · ${a.gps ? fmtKm(a.distance_m) : fmtTime(a.elapsed_s)}</span>` +
+    sportSelectHTML(a) +
     `<button class="icon" data-open>${t("Ver ruta →", "View route →")}</button>`;
+  actLayer.clearLayers();
+  if (!a.gps) return;
   let pts;
   try { pts = (await api("GET", `/api/activities/${id}/track`)).points; }
   catch (e) { return toast(e.message, true); }
@@ -83,6 +88,15 @@ async function previewActivity(id) {
   actMap.fitBounds(line.getBounds(), { padding: [30, 30] });
 }
 $("actPreviewInfo").addEventListener("click", (e) => { if (e.target.closest("[data-open]") && AC.selected) go(`ruta/${AC.selected}`); });
+$("actPreviewInfo").addEventListener("change", async (e) => {
+  if (!e.target.dataset.sport) return;
+  try {
+    const a = await saveSport(e.target);
+    AC.list = AC.list.map((x) => (x.id === a.id ? a : x));
+    renderActivities();
+  } catch (err) { toast(err.message, true); }
+});
+$("actSport").addEventListener("change", () => { rememberFilter($("actSport"), "skkst-act-sport"); renderActivities(); });
 $("actFilter").addEventListener("input", renderActivities);
 $("actOnlyPasses").addEventListener("change", renderActivities);
 
@@ -162,7 +176,7 @@ function renderImport(r) {
       <div class="stat"><b>${r.passes_added}</b><span>${t("pasadas nuevas", "new efforts")}</span></div>
     </div>
     <p>${r.replaced.length ? `${plural(r.replaced.length, "sustituida por el FIT", "sustituidas por el FIT", "replaced by the FIT", "replaced by the FIT")} · ` : ""}
-      ${r.no_time.length ? `${r.no_time.length} ${t("sin tiempos (rutas planificadas, se ignoran)", "without times (planned routes, ignored)")} · ` : ""}
+      ${r.no_time.length ? `${r.no_time.length} ${t("sin tiempos o sin datos (rutas planificadas, se ignoran)", "without times or data (planned routes, ignored)")} · ` : ""}
       ${r.errors.length ? `<span class="ab">${r.errors.length} ${t("con error", "with errors")}</span>` : ""}</p>
     ${rows ? `<table><tr><th>${t("Fecha", "Date")}</th><th>${t("Segmento", "Segment")}</th><th>${t("Tiempo", "Time")}</th></tr>${rows}</table>`
       : r.added.length ? `<p class="muted">${t("Ninguna de las nuevas pasa por tus segmentos.", "None of the new ones go through your segments.")}</p>` : ""}
@@ -190,12 +204,31 @@ $("refreshBtn").addEventListener("click", () => {
   followJob(() => api("POST", "/api/activities/refresh"));
 });
 
+// Al abrir una versión nueva, lo guardado se recalcula una vez en segundo plano: se ve aquí cómo va.
+async function followStats(job) {
+  setBusy(true);
+  toast(t("Recalculando tus actividades con la versión nueva…", "Recalculating your activities with the new version…"));
+  try {
+    for (;;) {
+      const st = await api("GET", `/api/jobs/${job}`);
+      showProgress(st.files ? st.done / st.files : 1,
+        st.state === "running" ? t(`Recalculando: <b>${st.done}</b> de <b>${st.files}</b>`, `Recalculating: <b>${st.done}</b> of <b>${st.files}</b>`) +
+          `<br><span class="muted">${esc(st.current || "")}</span>` : t("<b>Actividades recalculadas</b>", "<b>Activities recalculated</b>"));
+      if (st.state !== "running") break;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    await loadActivities();
+    if (App.current && App.tabs[App.current].refresh) App.tabs[App.current].refresh();
+  } catch (e) { toast(e.message, true); } finally { setBusy(false); }
+}
+
 App.tabs.actividades = { show() { if (!AC.busy) loadActivities(); if (actMap) actMap.invalidateSize(); } };
 window.addEventListener("load", async () => {
   await loadActivities();
   // Si se recargó la página con una importación en marcha, seguir mostrando su progreso.
   try {
     const { job, kind } = await api("GET", "/api/jobs/current");
+    if (job && kind === "stats") followStats(job);
     if (job && kind === "import") { showProgress(null, t("Importación en marcha…", "Import in progress…")); followJob(async () => ({ job })); }
   } catch { /* sin importación en marcha */ }
 });

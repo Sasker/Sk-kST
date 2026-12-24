@@ -176,6 +176,7 @@
       <h2><span data-en="All activities">Todas las actividades</span> <span id="actCount" class="badge"></span></h2>
       <input id="actFilter" type="search" placeholder="Filtrar por nombre o fecha (2026-11)" data-en-placeholder="Filter by name or date (2026-11)">
       <label class="check inline"><input id="actOnlyPasses" type="checkbox"> <span data-en="Only with efforts">Solo con pasadas</span></label>
+      <select id="actSport" class="filterSel" hidden></select>
     </div>
     <table class="acts">
       <thead><tr><th data-en="Date">Fecha</th><th data-en="Name">Nombre</th><th class="n" data-en="Distance">Distancia</th>
@@ -200,6 +201,7 @@
     <div class="tableHead">
       <h2 data-en="Activity summary">Resumen de actividades</h2>
       <button id="sumExpand" class="icon" data-en="Expand / collapse all">Desplegar / plegar todo</button>
+      <select id="sumSport" class="filterSel" hidden></select>
       <span class="muted small" data-en="Click a year to see its months">Clic en un año para ver sus meses</span>
     </div>
     <table class="acts summary">
@@ -214,6 +216,31 @@
       <tbody id="sumRows"></tbody>
     </table>
     <div id="sumEmpty" class="muted empty" hidden data-en="No saved activities. Add them in &lt;a href=&quot;#actividades&quot;&gt;Activities&lt;/a&gt;.">No hay actividades guardadas. Añádelas en <a href="#actividades">Actividades</a>.</div>
+    <details id="athleteBox" class="athlete">
+      <summary data-en="Athlete profile: weight and heart rate">Perfil deportivo: peso y pulso</summary>
+      <div class="cols">
+        <section>
+          <h2 data-en="Weight">Peso</h2>
+          <p class="hint" data-en="Add a row each time it changes: it holds from that month until the next one.">Añade una fila cada vez que cambie: vale desde ese mes hasta el siguiente.</p>
+          <table id="weightTable"></table>
+          <div class="buttons"><button id="weightAdd" data-en="＋ Add weight">＋ Añadir peso</button></div>
+        </section>
+        <section>
+          <h2 data-en="Heart rate by year">Pulso por años</h2>
+          <p class="hint" data-en="In grey, what is estimated from your rides: the maximum is the highest you have held, so the real one may be somewhat higher. Type a value if you know it better.">En gris, lo que se estima con tus salidas: el máximo es lo más alto que has mantenido, así que el real puede ser algo mayor. Escribe un valor si lo conoces mejor.</p>
+          <table id="hrTable"></table>
+          <label><span data-en="Zones from">Zonas a partir de</span>
+            <select id="zoneMethod">
+              <option value="karvonen" data-en="Karvonen: maximum and resting">Karvonen: máximo y reposo</option>
+              <option value="max" data-en="Percentage of maximum">Porcentaje del máximo</option>
+              <option value="threshold" data-en="Percentage of threshold">Porcentaje del umbral</option>
+            </select></label>
+          <p id="zoneLimits" class="small muted"></p>
+        </section>
+      </div>
+      <div class="buttons"><button id="athleteSave" class="primary" data-en="Save profile">Guardar perfil</button></div>
+      <p class="hint" data-en="It stays on your PC. It is used in the Analysis of each ride (Route tab).">Se queda en tu PC. Se usa en el Análisis de cada salida (pestaña Ruta).</p>
+    </details>
   </div>
 </main>
 
@@ -224,7 +251,8 @@
       or from &lt;a href=&quot;#actividades&quot;&gt;Activities&lt;/a&gt;.">Abre una ruta desde una pasada de <a href="#segmentos">Mis segmentos</a>
       o desde <a href="#actividades">Actividades</a>.</div>
   </aside>
-  <div class="mainArea">
+  <div id="routeNoGps" class="mainArea empty muted" hidden data-en="This activity has no GPS: there is no map or profile.">Esta actividad no tiene GPS: no hay mapa ni perfil.</div>
+  <div class="mainArea" id="routeMain">
     <div id="routeMap" class="map"></div>
     <div class="profileWrap">
       <canvas id="routeProfile"></canvas>
@@ -296,5 +324,6 @@
 <script src="/static/route.js"></script>
 <script src="/static/export.js"></script>
 <script src="/static/summary.js"></script>
+<script src="/static/athlete.js"></script>
 </body>
 </html>

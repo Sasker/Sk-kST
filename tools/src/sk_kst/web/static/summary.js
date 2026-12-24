@@ -44,6 +44,9 @@ async function renderSummary() {
   try { acts = (await api("GET", "/api/activities")).activities; }
   catch (e) { toast(e.message, true); return; }
   $("sumEmpty").hidden = acts.length > 0;
+  fillSportFilter($("sumSport"), acts, "skkst-sum-sport");
+  const sport = $("sumSport").value;
+  if (sport) acts = acts.filter((a) => a.sport === sport);
   // Por año y mes con la hora local (como en el Karoo o Strava).
   const years = new Map();
   for (const a of acts) {
@@ -66,6 +69,7 @@ async function renderSummary() {
   $("sumRows").innerHTML = rows.join("");
 }
 
+$("sumSport").addEventListener("change", () => { rememberFilter($("sumSport"), "skkst-sum-sport"); renderSummary(); });
 $("sumRows").addEventListener("click", (e) => {
   const tr = e.target.closest("tr.year"); if (!tr) return;
   const y = Number(tr.dataset.year);

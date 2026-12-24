@@ -25,17 +25,15 @@ def read_tcx(data: bytes, source: str, default_name: str) -> Track:
     root = ET.fromstring(data.lstrip(b"\xef\xbb\xbf").lstrip())
     points: list[TrackPoint] = []
     name = ""
+    sport = None
+    bare: list[tuple[datetime, float | None]] = []
     for el in root.iter():
         tag = _local(el.tag)
         if tag == "Name" and not name and el.text:
             name = el.text.strip()
+        if tag == "Activity":
+            sport = sport or el.get("Sport")
         if tag != "Trackpoint":
-            continue
-        pos = _child(el, "Position")
-        if pos is None:
-            continue
-        lat_el, lon_el = _child(pos, "LatitudeDegrees"), _child(pos, "LongitudeDegrees")
-        if lat_el is None or lon_el is None:
             continue
         alt_el, time_el = _child(el, "AltitudeMeters"), _child(el, "Time")
         t = None
@@ -49,6 +47,14 @@ def read_tcx(data: bytes, source: str, default_name: str) -> Track:
             v = _child(hr_el, "Value")
             if v is not None and v.text:
                 hr = float(v.text)
+        pos = _child(el, "Position")
+        lat_el = lon_el = None
+        if pos is not None:
+            lat_el, lon_el = _child(pos, "LatitudeDegrees"), _child(pos, "LongitudeDegrees")
+        if lat_el is None or lon_el is None:
+            if t is not None:
+                bare.append((t, hr))
+            continue
         points.append(
             TrackPoint(
                 lat=float(lat_el.text),
@@ -58,4 +64,4 @@ def read_tcx(data: bytes, source: str, default_name: str) -> Track:
                 hr=hr,
             )
         )
-    return Track(name=name or default_name, source=source, points=points)
+    return Track(name=name or default_name, source=source, points=points, sport=sport, bare=bare)

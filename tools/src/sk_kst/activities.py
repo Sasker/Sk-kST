@@ -22,7 +22,9 @@ from .io import base_name, read_track, track_format
 from .i18n import tr
 from .library import Library, _locked, now_iso
 from .matcher import Effort, find_efforts, iso
+from .metrics import STATS_VERSION, hr_metrics, ride_stats
 from .model import Track
+from .sports import SEGMENT_SPORTS, SPORTS, detect, sport_of
 
 SAME_START_S = 60.0
 # Huella de una actividad: una muestra fija de sus coordenadas exactas (al millonésimo de grado).
@@ -32,6 +34,7 @@ FP_EVERY = 32  # se guarda ~1 de cada 32 puntos (elegidos por su valor, así se 
 REPLAY_MATCH = 0.8
 REPLAY_MIN_POINTS = 5
 SIM_TOLERANCE_S = 2.0  # la misma pasada medida por el Karoo y calculada desde el FIT
+MIN_BARE_S = 300.0  # una actividad sin GPS (pesas, rodillo) tiene que durar al menos esto
 MIN_DISTANCE_M = 200.0  # menos que esto no es una salida (actividad empezada y parada al momento)
 SAME_DISTANCE = 0.10  # ±10 %
 _UNNAMED = re.compile(r"^[0-9a-f-]{16,}$|^\d+$", re.I)  # nombres de fichero sin sentido (uuid del Karoo, id de Strava)
@@ -83,29 +86,9 @@ def display_name(track: Track, original: str) -> str:
     return "Salida" if _UNNAMED.match(name) else name
 
 
-MOVING_MIN_MPS = 1.0  # por debajo (3,6 km/h) se considera parado
-
-
-def ride_stats(track: Track) -> dict:
-    """Tiempo en movimiento y pulso de una actividad (para la velocidad media y el resumen)."""
-    pts = track.points
-    cum = track.distances()
-    moving = 0.0
-    for i in range(1, len(pts)):
-        if pts[i].time is None or pts[i - 1].time is None:
-            continue
-        dt = (pts[i].time - pts[i - 1].time).total_seconds()
-        if dt > 0 and (cum[i] - cum[i - 1]) / dt >= MOVING_MIN_MPS:
-            moving += dt
-    hrs = [p.hr for p in pts if p.hr]
-    return {
-        "moving_s": round(moving),
-        "avg_hr": round(sum(hrs) / len(hrs)) if hrs else None,
-        "max_hr": round(max(hrs)) if hrs else None,
-    }
-
-
-def _bbox(track: Track) -> list[float]:
+def _bbox(track: Track) -> list[float] | None:
+    if not track.points:
+        return None  # sin GPS
     lats = [p.lat for p in track.points]
     lons = [p.lon for p in track.points]
     return [round(min(lats), 5), round(min(lons), 5), round(max(lats), 5), round(max(lons), 5)]
@@ -116,6 +99,7 @@ class ActivityStore:
         self.library = library
         self.root = library.activities_dir
         self.index_path = self.root / "index.json"
+        self.metrics_path = self.root / "metrics.json"
 
     # --- índice ------------------------------------------------------------------------------
     # index.json: {"format": 1, "activities": [...], "skipped": {huella: motivo}, "folders": [...],
@@ -148,13 +132,36 @@ class ActivityStore:
         doc["activities"] = acts
         self._write(doc)
 
+    # metrics.json: {id: {"hr_hist": {ppm: segundos}, ...}}, aparte para no hacer pesado el índice.
+    @_locked
+    def metrics(self) -> dict[str, dict]:
+        if not self.metrics_path.exists():
+            return {}
+        return json.loads(self.metrics_path.read_text(encoding="utf-8")).get("activities", {})
+
+    @_locked
+    def _save_metrics(self, changed: dict[str, dict | None]) -> None:
+        """Añade o cambia las medidas de esas actividades (None: ya no tiene) y olvida las borradas."""
+        if not changed:
+            return
+        known = {a["id"] for a in self._load()["activities"]}
+        out = {k: v for k, v in (self.metrics() | changed).items() if v and k in known}
+        self.root.mkdir(parents=True, exist_ok=True)
+        tmp = self.metrics_path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps({"format": 1, "activities": out}, separators=(",", ":")), encoding="utf-8")
+        tmp.replace(self.metrics_path)
+
+    def outdated(self) -> list[dict]:
+        """Actividades calculadas con una versión anterior (o importadas antes de guardar estos datos)."""
+        return [a for a in self.all() if a.get("stats_v") != STATS_VERSION]
+
     def complete_stats(self, res: ImportResult | None = None) -> ImportResult:
-        """Calcula el tiempo en movimiento y el pulso de las actividades importadas antes de que se
-        guardaran (se leen una vez; las que ya los tienen no se tocan). Progreso en `res`."""
+        """Recalcula las actividades de `outdated` leyendo su fichero una vez. Progreso en `res`."""
         res = res or ImportResult()
-        todo = [a for a in self.all() if "moving_s" not in a]
+        todo = self.outdated()
         res.files = len(todo)
         pending: dict[str, dict] = {}
+        measures: dict[str, dict | None] = {}
 
         def flush() -> None:
             if not pending:
@@ -164,21 +171,46 @@ class ActivityStore:
                 if a["id"] in pending:
                     a.update(pending[a["id"]])
             self._write(doc)
+            self._save_metrics(measures)
             pending.clear()
+            measures.clear()
 
         for n, a in enumerate(todo, start=1):
-            act_id = a["id"]
+            res.current = f"{a['name']} · {a['started_at'][:10]}"
             try:
-                res.current = f"{a['name']} · {a['started_at'][:10]}"
-                pending[act_id] = ride_stats(read_track(self.path(a)))
+                t = read_track(self.path(a))
+                pending[a["id"]] = _computed(t, a["distance_m"])
+                measures[a["id"]] = hr_metrics(t)
             except Exception as exc:  # fichero desaparecido o dañado: seguir con el resto
-                res.errors.append((act_id, str(exc)))
+                res.errors.append((a["file"], str(exc)))
             res.done = n
             if len(pending) >= 50:
                 flush()
         flush()
         res.current = ""
         return res
+
+    def set_sport(self, act_id: str, sport: str | None) -> dict:
+        """Tipo elegido a mano (None: volver al detectado). Si deja de ser de bici, sus pasadas por los
+        segmentos se quitan; si pasa a serlo, se buscan. Devuelve la actividad."""
+        if sport is not None and sport not in SPORTS:
+            raise ValueError(sport)
+        doc = self._load()
+        act = next((a for a in doc["activities"] if a["id"] == act_id), None)
+        if act is None:
+            raise KeyError(act_id)
+        before = sport_of(act) in SEGMENT_SPORTS
+        if sport is None or sport == act.get("sport_auto"):
+            act.pop("sport", None)
+        else:
+            act["sport"] = sport
+        self._write(doc)
+        after = sport_of(act) in SEGMENT_SPORTS
+        if before and not after:
+            self.library.drop_activity_passes(act_id)
+        elif after and not before and act["bbox"]:
+            self._scan([(act, read_track(self.path(act)))], self.library.segments(), ImportResult())
+        return act
 
     def update(self, act_id: str, fields: dict) -> None:
         """Completa datos de una actividad (p. ej. pulso y tiempo en movimiento de las antiguas)."""
@@ -251,8 +283,10 @@ class ActivityStore:
         return read_track(self.path(self.get(act_id)))
 
     # --- importar ----------------------------------------------------------------------------
-    def _find_duplicate(self, acts: list[dict], started: datetime, distance: float) -> dict | None:
+    def _find_duplicate(self, acts: list[dict], started: datetime, distance: float, gps: bool = True) -> dict | None:
         for a in acts:
+            if not gps and a["bbox"] and -SAME_START_S <= (started - _parse(a["started_at"])).total_seconds() < a["elapsed_s"]:
+                return a  # el reloj grabó sin GPS una salida que ya está con GPS
             if abs((_parse(a["started_at"]) - started).total_seconds()) > SAME_START_S:
                 continue
             ref = max(a["distance_m"], distance, 1.0)
@@ -278,6 +312,11 @@ class ActivityStore:
         by_id = {a["id"]: a for a in acts}
         segments = self.library.segments() if scan else []
         dirty = False
+        measures: dict[str, dict | None] = {}
+        if doc.get("skipped_v") != 2:  # antes se descartaban las actividades sin GPS: se vuelven a mirar
+            for k in [k for k, why in skipped.items() if why == "no_time"]:
+                del skipped[k]
+            doc["skipped_v"] = 2
         for n, f in enumerate(files, start=1):
             res.current = f.name
             try:
@@ -299,19 +338,22 @@ class ActivityStore:
                 res.errors.append((f.name, str(exc)))
                 res.done = n
                 continue
-            if not t.has_time or len(t.points) < 2:
+            gps = t.has_time and len(t.points) >= 2
+            if not gps and _bare_seconds(t) >= MIN_BARE_S:
+                t.points = []  # pesas, rodillo…: hora y pulso, sin ruta
+            elif not gps:
                 res.no_time.append(f.name)
                 skipped[act_id] = "no_time"
                 dirty = True
                 res.done = n
                 continue
-            if t.length_m < MIN_DISTANCE_M:
+            if gps and t.length_m < MIN_DISTANCE_M:
                 res.too_short.append(f.name)
                 skipped[act_id] = "too_short"
                 dirty = True
                 res.done = n
                 continue
-            why = self._simulated(t, acts, test_windows, detect_replays)
+            why = self._simulated(t, acts, test_windows, detect_replays) if gps else None
             if why:
                 res.simulated.append((f.name, why))
                 skipped[act_id] = "simulated"
@@ -322,9 +364,9 @@ class ActivityStore:
                 dirty = True
                 res.done = n
                 continue
-            dup = self._find_duplicate(acts, t.points[0].time, t.length_m)
+            dup = self._find_duplicate(acts, _start(t), t.length_m, gps)
             if dup is not None:
-                better = track_format(f) == ".fit" and track_format(dup["file"]) != ".fit"
+                better = gps and track_format(f) == ".fit" and track_format(dup["file"]) != ".fit"
                 if not better:
                     res.duplicates.append((f.name, dup))
                     skipped[act_id] = "duplicate"
@@ -336,8 +378,10 @@ class ActivityStore:
                 self.path(dup).unlink(missing_ok=True)
                 skipped[dup["id"]] = "duplicate"  # si vuelve a aparecer la copia peor, se ignora
             entry = self._store(f, data, act_id, t)
-            if dup is not None and dup.get("title"):  # el FIT que sustituye a otra copia conserva su nombre
-                entry["title"] = dup["title"]
+            for k in ("title", "sport"):  # el FIT que sustituye a otra copia conserva lo que escribiste
+                if dup is not None and dup.get(k):
+                    entry[k] = dup[k]
+            measures[act_id] = hr_metrics(t)
             self._fingerprints()[act_id] = fingerprint(t)
             acts.append(entry)
             by_id[act_id] = entry
@@ -357,6 +401,7 @@ class ActivityStore:
                 dirty = False
         res.current = ""
         self._write(doc)
+        self._save_metrics(measures)
         self._save_fingerprints()
         if segments:
             self._apply(segments, res)
@@ -405,6 +450,8 @@ class ActivityStore:
         fps = self._fingerprints()
         for a in acts:
             bb = a["bbox"]
+            if bb is None:
+                continue
             if _parse(a["started_at"]).timestamp() >= start - SAME_START_S:
                 continue  # la misma salida (duplicado) o una posterior: una reproducción va siempre después
             if not (bb[0] - 0.001 <= lat <= bb[2] + 0.001 and bb[1] - 0.001 <= lon <= bb[3] + 0.001):
@@ -422,7 +469,7 @@ class ActivityStore:
         return None
 
     def _store(self, src: Path, data: bytes, act_id: str, t: Track) -> dict:
-        started = t.points[0].time
+        started, ended = _start(t), t.points[-1].time if t.points else t.bare[-1][0]
         local = started.astimezone()  # nombre con la hora local, como la ves en el Karoo o Strava
         name = display_name(t, src.name)
         ext = src.name[len(base_name(src.name)):]  # conserva .fit, .gpx.gz…
@@ -439,16 +486,18 @@ class ActivityStore:
             "name": name,
             "original_name": src.name,
             "started_at": iso(started),
-            "elapsed_s": round((t.points[-1].time - started).total_seconds()),
+            "elapsed_s": round((ended - started).total_seconds()),
             "distance_m": round(t.length_m, 1),
             "elev_gain_m": _gain(t),
             "bbox": _bbox(t),
             "imported_at": now_iso(),
-            **ride_stats(t),
+            **_computed(t, t.length_m),
         }
 
     @staticmethod
     def _find_in(act: dict, t: Track, segments: list[dict], res: ImportResult) -> None:
+        if sport_of(act) not in SEGMENT_SPORTS:
+            return
         for s in segments:
             if not near_start(act["bbox"], s):
                 continue
@@ -470,7 +519,7 @@ class ActivityStore:
         """Busca pasadas por un segmento (nuevo o modificado) en todas las actividades guardadas.
         Solo se leen las que pasan cerca de su inicio, de una en una (con progreso en `res`)."""
         res = res or ImportResult()
-        acts = [a for a in self.all() if near_start(a["bbox"], segment)]
+        acts = [a for a in self.all() if sport_of(a) in SEGMENT_SPORTS and near_start(a["bbox"], segment)]
         res.files = len(acts)
         for n, a in enumerate(acts, start=1):
             res.current = a["name"] + " · " + a["started_at"][:10]
@@ -488,7 +537,7 @@ class ActivityStore:
         actividad una sola vez (y solo las que pasan cerca del inicio de algún segmento)."""
         res = res or ImportResult()
         segments = self.library.segments()
-        acts = [a for a in self.all() if any(near_start(a["bbox"], s) for s in segments)]
+        acts = [a for a in self.all() if sport_of(a) in SEGMENT_SPORTS and any(near_start(a["bbox"], s) for s in segments)]
         res.files = len(acts)
         for n, a in enumerate(acts, start=1):
             res.current = a["name"] + " · " + a["started_at"][:10]
@@ -512,6 +561,22 @@ class ActivityStore:
         self._write(doc)
 
 
+def _start(t: Track) -> datetime:
+    return t.points[0].time if t.points else t.bare[0][0]
+
+
+def _bare_seconds(t: Track) -> float:
+    return (t.bare[-1][0] - t.bare[0][0]).total_seconds() if len(t.bare) > 1 else 0.0
+
+
+def _computed(t: Track, distance_m: float) -> dict:
+    """Datos de index.json que se recalculan al cambiar STATS_VERSION."""
+    stats = ride_stats(t)
+    if not t.points:
+        stats["moving_s"] = round(_bare_seconds(t))  # sin GPS no se sabe cuándo paras
+    return stats | {"sport_auto": detect(t.sport, bool(t.points), distance_m, stats["moving_s"])}
+
+
 def _gain(t: Track) -> float:
     eles = [p.ele for p in t.points if p.ele is not None]
     if len(eles) < 2:
@@ -527,7 +592,9 @@ def _gain(t: Track) -> float:
     return round(gain)
 
 
-def near_start(bbox: list[float], segment: dict, margin_deg: float = 0.003) -> bool:
+def near_start(bbox: list[float] | None, segment: dict, margin_deg: float = 0.003) -> bool:
     """¿Puede la actividad pasar por el inicio del segmento? (margen ~300 m)."""
+    if bbox is None:
+        return False
     lat, lon = segment["start"]["lat"], segment["start"]["lon"]
     return (bbox[0] - margin_deg <= lat <= bbox[2] + margin_deg) and (bbox[1] - margin_deg <= lon <= bbox[3] + margin_deg)

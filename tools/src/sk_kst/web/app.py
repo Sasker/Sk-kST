@@ -21,7 +21,9 @@ from pydantic import BaseModel, Field
 
 from .. import __version__
 from .. import geo
-from ..activities import ActivityStore, ImportResult, near_start, ride_stats
+from ..analysis import climbs, effort, hr_profile, zone_limits
+from ..activities import ActivityStore, ImportResult, near_start
+from ..athlete import Athlete, AthleteError, estimate_hr, hr_for_year
 from ..history import seed_reference
 from ..i18n import set_lang, tr
 from ..io import SUPPORTED, is_supported, iter_activity_files, read_track
@@ -30,6 +32,7 @@ from ..matcher import find_efforts, iso
 from ..model import Track
 from ..package import build_package
 from ..segments import SegmentError, SegmentOptions, build_segment, checkpoint_policy
+from ..sports import SEGMENT_SPORTS, SPORTS, sport_of
 from ..splits import SplitError, contained_in, fit_splits, normalize_splits, sectors, split_times
 
 STATIC = Path(__file__).parent / "static"
@@ -39,6 +42,16 @@ CONTEXT_M = 250.0  # trozo de ruta antes y después del segmento, para ver el se
 
 class TitleRequest(BaseModel):
     title: str = ""
+
+
+class SportRequest(BaseModel):
+    sport: str | None = None  # None = el detectado
+
+
+class AthleteRequest(BaseModel):
+    weights: list[dict] = []
+    hr: dict[str, dict] = {}
+    zones: str | None = None  # método para las zonas; None = no cambiarlo
 
 
 class PairRequest(BaseModel):
@@ -83,6 +96,7 @@ def create_app(library: Library) -> FastAPI:
         return await call_next(request)
     sources_dir = library.root / "sources"
     store = ActivityStore(library)
+    athlete = Athlete(library)
     import_lock = threading.Lock()  # una sola importación de actividades a la vez
     tracks: OrderedDict[str, Track] = OrderedDict()  # caché de rutas cargadas (id = hash)
 
@@ -437,6 +451,7 @@ def create_app(library: Library) -> FastAPI:
     def activity_view(a: dict, counts: dict[str, int]) -> dict:
         keys = ("id", "name", "original_name", "started_at", "elapsed_s", "distance_m", "elev_gain_m", "file")
         extra = {k: a.get(k) for k in ("moving_s", "avg_hr", "max_hr", "title")}
+        extra |= {"sport": sport_of(a), "sport_auto": a.get("sport_auto"), "sport_manual": "sport" in a, "gps": a["bbox"] is not None}
         return {k: a[k] for k in keys} | extra | {"passes": counts.get(a["id"], 0)}
 
     def import_payload(res: ImportResult) -> dict:
@@ -502,6 +517,13 @@ def create_app(library: Library) -> FastAPI:
         threading.Thread(target=work, daemon=True, name=f"import-{job_id}").start()
         return {"job": job_id, "files": len(files)}
 
+    def start_stats() -> None:
+        """Recalcula lo guardado con una versión anterior del programa (una vez, en segundo plano)."""
+        if store.outdated():
+            start_job([], label="stats", kind="stats", run=store.complete_stats)
+
+    app.state.start_stats = start_stats
+
     @app.get("/api/jobs/current")
     def job_current():
         """La importación en marcha, si la hay (para que la página la siga tras recargarse)."""
@@ -534,6 +556,8 @@ def create_app(library: Library) -> FastAPI:
             act = store.get(act_id)
         except KeyError as exc:
             raise HTTPException(404, tr("Actividad no encontrada", "Activity not found")) from exc
+        if act["bbox"] is None:
+            raise HTTPException(400, tr("Esta actividad no tiene GPS", "This activity has no GPS"))
         src = store.path(act)
         data = src.read_bytes()
         track_id = hashlib.sha1(data).hexdigest()[:12]
@@ -595,6 +619,68 @@ def create_app(library: Library) -> FastAPI:
             raise HTTPException(404, tr("Actividad no encontrada", "Activity not found")) from exc
         return {"title": a.get("title")}
 
+    @app.post("/api/activities/{act_id}/sport")
+    def activity_sport(act_id: str, req: SportRequest):
+        """Tipo de actividad elegido a mano, o None para volver al detectado."""
+        if req.sport is not None and req.sport not in SPORTS:
+            raise HTTPException(400, tr(f"Tipo desconocido: {req.sport}", f"Unknown type: {req.sport}"))
+        if not import_lock.acquire(blocking=False):  # la importación reescribe el índice al acabar
+            raise HTTPException(409, tr("Hay una importación o búsqueda en marcha: espera a que termine", "An import or search is running: wait for it to finish"))
+        try:
+            return activity_view(store.set_sport(act_id, req.sport), library.activity_pass_counts())
+        except KeyError as exc:
+            raise HTTPException(404, tr("Actividad no encontrada", "Activity not found")) from exc
+        finally:
+            import_lock.release()
+
+    # --- perfil deportivo ----------------------------------------------------------------------
+    def estimated_hr() -> dict[str, dict]:
+        return estimate_hr([a for a in store.all() if sport_of(a) in SEGMENT_SPORTS], store.metrics())
+
+    def athlete_view() -> dict:
+        doc, est = athlete.load(), estimated_hr()
+        years = sorted({a["started_at"][:4] for a in store.all()} | set(doc["hr"]))
+        used = {y: hr_for_year(y, doc["hr"], est) for y in years}
+        return {"weights": doc["weights"], "hr": doc["hr"], "zones": doc["zones"], "estimated": est, "used": used,
+                "limits": {y: zone_limits(h, doc["zones"]) for y, h in used.items() if h}, "pending": len(store.outdated())}
+
+    @app.get("/api/athlete")
+    def get_athlete():
+        return athlete_view()
+
+    @app.put("/api/athlete")
+    def put_athlete(req: AthleteRequest):
+        try:
+            athlete.save(req.weights, req.hr, req.zones)
+        except (AthleteError, TypeError, ValueError) as exc:
+            raise HTTPException(400, str(exc)) from exc
+        return athlete_view()
+
+    @app.get("/api/activities/{act_id}/analysis")
+    def activity_analysis(act_id: str):
+        """Zonas, carga, estilo y subidas (se calcula al desplegar «Análisis» en la ruta)."""
+        try:
+            act = store.get(act_id)
+        except KeyError as exc:
+            raise HTTPException(404, tr("Actividad no encontrada", "Activity not found")) from exc
+        doc, year = athlete.load(), act["started_at"][:4]
+        hr = hr_for_year(year, doc["hr"], estimated_hr())
+        measured = store.metrics().get(act_id)
+        out = {"effort": effort(measured["hr_hist"], hr, doc["zones"]) if measured and hr else None,
+               "method": doc["zones"], "hr": hr, "climbs": [], "hr_profile": []}
+        if act["bbox"] is not None:
+            try:
+                t = store.track(act_id)
+            except Exception as exc:
+                raise HTTPException(400, tr(f"No se pudo leer la actividad: {exc}", f"Could not read the activity: {exc}")) from exc
+            bike = sport_of(act) in SEGMENT_SPORTS
+            out["climbs"] = climbs(t, athlete.weight_at(act["started_at"]))
+            if not bike:  # la fórmula de los vatios solo vale en bici
+                for c in out["climbs"]:
+                    c["w_kg"] = c["watts"] = None
+            out["hr_profile"] = hr_profile(t)
+        return out
+
     @app.get("/api/activities/{act_id}/track")
     def activity_track(act_id: str):
         """La ruta simplificada (para el mapa de la lista de actividades: rápido, sin buscar segmentos)."""
@@ -605,6 +691,8 @@ def create_app(library: Library) -> FastAPI:
             raise HTTPException(404, tr("Actividad no encontrada", "Activity not found")) from exc
         except Exception as exc:
             raise HTTPException(400, tr(f"No se pudo leer la actividad: {exc}", f"Could not read the activity: {exc}")) from exc
+        if not t.points:
+            return {"points": []}
         proj = geo.LocalProjection(t.points[0].lat, t.points[0].lon)
         keep = geo.douglas_peucker([proj.to_xy(p.lat, p.lon) for p in t.points], 8.0)
         return {"points": [[round(t.points[i].lat, 6), round(t.points[i].lon, 6)] for i in keep]}
@@ -619,6 +707,8 @@ def create_app(library: Library) -> FastAPI:
             t = store.track(act_id)
         except Exception as exc:
             raise HTTPException(400, tr(f"No se pudo leer la actividad: {exc}", f"Could not read the activity: {exc}")) from exc
+        if act["bbox"] is None:  # sin GPS: ni mapa ni segmentos
+            return {"activity": activity_view(act, {}), "track": None, "efforts": []}
         cum = t.distances()
         t0 = t.points[0].time
         secs = [(p.time - t0).total_seconds() for p in t.points]
@@ -628,7 +718,7 @@ def create_app(library: Library) -> FastAPI:
             return round(geo.interp(secs, cum, (when - t0).total_seconds()), 1)
 
         efforts = []
-        for s in library.segments():
+        for s in library.segments() if sport_of(act) in SEGMENT_SPORTS else []:
             if not near_start(act["bbox"], s):
                 continue
             rec = records.get(s["id"])
@@ -645,9 +735,6 @@ def create_app(library: Library) -> FastAPI:
                     "delta_pr_s": round(e.elapsed_s - rec["time_s"], 1) if rec else None,
                 })
         efforts.sort(key=lambda e: e["start_m"])
-        if "moving_s" not in act:  # actividad importada antes de guardar estos datos: se completan ya
-            act.update(ride_stats(t))
-            store.update(act_id, {k: act[k] for k in ("moving_s", "avg_hr", "max_hr")})
         return {"activity": activity_view(act, library.activity_pass_counts()),
                 "track": track_payload(act_id, t, act["original_name"]), "efforts": efforts}
 
@@ -837,6 +924,7 @@ def run(library: Library, host: str = "127.0.0.1", port: int = 8765, open_browse
     app = create_app(library)
     server = uvicorn.Server(uvicorn.Config(app, host=host, port=port, log_level="warning"))
     app.state.server = server  # para el botón «Salir»
+    app.state.start_stats()
     print(tr(f"Sk-kST {__version__} abierto en {url}  (biblioteca: {library.root})", f"Sk-kST {__version__} open at {url}  (library: {library.root})"))
     print(tr("Para cerrarlo: botón «Salir» de la web, o Ctrl+C aquí.", "To close it: the “Quit” button on the web page, or Ctrl+C here."))
     if open_browser:

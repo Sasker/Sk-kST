@@ -23,6 +23,36 @@ const fmtKm = (m) => dec(m / 1000, 2) + " km";
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmtDate = (iso) => new Date(iso).toLocaleDateString(LOCALE, { day: "2-digit", month: "2-digit", year: "numeric" });
 const fmtDateTime = (iso) => new Date(iso).toLocaleString(LOCALE, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+// Tipos de actividad (los mismos códigos que sports.py).
+const SPORTS = {
+  bike: t("Bici", "Ride"), indoor: t("Rodillo", "Indoor ride"), hike: t("Caminata / senderismo", "Walk / hike"),
+  run: t("Correr", "Run"), swim: t("Natación", "Swim"), strength: t("Pesas", "Weights"),
+  workout: t("Entrenamiento", "Workout"), other: t("Otro", "Other"),
+};
+// Desplegable para cambiar el tipo de una actividad; la primera opción vuelve al detectado.
+function sportSelectHTML(a) {
+  const auto = SPORTS[a.sport_auto] || SPORTS.bike;
+  return `<select class="sportSel" data-sport="${a.id}" title="${t("Tipo de actividad", "Activity type")}">
+    <option value="">${t("Automático", "Automatic")}: ${auto}</option>` +
+    Object.entries(SPORTS).map(([k, v]) => `<option value="${k}" ${a.sport_manual && a.sport === k ? "selected" : ""}>${v}</option>`).join("") + "</select>";
+}
+async function saveSport(sel) {
+  const a = await api("POST", `/api/activities/${sel.dataset.sport}/sport`, { sport: sel.value || null });
+  toast(t("Tipo guardado", "Type saved"));
+  App.loadSegments(); // las pasadas por los segmentos pueden haber cambiado
+  return a;
+}
+// Filtro por tipo de Actividades y Resumen: solo los tipos que hay, y se recuerda.
+function fillSportFilter(sel, acts, key) {
+  const have = Object.keys(SPORTS).filter((k) => acts.some((a) => a.sport === k));
+  let v = sel.value || (() => { try { return localStorage.getItem(key); } catch { return ""; } })() || "";
+  if (!have.includes(v)) v = "";
+  sel.innerHTML = `<option value="">${t("Todos los tipos", "All types")}</option>` + have.map((k) => `<option value="${k}">${SPORTS[k]}</option>`).join("");
+  sel.value = v;
+  sel.hidden = have.length < 2;
+}
+const rememberFilter = (sel, key) => { try { localStorage.setItem(key, sel.value); } catch { /* sin almacenamiento */ } };
+
 const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 // Tramos de pendiente (los mismos que los campos Perfil y Desnivel del Karoo: RideColors.grade).
@@ -147,12 +177,15 @@ class ElevationChart {
   constructor(canvas, tip, onHover) {
     this.cv = canvas; this.ctx = canvas.getContext("2d"); this.tip = tip; this.onHover = onHover;
     this.pts = null; this.bands = []; this.grade = null; this.bars = []; this.hover = null; this.markers = [];
+    this.line = null; // [[m, valor], ...] dibujado encima del perfil (el pulso), con su escala a la derecha
+    this.focus = null; // {a, b}: tramo resaltado
     canvas.addEventListener("mousemove", (e) => this.scale && this.setHover(this.mAt(e.offsetX), true));
     canvas.addEventListener("mouseleave", () => this.setHover(null, true));
     window.addEventListener("resize", () => this.draw());
   }
   set(pts, { bands = [], grade = null, bars = [] } = {}) {
-    this.pts = pts; this.bands = bands; this.grade = grade; this.bars = bars; this.hover = null; this.draw();
+    this.pts = pts; this.bands = bands; this.grade = grade; this.bars = bars; this.hover = null;
+    this.line = null; this.focus = null; this.draw();
   }
   // Pendiente (%) en m, medida sobre ±50 m (como el campo del Karoo, sin el ruido punto a punto).
   gradeAt(m) {
@@ -177,11 +210,30 @@ class ElevationChart {
         const e = this.eleAt(m), g = this.gradeAt(m);
         this.tip.hidden = false;
         this.tip.textContent = `${fmtKm(m)}${e != null ? " · " + Math.round(e) + " m" : ""}` +
-          `${g != null ? " · " + dec(g, 1) + " %" : ""}`;
+          `${g != null ? " · " + dec(g, 1) + " %" : ""}` + (this.line ? this.lineText(m) : "");
         this.tip.style.left = `${Math.min(this.scale.x(m) + 8, this.scale.W - 120)}px`;
       }
     }
     if (fromChart && this.onHover) this.onHover(m);
+  }
+  lineText(m) {
+    const p = this.line.reduce((b, q) => (Math.abs(q[0] - m) < Math.abs(b[0] - m) ? q : b));
+    return Math.abs(p[0] - m) <= 150 ? ` · ${p[1]} ${t("ppm", "bpm")}` : "";
+  }
+  drawLine(ctx, x, top, bottom, right) {
+    const v = this.line.map((p) => p[1]), lo = Math.floor(Math.min(...v) / 10) * 10, hi = Math.max(lo + 20, Math.ceil(Math.max(...v) / 10) * 10);
+    const y = (b) => bottom - ((b - lo) / (hi - lo)) * (bottom - top);
+    const path = () => {
+      ctx.beginPath();
+      this.line.forEach((p, i) => (i && p[0] - this.line[i - 1][0] < 400 ? ctx.lineTo(x(p[0]), y(p[1])) : ctx.moveTo(x(p[0]), y(p[1]))));
+      ctx.stroke();
+    };
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = cssVar("--panel"); ctx.lineWidth = 4; path(); // borde: se ve sobre cualquier pendiente
+    ctx.strokeStyle = "#c2185b"; ctx.lineWidth = 1.8; path();
+    ctx.fillStyle = "#c2185b"; ctx.textAlign = "right";
+    for (const b of [lo, hi]) ctx.fillText(`${b} ${t("ppm", "bpm")}`, right, y(b) + (b === lo ? -3 : 10));
+    ctx.textAlign = "left";
   }
   draw() {
     const cv = this.cv, ctx = this.ctx, dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
@@ -222,6 +274,12 @@ class ElevationChart {
       area(0, L0, "rgba(120,130,150,.25)", "rgba(120,130,150,.9)");
       for (const bd of this.bands) area(bd.a, bd.b, bd.color, bd.color);
     }
+    if (this.focus) { // lo que queda fuera del tramo elegido, atenuado
+      ctx.fillStyle = `color-mix(in srgb, ${cssVar("--panel")} 65%, transparent)`;
+      ctx.fillRect(PAD.l, PAD.t, x(this.focus.a) - PAD.l, H - PAD.b - PAD.t);
+      ctx.fillRect(x(this.focus.b), PAD.t, W - PAD.r - x(this.focus.b), H - PAD.b - PAD.t);
+    }
+    if (this.line && this.line.length > 1) this.drawLine(ctx, x, PAD.t + 18, H - PAD.b, W - PAD.r - 2);
     // Segmentos: una barra fina bajo el eje, para no tapar los colores de la pendiente.
     for (const bar of this.bars) {
       ctx.fillStyle = bar.color;

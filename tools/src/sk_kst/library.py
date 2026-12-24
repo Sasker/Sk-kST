@@ -170,6 +170,36 @@ class Library:
             self._save_passes(passes)
 
     @_locked
+    def drop_activity_passes(self, act_id: str) -> int:
+        """Quita las pasadas de una actividad (p. ej. al marcarla como caminata) y rehace el PR y la
+        Media 6 de los segmentos afectados con las demás. Devuelve cuántas ha quitado."""
+        passes, records = self._load_passes(), self.records()
+        dropped = 0
+        for sid, lst in passes.items():
+            gone = {p["achieved_at"] for p in lst if p.get("activity_id") == act_id}
+            if not gone:
+                continue
+            dropped += len(gone)
+            passes[sid] = [p for p in lst if p["achieved_at"] not in gone]
+            rec = records.get(sid)
+            if rec is None or not gone & {p["achieved_at"] for p in [rec, *(rec.get("recent") or [])]}:
+                continue
+            own = [p for p in passes[sid] if p["segment_version"] == rec["segment_version"]]
+            pool = {p["achieved_at"]: {k: p[k] for k in ("time_s", "achieved_at", "source", "time_profile")}
+                    for p in [*own, rec, *(rec.get("recent") or [])]
+                    if p["achieved_at"] not in gone and p.get("time_profile")}
+            if not pool:
+                del records[sid]
+                continue
+            left = [pool[at] for at in sorted(pool)]
+            records[sid] = {"segment_version": rec["segment_version"], **min(left, key=lambda p: p["time_s"]),
+                            "recent": left[-RECENT_MAX:]}
+        if dropped:
+            self._save_passes(passes)
+            self._save_records(records)
+        return dropped
+
+    @_locked
     def activity_pass_counts(self) -> dict[str, int]:
         """Pasadas de cada actividad, contando solo la versión actual de cada segmento (al editar un
         segmento, las pasadas de la versión anterior se conservan en el historial pero no cuentan)."""

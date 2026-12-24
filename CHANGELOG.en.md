@@ -8,6 +8,15 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
 ## Unreleased
 
 - **PC from the terminal:** closing with Ctrl+C no longer shows a Python error; it says “Sk-kST closed.”.
+- **PC, average speed fixed:** in Polar files (and others that do not update the position every second) the
+  moving time came out halved and the average speed almost doubled. It was also slightly short on the
+  Karoo. When you open the new version, your activities are recalculated once, automatically.
+- **PC, activity type:** ride, indoor ride, walk, weights… detected automatically, and you can change it.
+  Activities and Summary can be filtered by type, and activities without GPS are stored too.
+- **PC, ride analysis** (in Route, collapsed): style, load, time in each heart-rate zone, climbs with their
+  pace and estimated watts, and the heart rate drawn over the profile.
+- **PC, athlete profile** (in Summary): weight by period; maximum, threshold and resting heart rate by year,
+  estimated from your rides if you do not type them; and zones by Karvonen, by maximum or by threshold.
 - **Syncing after a replay:** if the stable app timed a simulated ride (karoo-ride-replay), its effort could
   get in as a false PR. The PC now discards it.
 - **Karoo, ride values:** six new fields, on their own or as a cell of any configurable composite:

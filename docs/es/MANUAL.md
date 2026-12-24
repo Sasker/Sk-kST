@@ -91,6 +91,8 @@ En la pestaña **Actividades**, escribe la ruta de la carpeta donde guardas tus 
 - La primera vez tarda unos minutos si tienes cientos de salidas; verás el progreso. Después,
   **Actualizar mis carpetas** solo lee las nuevas.
 - Las rutas planificadas (sin hora en cada punto) no se guardan como actividades.
+- Las actividades **sin GPS** (pesas, rodillo…) también se guardan, con su duración y su pulso, si duran
+  al menos 5 minutos.
 
 ### 4.2 Empareja el Karoo (una sola vez)
 
@@ -136,8 +138,8 @@ no se duplican.
 |---|---|
 | **Crear segmentos** | Abrir una ruta, marcar inicio y final, nombrar y guardar. **＋ Nuevo segmento** empieza otro sobre la misma ruta; la lista de abajo sirve para editar uno existente |
 | **Mis segmentos** | Todos tus segmentos en el mapa. Al elegir uno: solo ese tramo, coloreado por pendiente, con el sentido marcado; su perfil; **PR**, **AVG** (Media 6) y la **tendencia**; sus **parciales**; y **todas tus pasadas**, las más recientes arriba, con su diferencia frente al PR y a la AVG, sus tiempos por tramo y **Ver ruta** |
-| **Actividades** | Tus carpetas de salidas y la lista de todas tus actividades (distancia, duración, velocidad media, pulso, desnivel y pasadas por segmentos). Un clic muestra su ruta en el mapa de abajo, para reconocerla; doble clic o **Ver ruta** la abre en **Ruta**. El filtro busca también en el nombre que les pongas |
-| **Resumen** | Totales y medias por años y meses, con el pulso medio y el máximo |
+| **Actividades** | Tus carpetas de salidas y la lista de todas tus actividades (distancia, duración, velocidad media, pulso, desnivel y pasadas por segmentos). Un clic muestra su ruta en el mapa de abajo, para reconocerla; doble clic o **Ver ruta** la abre en **Ruta**. El filtro busca también en el nombre que les pongas, y puedes ver solo un **tipo** |
+| **Resumen** | Totales y medias por años y meses, con el pulso medio y el máximo, de todo o de un solo **tipo** de actividad. Abajo, el **perfil deportivo** |
 | **Ruta** | Una salida completa: mapa, perfil coloreado por pendiente, datos y los segmentos por los que pasa. Puedes ponerle un **nombre o descripción** propios (los de los ficheros suelen ser «Salida» o el del aparato) |
 | **Exportar al Karoo** | Sincronizar, emparejar por WiFi y estado del Karoo (cable / WiFi) |
 
@@ -146,6 +148,36 @@ no se duplican.
 ![Ruta](../img/web-ruta.png)
 
 ![Resumen](../img/web-resumen.png)
+
+**Tipo de actividad.** Cada una se clasifica sola (bici, rodillo, caminata o senderismo, correr, natación,
+pesas, entrenamiento) con lo que dice el fichero o, si no dice nada, por la velocidad. Si se equivoca,
+cámbialo en el desplegable que sale al elegirla en **Actividades** o en **Ruta**; **Automático** vuelve al
+detectado. Las pasadas por los segmentos solo cuentan en bici: si marcas una salida como caminata, sus
+pasadas se quitan, y vuelven si la cambias a bici.
+
+**Perfil deportivo** (abajo del todo en **Resumen**, plegado). De aquí salen las zonas, la carga y los vatios
+del **Análisis**; si cambias algo, se nota al momento, también en las salidas antiguas:
+
+- **Peso:** una fila cada vez que cambie. Vale desde ese mes hasta el siguiente.
+- **Pulso por años:** máximo, umbral y reposo. En gris sale lo estimado con tus salidas: el
+  máximo es lo más alto que has mantenido ese año o los dos anteriores, así que el real puede ser algo mayor
+  (el reposo no se puede estimar: se supone 60). Escribe solo lo que conozcas mejor.
+  Al empezar un año no hay que hacer nada: se usan los valores del anterior hasta que haya salidas.
+- **Zonas:** por Karvonen (máximo y reposo), por porcentaje del máximo o por porcentaje del umbral. Debajo
+  ves cómo quedan. Para que el campo *Pulso* del Karoo use los mismos colores, pon esos límites en tu
+  perfil del Karoo.
+
+**Análisis de una salida.** En **Ruta**, al final del panel, despliega **Análisis**:
+
+- **Estilo:** recuperación, suave, fondo, ritmo o intensa, según los puntos por hora.
+- **Carga:** cuánto te exigió. **100 puntos equivalen a una hora a tu umbral**, así que se puede comparar
+  una salida larga y suave con una corta e intensa.
+- **Zonas de pulso:** el tiempo en cada una, y si quieres, el **pulso dibujado sobre el perfil**.
+- **Subidas:** las de más de 30 m y un 3 %, con su tiempo sin paradas, metros por hora, pulso y vatios
+  estimados. Haz clic en una para verla en el mapa y en el perfil. Los vatios se calculan por lo que subes
+  (solo a partir del 4 % y de 3 minutos): sirven para compararte contigo, no con un potenciómetro.
+
+El **umbral** es el pulso más alto que podrías aguantar alrededor de una hora.
 
 Al pasar el ratón por un perfil verás distancia, altitud y pendiente (`1,23 km · 300 m · 4,6 %`).
 Arriba aparece un aviso cuando hay una versión nueva del programa.

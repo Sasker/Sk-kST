@@ -22,6 +22,9 @@ class Track:
     name: str
     source: str
     points: list[TrackPoint]
+    sport: str | None = None  # el que declara el fichero, tal cual («Biking», «cycling/generic»…)
+    # Muestras sin posición (hora, pulso): actividades sin GPS (pesas, rodillo) o el rato sin señal.
+    bare: list[tuple[datetime, float | None]] = field(default_factory=list, repr=False)
     _dist: list[float] | None = field(default=None, repr=False, compare=False)
 
     @property

@@ -92,6 +92,8 @@ In the **Activities** tab, type the path of the folder where you keep your rides
 - The first time takes a few minutes if you have hundreds of rides; you will see the progress. After
   that, **Update my folders** only reads the new ones.
 - Planned routes (without a time on every point) are not stored as activities.
+- Activities **without GPS** (weights, indoor rides…) are stored too, with their duration and heart rate,
+  if they last at least 5 minutes.
 
 ### 4.2 Pair the Karoo (only once)
 
@@ -136,8 +138,8 @@ are not duplicated.
 |---|---|
 | **Create segments** | Open a route, mark start and finish, name and save. **＋ New segment** starts another one on the same route; the list below lets you edit an existing one |
 | **My segments** | All your segments on the map. When you pick one: only that stretch, coloured by grade, with its direction marked; its profile; **PR**, **AVG** (last 6) and the **trend**; its **splits**; and **all your efforts**, most recent on top, with their gap to the PR and to the AVG, their sector times and **View route** |
-| **Activities** | Your ride folders and the list of all your activities (distance, duration, average speed, heart rate, elevation and efforts on segments). One click shows its route on the map below so you can recognise it; double-click or **View route** opens it in **Route**. The filter also searches the names you give them |
-| **Summary** | Totals and averages by year and month, with average and maximum heart rate |
+| **Activities** | Your ride folders and the list of all your activities (distance, duration, average speed, heart rate, elevation and efforts on segments). One click shows its route on the map below so you can recognise it; double-click or **View route** opens it in **Route**. The filter also searches the names you give them, and you can show just one **type** |
+| **Summary** | Totals and averages by year and month, with average and maximum heart rate, for everything or for a single activity **type**. At the bottom, the **athlete profile** |
 | **Route** | A whole ride: map, profile coloured by grade, figures and the segments it goes through. You can give it your own **name or description** (file names are usually “Ride” or the device's) |
 | **Export to Karoo** | Sync, pair over WiFi and Karoo status (USB / WiFi) |
 
@@ -146,6 +148,36 @@ are not duplicated.
 ![Route](../img/web-ruta.png)
 
 ![Summary](../img/web-resumen.png)
+
+**Activity type.** Each one is classified automatically (ride, indoor ride, walk or hike, run, swim,
+weights, workout) from what the file says or, if it says nothing, by speed. If it is wrong, change it in
+the drop-down shown when you pick it in **Activities** or in **Route**; **Automatic** goes back to the
+detected one. Efforts on segments only count on rides: mark an activity as a walk and its efforts are
+removed, and they come back if you change it to a ride.
+
+**Athlete profile** (at the very bottom of **Summary**, collapsed). The zones, load and watts of the **Analysis**
+come from here; if you change something you see it at once, also in old rides:
+
+- **Weight:** one row each time it changes. It holds from that month until the next one.
+- **Heart rate by year:** maximum, threshold and resting. In grey, what is estimated from your rides: the
+  maximum is the highest you have held that year or the two before, so the real one may be somewhat higher
+  (resting cannot be estimated: 60 is assumed). Type only what you know better.
+  When a year starts there is nothing to do: the previous values are used until there are rides.
+- **Zones:** by Karvonen (maximum and resting), by percentage of maximum or by percentage of threshold. You
+  see the result below. For the Karoo's *Heart rate* field to use the same colours, set those limits in your
+  Karoo profile.
+
+**Ride analysis.** In **Route**, at the end of the panel, open **Analysis**:
+
+- **Style:** recovery, easy, endurance, tempo or hard, from the points per hour.
+- **Load:** how demanding it was. **100 points equal one hour at your threshold**, so a long easy ride can be
+  compared with a short hard one.
+- **Heart-rate zones:** the time in each one and, if you like, the **heart rate drawn over the profile**.
+- **Climbs:** those over 30 m and 3%, with their time without stops, metres per hour, heart rate and
+  estimated watts. Click one to see it on the map and the profile. Watts come from your climbing speed (only
+  from 4% and 3 minutes): use them to compare with yourself, not with a power meter.
+
+The **threshold** is the highest heart rate you could hold for about one hour.
 
 Hovering over a profile shows distance, altitude and grade (`1.23 km · 300 m · 4.6 %`). A notice
 appears at the top when there is a new version of the program.

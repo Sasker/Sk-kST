@@ -8,6 +8,15 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
 ## Sin publicar
 
 - **PC desde la terminal:** cerrar con Ctrl+C ya no muestra un error de Python; dice «Sk-kST cerrado.».
+- **PC, velocidad media corregida:** en los ficheros del Polar (y de otros que no cambian la posición cada
+  segundo) el tiempo en movimiento salía a la mitad y la velocidad media, casi al doble. También era algo
+  corto en el Karoo. Al abrir la versión nueva, tus actividades se recalculan solas una vez.
+- **PC, tipo de actividad:** bici, rodillo, caminata, pesas… se detecta solo y se puede cambiar a mano.
+  Actividades y Resumen se pueden filtrar por tipo, y se guardan también las que no tienen GPS.
+- **PC, análisis de cada salida** (en Ruta, plegado): estilo, carga, tiempo en cada zona de pulso, subidas
+  con su ritmo y vatios estimados, y el pulso dibujado sobre el perfil.
+- **PC, perfil deportivo** (en Resumen): peso por periodos; pulso máximo, umbral y reposo por años,
+  estimados con tus salidas si no los escribes; y zonas por Karvonen, por el máximo o por el umbral.
 - **Sincronizar tras una reproducción:** si la app estable cronometraba una salida simulada
   (karoo-ride-replay), su pasada podía entrar como un PR falso. Ahora el PC la descarta.
 - **Karoo, datos de la salida:** seis campos nuevos, sueltos o como casilla de cualquier compuesto

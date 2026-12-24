@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import timezone
 
 import gpxpy
@@ -14,6 +15,10 @@ def read_gpx(data: bytes, source: str, default_name: str) -> Track:
 
     points: list[TrackPoint] = []
     name = doc.name or ""
+    sport = next((trk.type for trk in doc.tracks if trk.type), None)
+    if not sport:  # algunos relojes (Amazfit) ponen <type> en otro sitio, donde gpxpy no lo lee
+        m = re.search(r"<type>\s*(?:<!\[CDATA\[)?\s*([^<\]]+)", text)
+        sport = m.group(1).strip() if m else None
     for trk in doc.tracks:
         name = name or (trk.name or "")
         for seg in trk.segments:
@@ -24,7 +29,7 @@ def read_gpx(data: bytes, source: str, default_name: str) -> Track:
             name = name or (rte.name or "")
             for p in rte.points:
                 points.append(_pt(p))
-    return Track(name=name or default_name, source=source, points=points)
+    return Track(name=name or default_name, source=source, points=points, sport=sport)
 
 
 def _pt(p) -> TrackPoint:
