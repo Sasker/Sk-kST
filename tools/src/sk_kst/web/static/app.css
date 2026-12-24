@@ -197,6 +197,29 @@ select.filterSel, select.sportSel { width: auto; margin: 0; padding: 4px 6px; fo
 table.evTable td.t, table.evTable th { text-align: right; }
 table.evTable td:first-child, table.evTable th:first-child { text-align: left; }
 
+/* Forma */
+.segmented { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.segmented button { border: 0; border-radius: 0; background: var(--panel); padding: 5px 11px; font-size: 12.5px; }
+.segmented button + button { border-left: 1px solid var(--border); }
+.segmented button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+.fitCards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 8px 0 12px; }
+.fitCard { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
+.fitCard > span { color: var(--muted); font-size: 12.5px; }
+.fitCard > b { display: block; font-size: 28px; font-variant-numeric: tabular-nums; }
+.fitCard small { color: var(--muted); font-size: 12px; }
+.fitPanel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+.fitPanel h3 { margin: 0 0 6px; font-size: 14px; }
+.fitLegend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.fitLegend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+.fitChart { position: relative; }
+.fitChart svg { display: block; }
+.fitChart text { font: 11px system-ui; fill: var(--muted); }
+.fitChart .profileTip { top: 4px !important; z-index: 2; line-height: 1.4; }
+.fitCursor { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.fitCursor[hidden] { display: none; }
+.fitRef { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
+.fitYears tbody tr { cursor: default !important; }
+
 /* Comparar salidas */
 #cmpList { max-height: 320px; overflow: auto; }
 .cmpPick h2 { display: flex; align-items: center; gap: 6px; }

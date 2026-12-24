@@ -1,0 +1,87 @@
+"""Forma, fatiga, frescura y rendimiento en los segmentos."""
+
+from datetime import date, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+
+from sk_kst.fitness import fill_missing, performance, series, state, summary
+from sk_kst.library import Library
+
+START = date(2025, 1, 1)
+
+
+def act(n, load, sport="bike", hours=1.0):
+    return {"day": (START + timedelta(days=n)).isoformat(), "sport": sport, "hours": hours, "load": load}
+
+
+def test_constant_training_converges():
+    days = series([act(n, 50) for n in range(400)], START + timedelta(days=399))
+    assert len(days) == 400
+    assert days[-1]["fitness"] == pytest.approx(50, abs=0.1) and days[-1]["fatigue"] == pytest.approx(50, abs=0.1)
+    assert days[41]["fitness"] == pytest.approx(50 * 0.632, abs=0.5)  # a las 6 semanas, un 63 %
+
+
+def test_rest_and_overload():
+    rides = [act(n, 60) for n in range(200)]
+    rested = series(rides, START + timedelta(days=209))[-1]  # 10 días parado
+    assert rested["form"] > 10 and rested["fitness"] < 60
+    hard = series(rides + [act(200 + n, 200) for n in range(5)], START + timedelta(days=204))[-1]
+    assert hard["form"] < -30 and hard["fitness"] > 60
+    # Dos actividades el mismo día suman, y la frescura es la de antes de salir.
+    two = series([act(0, 40), act(0, 60)], START)
+    assert two[0]["load"] == 100 and two[0]["form"] == 0
+    assert series([], START) == []
+
+
+def test_state_scales_with_fitness():
+    assert [state(f, 50) for f in (-40, -15, 0, 15, 40)] == ["overloaded", "loaded", "balanced", "fresh", "idle"]
+    assert state(-15, 20) == "overloaded"  # con poca forma, los mismos puntos cansan más
+
+
+def test_missing_heart_rate_uses_the_usual_of_its_type():
+    acts = [act(n, 60, hours=1) for n in range(6)] + [act(7, None, hours=2), act(8, None, "hike", 1.5), act(9, None, "x", 1)]
+    out = fill_missing(acts)
+    assert not out[0]["estimated"] and [round(a["load"]) for a in out[6:]] == [120, 30, 40] and all(a["estimated"] for a in out[6:])
+
+
+def ev(*points):
+    return {"points": [{"achieved_at": d, "same_hr_s": s} for d, s in points]}
+
+
+def test_performance_measures_each_segment_against_itself():
+    short = ev(*[(f"2025-02-{d:02d}", 300) for d in range(1, 7)], *[(f"2026-02-{d:02d}", 250) for d in range(1, 6)])
+    long = ev(*[(f"2025-03-{d:02d}", 1200) for d in range(1, 7)], *[(f"2026-03-{d:02d}", 1000) for d in range(1, 6)])
+    quarters, years = performance([short, long, ev(("2025-01-01", 1))])  # el último tiene muy pocas pasadas
+    assert [q["quarter"] for q in quarters] == ["2025-Q1", "2026-Q1"]
+    assert years["2025"] == {"index": 100, "passes": 12} and years["2026"] == {"index": 120, "passes": 10}
+    assert performance([ev(*[(f"2025-01-0{d}", None) for d in range(1, 8)])]) == ([], {})
+
+
+def test_summary():
+    acts = [a | {"estimated": False} for a in [act(n, 50) for n in range(200)]]
+    s = summary(series(acts, START + timedelta(days=380)), acts, {"2025": {"index": 101, "passes": 9}})
+    assert s["state"] == "idle" or s["fitness"] <= 1  # medio año parado
+    assert s["peak"] == 50 and s["peak_day"].startswith("2025-07")
+    y25, y26 = s["years"]
+    assert y25["activities"] == 200 and y25["hours"] == 200 and y25["performance"]["index"] == 101
+    assert y26["activities"] == 0 and y26["performance"] is None
+
+
+def test_endpoint(tmp_path):
+    from test_analysis import HR
+    from test_sports_athlete import tcx
+    from test_web import run_job
+
+    from sk_kst.synth import DEFAULT_START
+    from sk_kst.web.app import create_app
+
+    c = TestClient(create_app(Library(tmp_path / "lib")))
+    assert c.get("/api/fitness").json()["today"] is None
+    files = [("files", (f"{n}.tcx", tcx("WeightTraining", 3600, 165, DEFAULT_START + timedelta(days=n)), "text/xml")) for n in range(3)]
+    run_job(c, c.post("/api/activities/import-files", files=files))
+    assert c.get("/api/fitness").json()["today"] is None  # sin perfil ni salidas de bici no hay umbral
+    c.put("/api/athlete", json={"weights": [], "hr": {"2026": HR}})
+    f = c.get("/api/fitness").json()
+    assert [round(a["load"]) for a in f["activities"]] == [100, 100, 100] and f["activities"][0]["zones_s"][2] > 3500
+    assert f["days"][2][1] == 100 and f["today"]["years"][0]["load"] == 300 and f["quarters"] == []

@@ -140,6 +140,7 @@ are not duplicated.
 | **My segments** | All your segments on the map. When you pick one: only that stretch, coloured by grade, with its direction marked; its profile; **PR**, **AVG** (last 6) and the **trend**; its **splits**; and **all your efforts**, most recent on top, with their gap to the PR and to the AVG, their sector times and **View route** |
 | **Activities** | Your ride folders and the list of all your activities (distance, duration, average speed, heart rate, elevation and efforts on segments). One click shows its route on the map below so you can recognise it; double-click or **View route** opens it in **Route**. The filter also searches the names you give them, and you can show just one **type** |
 | **Summary** | Totals and averages by year and month, with average and maximum heart rate, for everything or for a single activity **type**. At the bottom, the **athlete profile** |
+| **Fitness** | How much you are training and how you absorb it: fitness, fatigue and freshness, hours by effort, performance on your segments and a yearly summary |
 | **Route** | A whole ride: map, profile coloured by grade, figures and the segments it goes through. You can give it your own **name or description** (file names are usually “Ride” or the device's) |
 | **Export to Karoo** | Sync, pair over WiFi and Karoo status (USB / WiFi) |
 
@@ -203,6 +204,20 @@ so a detour or another way home does not spoil the comparison.
 - On the map and under the profile, **green** where you gained time, **red** where you lost it and grey where
   you were level. The other route, as a dashed line.
 - The line over the profile is your cumulative lead: above the dashed line, you are ahead.
+
+**The Fitness tab.** It uses the load of all your activities, weights and walks included:
+
+- **Fitness:** the average load of about 6 weeks. It rises slowly when you train steadily and drops if you stop.
+- **Fatigue:** the load of the last week.
+- **Freshness:** the difference. Negative, you are loading more than usual; positive, you have rested.
+- **Hours per week or month**, split into easy, medium and hard effort.
+- **Performance on your segments:** how fast you go **at the same heart rate**, all of them together. 100 is
+  your all-time average. It is the best sign of whether you improve, as it does not depend on how much you
+  train.
+- **Year by year:** hours, load, fitness and performance. In green, your best year.
+
+Choose from 3 months to your whole history at the top. Hover to see each day and click to open its ride. It is
+a guide, not medical advice: if you feel unwell, rest even if the chart says otherwise.
 
 The **threshold** is the highest heart rate you could hold for about one hour.
 

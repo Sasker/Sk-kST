@@ -140,6 +140,7 @@ no se duplican.
 | **Mis segmentos** | Todos tus segmentos en el mapa. Al elegir uno: solo ese tramo, coloreado por pendiente, con el sentido marcado; su perfil; **PR**, **AVG** (Media 6) y la **tendencia**; sus **parciales**; y **todas tus pasadas**, las más recientes arriba, con su diferencia frente al PR y a la AVG, sus tiempos por tramo y **Ver ruta** |
 | **Actividades** | Tus carpetas de salidas y la lista de todas tus actividades (distancia, duración, velocidad media, pulso, desnivel y pasadas por segmentos). Un clic muestra su ruta en el mapa de abajo, para reconocerla; doble clic o **Ver ruta** la abre en **Ruta**. El filtro busca también en el nombre que les pongas, y puedes ver solo un **tipo** |
 | **Resumen** | Totales y medias por años y meses, con el pulso medio y el máximo, de todo o de un solo **tipo** de actividad. Abajo, el **perfil deportivo** |
+| **Forma** | Cuánto estás entrenando y cómo lo asimilas: forma, fatiga y frescura, horas por esfuerzo, rendimiento en tus segmentos y resumen por años |
 | **Ruta** | Una salida completa: mapa, perfil coloreado por pendiente, datos y los segmentos por los que pasa. Puedes ponerle un **nombre o descripción** propios (los de los ficheros suelen ser «Salida» o el del aparato) |
 | **Exportar al Karoo** | Sincronizar, emparejar por WiFi y estado del Karoo (cable / WiFi) |
 
@@ -203,6 +204,19 @@ otra vuelta a casa no estropean la comparación.
 - En el mapa y bajo el perfil, en **verde** donde ganaste tiempo, en **rojo** donde lo perdiste y en gris
   donde fuiste igual. La otra ruta, en línea discontinua.
 - La línea sobre el perfil es tu ventaja acumulada: por encima de la línea de puntos, vas por delante.
+
+**La pestaña Forma.** Usa la carga de todas tus actividades, también las de pesas o caminatas:
+
+- **Forma:** la carga media de unas 6 semanas. Sube despacio cuando entrenas con constancia y baja si paras.
+- **Fatiga:** la carga de la última semana.
+- **Frescura:** la diferencia. Negativa, estás cargando más de lo habitual; positiva, has descansado.
+- **Horas por semana o por mes**, repartidas en esfuerzo suave, medio y fuerte.
+- **Rendimiento en tus segmentos:** lo rápido que vas **con el mismo pulso**, juntando todos. 100 es tu media de
+  siempre. Es la mejor señal de si mejoras, porque no depende de cuánto entrenas.
+- **Año a año:** horas, carga, forma y rendimiento. En verde, tu mejor año.
+
+Elige arriba de 3 meses a todo el historial. Pasa el ratón para ver cada día y haz clic para abrir su salida.
+Es una orientación, no un consejo médico: si te encuentras mal, descansa aunque la gráfica diga otra cosa.
 
 El **umbral** es el pulso más alto que podrías aguantar alrededor de una hora.
 

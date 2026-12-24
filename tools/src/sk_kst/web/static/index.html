@@ -17,6 +17,7 @@
     <a href="#segmentos" data-tab="segmentos"><span data-en="My segments">Mis segmentos</span> <span id="segCountTab" class="badge"></span></a>
     <a href="#actividades" data-tab="actividades"><span data-en="Activities">Actividades</span> <span id="actCountTab" class="badge"></span></a>
     <a href="#resumen" data-tab="resumen" data-en="Summary">Resumen</a>
+    <a href="#forma" data-tab="forma" data-en="Fitness">Forma</a>
     <a href="#ruta" data-tab="ruta" id="routeTabLink" hidden data-en="Route">Ruta</a>
     <a href="#comparar" data-tab="comparar" id="compareTabLink" hidden data-en="Compare">Comparar</a>
     <a href="#exportar" data-tab="exportar" data-en="Export to Karoo">Exportar al Karoo</a>
@@ -245,6 +246,17 @@
   </div>
 </main>
 
+<!-- Forma: carga, forma y fatiga ------------------------------------------------------------------>
+<main class="tab" id="tab-forma" hidden>
+  <div class="mainArea scroll">
+    <div class="tableHead">
+      <h2 data-en="Fitness">Forma</h2>
+      <span id="fitRange" class="segmented"></span>
+    </div>
+    <div id="fitBody"></div>
+  </div>
+</main>
+
 <!-- 4. Ruta completa ---------------------------------------------------------------------------->
 <main class="tab" id="tab-ruta" hidden>
   <aside id="routeSide">
@@ -343,5 +355,6 @@
 <script src="/static/export.js"></script>
 <script src="/static/summary.js"></script>
 <script src="/static/athlete.js"></script>
+<script src="/static/fitness.js"></script>
 </body>
 </html>

@@ -11,7 +11,7 @@ import shutil
 import tempfile
 import zipfile
 from collections import OrderedDict
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
@@ -25,6 +25,7 @@ from ..analysis import climbs, effort, hr_profile, zone_limits
 from ..activities import ActivityStore, ImportResult, near_start
 from ..athlete import Athlete, AthleteError, estimate_hr, hr_for_year
 from ..evolution import evolution
+from ..fitness import fill_missing, performance, series, summary
 from ..history import seed_reference
 from ..i18n import set_lang, tr
 from ..io import SUPPORTED, is_supported, iter_activity_files, read_track
@@ -663,6 +664,29 @@ def create_app(library: Library) -> FastAPI:
         return {"weights": doc["weights"], "hr": doc["hr"], "zones": doc["zones"], "estimated": est, "used": used,
                 "limits": {y: zone_limits(h, doc["zones"]) for y, h in used.items() if h}, "pending": len(store.outdated())}
 
+    @app.get("/api/fitness")
+    def fitness():
+        """Forma, fatiga y frescura día a día, la carga de cada actividad y el rendimiento en los segmentos."""
+        acts, measured, doc, est = store.all(), store.metrics(), athlete.load(), estimated_hr()
+        hr = {y: hr_for_year(y, doc["hr"], est) for y in {a["started_at"][:4] for a in acts}}
+        rows = []
+        for a in acts:
+            h, m = hr[a["started_at"][:4]], measured.get(a["id"])
+            e = effort(m["hr_hist"], h, doc["zones"]) if h and m else None
+            z = e["zones_s"] if e else None
+            rows.append({"id": a["id"], "day": local_day(a["started_at"]), "name": a.get("title") or a["name"], "sport": sport_of(a),
+                         "hours": round((a.get("moving_s") or a["elapsed_s"]) / 3600, 2), "load": e["load"] if e else None,
+                         "style": e["style"] if e else None, "zones_s": [z[0] + z[1] + z[2], z[3], z[4] + z[5]] if z else None})
+        if not any(r["load"] is not None for r in rows):
+            return {"today": None, "days": [], "activities": [], "quarters": []}  # sin pulso no hay nada que medir
+        rows = fill_missing(rows)
+        days = series(rows, date.today())
+        evs = [evolution(library.passes(s["id"], s["version"]), s, lambda y: hr.get(y) or hr_for_year(y, doc["hr"], est), lambda d: None)
+               for s in library.segments()]
+        quarters, perf_years = performance([e for e in evs if e])
+        return {"today": summary(days, rows, perf_years), "activities": rows, "quarters": quarters,
+                "days": [[d["day"], d["load"], d["fitness"], d["fatigue"], d["form"]] for d in days]}
+
     @app.get("/api/athlete")
     def get_athlete():
         return athlete_view()
@@ -940,6 +964,11 @@ def create_app(library: Library) -> FastAPI:
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app
+
+
+def local_day(ts: str) -> str:
+    """Día local de una hora UTC: una salida nocturna cuenta en el día en que la hiciste."""
+    return datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone().date().isoformat()
 
 
 def activity_id_of(res: ImportResult) -> str | None:

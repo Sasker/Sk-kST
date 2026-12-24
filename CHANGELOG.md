@@ -16,6 +16,8 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
 - **PC, análisis de cada salida** (en Ruta, plegado): estilo, carga, tiempo en cada zona de pulso, tus
   segmentos y las demás subidas con su ritmo y vatios estimados (clic para ampliarlas en el mapa y el
   perfil), y el pulso y sus zonas dibujados en el perfil.
+- **PC, pestaña Forma:** forma, fatiga y frescura a lo largo del tiempo, horas por esfuerzo, rendimiento en tus
+  segmentos con el mismo pulso y resumen por años.
 - **PC, comparar salidas** (botón en Ruta): encuentra las que hiciste por la misma ruta o muy parecida y dice
   dónde ganaste o perdiste tiempo, solo en los tramos en común y sin contar paradas.
 - **PC, evolución en cada segmento** (en su ficha, plegada): si subes más rápido **con el mismo pulso**, año a
