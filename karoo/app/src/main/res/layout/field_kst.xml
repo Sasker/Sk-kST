@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Campo de Sk-kST con el estilo de los nativos: icono + etiqueta pequeños arriba, valor grande.
-     El tamaño del valor lo calcula FieldRenderer para que quepa en el hueco real (ancho y alto). -->
+     El tamaño del valor lo calcula FieldRenderer para que quepa en el hueco real (ancho y alto).
+     La sombra (invisible) solo sirve para que no se recorte el último signo: con letterSpacing
+     negativo Android mide el texto más corto de lo que se dibuja. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/field_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:paddingStart="6dp"
     android:paddingTop="3dp"
     android:paddingEnd="6dp"
@@ -42,10 +46,14 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:ellipsize="end"
-        android:fontFamily="sans-serif-medium"
+        android:fallbackLineSpacing="false"
+        android:fontFamily="relative"
         android:gravity="end|center_vertical"
         android:includeFontPadding="false"
+        android:letterSpacing="-0.04"
         android:maxLines="1"
+        android:shadowColor="#01000000"
+        android:shadowRadius="4"
         android:textColor="@color/kst_field_text"
         android:textSize="30sp" />
 

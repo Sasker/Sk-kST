@@ -28,7 +28,7 @@ On the Karoo (example page with *Segment + progress*, *Panel* and *Profile*):
 Each page is laid out as you like with the Sk-kST fields and the Karoo's own. Top: inside the
 segment; bottom: finishing with a **new PR**:
 
-| 2 rows: *Segment + panel* and *Profile* | *Segment + progress*, *Triple*, *PR \| AVG* and *Δ PR \| Δ AVG* | *Triple* in a column |
+| 2 rows: *Segment + HUD6* and *Profile* | *Segment + progress*, *Triple*, *PR \| AVG* and *Δ PR \| Δ AVG* | *Triple* in a column |
 |---|---|---|
 | <img src="docs/img/karoo-pagina-perfil-dentro.png" width="180"> | <img src="docs/img/karoo-pagina-paneles-dentro.png" width="180"> | <img src="docs/img/karoo-pagina-columna-dentro.png" width="180"> |
 | <img src="docs/img/karoo-pagina-perfil-nuevo-pr.png" width="180"> | <img src="docs/img/karoo-pagina-paneles-nuevo-pr.png" width="180"> | <img src="docs/img/karoo-pagina-columna-nuevo-pr.png" width="180"> |
@@ -83,4 +83,5 @@ command again with `--force`.
 
 ## Licence
 
-[MIT](LICENSE).
+[MIT](LICENSE). Colours and grade smoothing adapted from Barberfish (Apache 2.0):
+[third-party notices](karoo/app/src/main/assets/THIRD_PARTY_NOTICES.txt).

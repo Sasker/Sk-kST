@@ -67,10 +67,35 @@ object Previews {
     /** El campo de nombre enseña además el aviso de fuera del trazado y la anulación. */
     val SEGMENT_SEQUENCE: List<Display> = SEQUENCE + listOf(active(150.0, 1200.0, 0.0, 0.0, off = true), aborted)
 
+    /** Límites de ejemplo si el perfil del Karoo no tiene zonas de pulso. */
+    private val DEFAULT_HR_ZONES = listOf(120, 140, 155, 170, 190)
+
+    /**
+     * Datos de la salida de ejemplo, uno por cada color de la temperatura; el pulso recorre las zonas
+     * que tenga configuradas el usuario y la marcha pasa por batería bien, baja y crítica.
+     */
+    fun ride(profile: RideProfile): List<RideData> {
+        val p = if (profile.hrZoneMax.isEmpty()) profile.copy(hrZoneMax = DEFAULT_HR_ZONES) else profile
+        val grades = listOf(-12.4, -7.1, -3.2, 1.4, 5.2, 8.3, 11.5, 14.6, 17.8, 21.0)
+        val temps = listOf(-7.0, 0.0, 6.0, 12.0, 18.0, 23.0, 28.0, 33.0, 38.0)
+        return grades.indices.map { i ->
+            RideData(
+                profile = p,
+                heartRate = p.hrZoneMax[i % p.hrZoneMax.size].coerceAtMost(200) - 3,
+                grade = GradeReading(grades[i], stale = false),
+                speedMs = 14.0 - i * 1.2,
+                ascentM = 120.0 + i * 85,
+                temperatureC = temps[i % temps.size],
+                gear = GearReading(1, 1, 12 - i),
+                battery = listOf(ShiftBattery.OK, ShiftBattery.LOW, ShiftBattery.CRITICAL)[i % 3],
+            )
+        }
+    }
+
     const val STEP_MS = 2000L
 
     /** Ejemplo que toca ahora según el reloj: todos los campos del editor muestran el mismo a la vez. */
-    fun current(samples: List<Display>, nowMs: Long = System.currentTimeMillis()): Display =
+    fun <T> current(samples: List<T>, nowMs: Long = System.currentTimeMillis()): T =
         samples[((nowMs / STEP_MS) % samples.size).toInt()]
 
     /** Milisegundos hasta el siguiente cambio de ejemplo (alineado con el reloj). */

@@ -3,6 +3,9 @@ package io.github.sasker.skkst.extension.fields
 import android.content.Context
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.TypefaceSpan
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -16,6 +19,8 @@ import io.github.sasker.skkst.core.display.MultiId
 import io.github.sasker.skkst.core.display.Previews
 import io.github.sasker.skkst.core.display.Progress
 import io.github.sasker.skkst.core.display.ProgressView
+import io.github.sasker.skkst.core.display.RideData
+import io.github.sasker.skkst.core.display.Swatch
 import io.github.sasker.skkst.core.display.Tone
 import io.github.sasker.skkst.core.display.Texts
 import io.github.sasker.skkst.core.display.forCell
@@ -32,13 +37,16 @@ import io.hammerhead.karooext.models.UpdateGraphicConfig
 import io.hammerhead.karooext.models.ViewConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlin.math.max
@@ -74,10 +82,10 @@ class KstField private constructor(
     /** Lo que se pinta: las casillas y, en Segmento + panel, la franja de progreso. Sirve de clave de redibujado. */
     private data class Frame(val views: List<FieldView>, val progress: ProgressView?)
 
-    private fun views(d: Display, s: Settings, metric: Boolean): Frame = s.display(metric).let { ds ->
+    private fun views(d: Display, s: Settings, metric: Boolean, ride: RideData): Frame = s.display(metric).let { ds ->
         val ids = parts(s)
         // En las casillas de los compuestos, etiquetas cortas: dejan más sitio al número.
-        val cells = if (single != null) ids.map { Fields.render(it, d, ds) } else ids.map { Fields.render(it, d, ds).forCell(it, Texts.of(ds.lang)) }
+        val cells = if (single != null) ids.map { Fields.render(it, d, ds, ride) } else ids.map { Fields.render(it, d, ds, ride).forCell(it, Texts.of(ds.lang)) }
         val progress = if (multi?.withProgress == true) with(ProgressRenderer) { Progress.render(d, ds).quantized() } else null
         Frame(cells, progress)
     }
@@ -102,6 +110,7 @@ class KstField private constructor(
         else -> FieldRenderer.grid(context, f.views, config, multi!!)
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun startView(context: Context, config: ViewConfig, emitter: ViewEmitter) {
         emitter.safeNext(UpdateGraphicConfig(showHeader = false))
         val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
@@ -113,7 +122,8 @@ class KstField private constructor(
             scope.launch {
                 while (true) {
                     val d = Previews.current(Previews.SEGMENT_SEQUENCE)
-                    emitter.safeUpdate(draw(context, views(d, runtime.settings.value, runtime.metric.value), config))
+                    val ride = Previews.current(Previews.ride(runtime.rideProfile.value))
+                    emitter.safeUpdate(draw(context, views(d, runtime.settings.value, runtime.metric.value, ride), config))
                     delay(Previews.untilNextStepMs())
                 }
             }
@@ -122,11 +132,17 @@ class KstField private constructor(
 
         val pacer = ViewPacer()
         scope.launch {
-            combine(
-                runtime.display, runtime.settings, runtime.metric,
-                karoo.isVisibleFlow(dataTypeId).onStart { emit(true) },
-            ) { d, s, metric, visible -> if (visible) Pair(views(d, s, metric), s) else null }
-                .filterNotNull()
+            // Sensores que piden las casillas ahora mismo (cambian si se cambian los ajustes).
+            val ride = runtime.settings
+                .map { s -> parts(s).filter { it.ride }.toSet() }
+                .distinctUntilChanged()
+                .flatMapLatest { runtime.sensors.flow(it) }
+            // Fuera de la página visible no se escucha ni se dibuja nada.
+            karoo.isVisibleFlow(dataTypeId).onStart { emit(true) }.distinctUntilChanged()
+                .flatMapLatest { visible ->
+                    if (!visible) emptyFlow()
+                    else combine(runtime.display, runtime.settings, runtime.metric, ride) { d, s, metric, r -> Pair(views(d, s, metric, r), s) }
+                }
                 .distinctUntilChanged { a, b -> a.first == b.first }
                 .conflate()
                 .collect { (v: Frame, s: Settings) ->
@@ -143,10 +159,34 @@ class KstField private constructor(
  * nunca se corta ni se sale, sea cual sea la página (8, 10 casillas, dobles…).
  */
 object FieldRenderer {
+    /** Letra de etiquetas y nombres. */
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
 
-    /** Alto de línea / tamaño de letra de Roboto (medium) sin "font padding", con un pequeño margen. */
+    /**
+     * Letra de los números: la misma que usan los campos nativos del Karoo ("relative"), un 23 % más
+     * estrecha, con el espaciado de los layouts. Si no existe, Android usa la normal y se mide igual.
+     */
+    private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = Typeface.create("relative", Typeface.NORMAL)
+        letterSpacing = SPACING
+    }
+    private val textPaint = Paint(paint).apply { letterSpacing = SPACING }
+
+    /** Igual que android:letterSpacing en los valores de field_cell, field_cell_inline y field_kst. */
+    private const val SPACING = -0.04f
+
+    /** Alto de línea / tamaño de letra sin "font padding", con un pequeño margen. */
     private const val LINE = 1.22f
+
+    /** Alto que ocupan de verdad los dígitos y lo que baja de la línea (sin el hueco de arriba). */
+    private const val DIGITS = 0.95f
+
+    /** Los valores con letras (nombres, "Anulado") no van con la letra de los números: le faltan las tildes. */
+    private fun isText(value: String) = value.any(Char::isLetter)
+
+    private fun styled(value: String): CharSequence = if (!isText(value)) value else SpannableString(value).apply {
+        setSpan(TypefaceSpan("sans-serif-medium"), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
 
     fun icon(id: FieldId) = when (id) {
         FieldId.SEGMENT -> R.drawable.ic_kst_segment
@@ -156,6 +196,12 @@ object FieldRenderer {
         FieldId.PROJECTION -> R.drawable.ic_kst_projection
         FieldId.REMAINING -> R.drawable.ic_kst_remaining
         FieldId.AVERAGE -> R.drawable.ic_kst_average
+        FieldId.HEART_RATE -> R.drawable.ic_kst_heart
+        FieldId.GRADE -> R.drawable.ic_kst_grade
+        FieldId.SPEED -> R.drawable.ic_kst_speed
+        FieldId.ASCENT -> R.drawable.ic_kst_ascent
+        FieldId.TEMPERATURE -> R.drawable.ic_kst_temperature
+        FieldId.GEAR -> R.drawable.ic_kst_gear
     }
 
     private class Metrics(context: Context, config: ViewConfig) {
@@ -169,11 +215,19 @@ object FieldRenderer {
 
     /** Tamaño (px) más grande con el que [text] cabe en availW × availH, entre minPx y maxPx. */
     @Synchronized // el Paint se comparte entre los campos (hilos distintos)
-    fun fit(text: String, availW: Float, availH: Float, maxPx: Float, minPx: Float): Float {
-        var size = min(maxPx, availH / LINE)
-        paint.textSize = size
-        val tw = paint.measureText(text)
-        if (tw > availW && tw > 0f) size *= availW / tw * 0.97f
+    fun fit(text: String, availW: Float, availH: Float, maxPx: Float, minPx: Float): Float =
+        fit(if (isText(text)) textPaint else numberPaint, text, availW, availH / LINE, maxPx, minPx)
+
+    /** Como [fit], para un nombre pintado con la letra normal (Segmento + progreso). */
+    @Synchronized
+    fun fitName(text: String, availW: Float, availH: Float, maxPx: Float, minPx: Float): Float =
+        fit(paint, text, availW, availH / LINE, maxPx, minPx)
+
+    private fun fit(p: Paint, text: String, availW: Float, heightPx: Float, maxPx: Float, minPx: Float): Float {
+        var size = min(maxPx, heightPx)
+        p.textSize = size
+        val tw = p.measureText(text)
+        if (tw > availW && tw > 0f) size *= availW / tw * 0.98f
         return max(size, minPx)
     }
 
@@ -182,7 +236,7 @@ object FieldRenderer {
         val rv = RemoteViews(context.packageName, R.layout.field_kst)
         rv.setImageViewResource(R.id.field_icon, icon(id))
         rv.setTextViewText(R.id.field_label, v.label)
-        rv.setTextViewText(R.id.field_value, v.value)
+        rv.setTextViewText(R.id.field_value, styled(v.value))
 
         val availW = m.w - m.dp(12f)
         val baseH = m.h - m.dp(3f + 2f + 14f + 1f) // padding + cabecera
@@ -196,7 +250,7 @@ object FieldRenderer {
             rv.setViewVisibility(R.id.field_sub, View.VISIBLE)
             rv.setTextViewText(R.id.field_sub, v.sub)
         }
-        tone(context, rv, v.tone, R.id.field_root, R.id.field_value, R.id.field_label, R.id.field_sub)
+        tone(context, rv, v, R.id.field_root, R.id.field_value, R.id.field_label, R.id.field_sub)
         return rv
     }
 
@@ -230,7 +284,7 @@ object FieldRenderer {
         } else {
             // Padding (3+2) + etiqueta (13) + margen de seguridad (4) para que el número nunca se corte.
             val h = p.cellH - m.dp(3f + 2f + 13f + 4f) - if (withSub) m.sp(10f) * LINE else 0f
-            (p.cellW - m.dp(8f)) to h
+            (p.cellW - m.dp(6f)) to h
         }
         val cols = multi.cols(m.w, m.h).coerceIn(1, n).let { c -> if (n % c == 0) c else n }
         val best = plan(n / cols, cols)
@@ -247,15 +301,18 @@ object FieldRenderer {
             // Celda en bloque (etiqueta arriba-izquierda, número abajo-derecha, como los nativos):
             //  a) número a todo el alto, pero a la derecha de la etiqueta (sin pisarla), o
             //  b) número debajo de la etiqueta, a todo el ancho. Gana el que dé la letra mayor.
-            val availW = best.cellW - m.dp(8f)
+            val availW = best.cellW - m.dp(6f)
             val fullH = best.cellH - m.dp(3f + 1f + 3f)
             val labelH = m.sp(labelSp) * LINE + m.dp(2f)
             views.map { v ->
                 paint.textSize = m.sp(labelSp)
                 val beside = availW - paint.measureText(v.label) - m.dp(6f)
+                // Debajo de la etiqueta los números pueden crecer más: el hueco vacío de encima de los
+                // dígitos puede quedar a la altura de la etiqueta sin taparla.
+                val belowH = if (isText(v.value)) fullH - labelH else min((fullH - labelH) * LINE / DIGITS, fullH)
                 max(
                     fit(v.value, beside, fullH, maxPx, 1f),
-                    fit(v.value, availW, fullH - labelH, maxPx, m.sp(11f)),
+                    fit(v.value, availW, belowH, maxPx, m.sp(11f)),
                 )
             }
         }
@@ -269,13 +326,13 @@ object FieldRenderer {
                 val cell = RemoteViews(context.packageName, if (best.inline) R.layout.field_cell_inline else R.layout.field_cell)
                 cell.setTextViewText(R.id.cell_label, v.label)
                 cell.setTextViewTextSize(R.id.cell_label, TypedValue.COMPLEX_UNIT_SP, labelSp)
-                cell.setTextViewText(R.id.cell_value, v.value)
+                cell.setTextViewText(R.id.cell_value, styled(v.value))
                 cell.setTextViewTextSize(R.id.cell_value, TypedValue.COMPLEX_UNIT_PX, sizes[idx])
                 if (showSub && v.sub != null) {
                     cell.setViewVisibility(R.id.cell_sub, View.VISIBLE)
                     cell.setTextViewText(R.id.cell_sub, v.sub)
                 }
-                tone(context, cell, v.tone, R.id.cell_root, R.id.cell_value, R.id.cell_label, R.id.cell_sub)
+                tone(context, cell, v, R.id.cell_root, R.id.cell_value, R.id.cell_label, R.id.cell_sub)
                 row.addView(R.id.row_root, cell)
             }
             root.addView(R.id.grid_root, row)
@@ -283,8 +340,9 @@ object FieldRenderer {
         return root
     }
 
-    private fun tone(context: Context, rv: RemoteViews, tone: Tone, root: Int, value: Int, label: Int, sub: Int) {
-        val bg = when (tone) {
+    private fun tone(context: Context, rv: RemoteViews, v: FieldView, root: Int, value: Int, label: Int, sub: Int) {
+        v.swatch?.let { return paint(rv, it, root, value, label, sub) }
+        val bg = when (v.tone) {
             Tone.NONE -> return
             Tone.BETTER -> R.color.kst_better
             Tone.NEUTRAL -> R.color.kst_neutral
@@ -296,5 +354,12 @@ object FieldRenderer {
         val labelColor = context.getColor(R.color.kst_label_on_color)
         rv.setTextColor(label, labelColor)
         rv.setTextColor(sub, labelColor)
+    }
+
+    /** Datos de la salida: fondo de la paleta y texto negro o blanco, el que mejor se lea encima. */
+    private fun paint(rv: RemoteViews, s: Swatch, root: Int, value: Int, label: Int, sub: Int) {
+        val text = if (s.darkText) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
+        rv.setInt(root, "setBackgroundColor", s.argb.toInt())
+        for (id in listOf(value, label, sub)) rv.setTextColor(id, text)
     }
 }

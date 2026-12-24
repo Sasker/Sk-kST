@@ -8,6 +8,15 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
 ## Sin publicar
 
 - **PC desde la terminal:** cerrar con Ctrl+C ya no muestra un error de Python; dice «Sk-kST cerrado.».
+- **Karoo, datos de la salida:** seis campos nuevos, sueltos o como casilla de cualquier compuesto
+  configurable: **Pulso** (color de tu zona), **Desnivel** (suavizado, con color), **Velocidad** (media
+  de 3 s), **Ascenso**, **Temperatura** (nueve colores) y **Marcha** del cambio electrónico (naranja con
+  batería baja, rojo si es crítica). Colores y suavizado, de [Barberfish](https://github.com/jpweytjens/Barberfish).
+- **Karoo, Segmento + HUD:** ahora con **3, 4 o 6 casillas**. El de 6 es el antiguo «Segmento + panel»:
+  sigue en tus páginas con las casillas que elegiste.
+- **Karoo, compuestos libres:** **Libre 3**, **Libre 4** y **Libre 6** (3 + 3), siempre en horizontal.
+- **Karoo, números más grandes:** los valores usan la letra de los campos nativos, más estrecha, y llenan
+  mejor la casilla: en tres columnas crecen entre un 30 y un 50 %.
 
 ## 0.9.3 · 12 de diciembre de 2026
 

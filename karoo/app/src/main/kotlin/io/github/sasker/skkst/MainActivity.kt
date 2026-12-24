@@ -143,6 +143,10 @@ class MainActivity : Activity() {
             "la rejilla se reorganiza sola.",
             "Choose the value for each cell. Positions are those of a full row; on half a row " +
             "the grid rearranges itself.")))
+        col.addView(note(tr("Puedes mezclar datos del segmento (tiempo, Δ PR…) con los de la salida (pulso, desnivel, " +
+            "velocidad, ascenso, temperatura y marcha).",
+            "You can mix segment values (time, Δ PR…) with ride values (heart rate, grade, speed, ascent, " +
+            "temperature and gear).")))
         for (m in MultiId.entries.filter { it.configurable }) col.addView(compoundCard(m))
 
         col.addView(section(tr("Sincronizar con el PC por WiFi", "Sync with the PC over WiFi")).also { wifiSection = it })

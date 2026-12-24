@@ -27,7 +27,7 @@ En el Karoo (página de ejemplo con *Segmento + progreso*, *Panel* y *Perfil*):
 Cada página se monta a tu gusto con los campos de Sk-kST y los del Karoo. Arriba, dentro del segmento;
 abajo, al terminar con un **nuevo PR**:
 
-| 2 filas: *Segmento + panel* y *Perfil* | *Segmento + progreso*, *Triple*, *PR \| AVG* y *Δ PR \| Δ AVG* | *Triple* en columna |
+| 2 filas: *Segmento + HUD6* y *Perfil* | *Segmento + progreso*, *Triple*, *PR \| AVG* y *Δ PR \| Δ AVG* | *Triple* en columna |
 |---|---|---|
 | <img src="docs/img/karoo-pagina-perfil-dentro.png" width="180"> | <img src="docs/img/karoo-pagina-paneles-dentro.png" width="180"> | <img src="docs/img/karoo-pagina-columna-dentro.png" width="180"> |
 | <img src="docs/img/karoo-pagina-perfil-nuevo-pr.png" width="180"> | <img src="docs/img/karoo-pagina-paneles-nuevo-pr.png" width="180"> | <img src="docs/img/karoo-pagina-columna-nuevo-pr.png" width="180"> |
@@ -81,4 +81,5 @@ orden con `--force`.
 
 ## Licencia
 
-[MIT](LICENSE).
+[MIT](LICENSE). Colores y suavizado del desnivel adaptados de Barberfish (Apache 2.0):
+[avisos de terceros](karoo/app/src/main/assets/THIRD_PARTY_NOTICES.txt).

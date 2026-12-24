@@ -119,7 +119,7 @@ object ProgressRenderer {
             val nameH = h - dp(3f + 4f + 14f) - barH
             val maxPx = sp(config.textSize.toFloat().coerceAtLeast(16f)) * 0.7f
             rv.setTextViewTextSize(R.id.progress_name, TypedValue.COMPLEX_UNIT_PX,
-                FieldRenderer.fit(v.name, w - dp(12f), nameH, maxPx, sp(12f)))
+                FieldRenderer.fitName(v.name, w - dp(12f), nameH, maxPx, sp(12f)))
         }
 
         if (v.fraction != null) {

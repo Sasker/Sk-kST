@@ -1,12 +1,18 @@
 package io.github.sasker.skkst.core.display
 
 import io.github.sasker.skkst.core.TimeFormat
+import io.github.sasker.skkst.core.display.FieldId.ASCENT
 import io.github.sasker.skkst.core.display.FieldId.AVERAGE
 import io.github.sasker.skkst.core.display.FieldId.DELTA_AVERAGE
 import io.github.sasker.skkst.core.display.FieldId.DELTA_PR
+import io.github.sasker.skkst.core.display.FieldId.GEAR
+import io.github.sasker.skkst.core.display.FieldId.GRADE
+import io.github.sasker.skkst.core.display.FieldId.HEART_RATE
 import io.github.sasker.skkst.core.display.FieldId.PR
 import io.github.sasker.skkst.core.display.FieldId.PROJECTION
 import io.github.sasker.skkst.core.display.FieldId.REMAINING
+import io.github.sasker.skkst.core.display.FieldId.SPEED
+import io.github.sasker.skkst.core.display.FieldId.TEMPERATURE
 import io.github.sasker.skkst.core.display.FieldId.TIME
 import kotlin.math.roundToInt
 
@@ -32,7 +38,16 @@ enum class MultiId(
     HUD_REFS("hud-refs", listOf(PR, AVERAGE, DELTA_PR, DELTA_AVERAGE), true, wideCols = 4, narrowCols = 2),
     PANEL("panel", listOf(TIME, REMAINING, PROJECTION, PR, DELTA_PR, DELTA_AVERAGE), true, wideCols = 3, narrowCols = 2),
 
-    /** Para páginas de 2 filas: Segmento + progreso arriba y el panel debajo, en un solo campo. */
+    /** Libres: sin relación con el segmento de fábrica y siempre en horizontal (1×3, 1×4 y 3+3). */
+    FREE3("free-3", listOf(HEART_RATE, GRADE, SPEED), true, wideCols = 3, narrowCols = 3),
+    FREE4("free-4", listOf(HEART_RATE, GRADE, SPEED, GEAR), true, wideCols = 4, narrowCols = 4),
+    FREE6("free-6", listOf(HEART_RATE, GRADE, TEMPERATURE, SPEED, ASCENT, GEAR), true, wideCols = 3, narrowCols = 3),
+
+    /** Segmento + progreso arriba y 3, 4 o 6 casillas debajo, en un solo campo. */
+    SEGMENT_HUD3("segment-hud3", listOf(DELTA_PR, HEART_RATE, GRADE), true, wideCols = 3, narrowCols = 3, withProgress = true),
+    SEGMENT_HUD4("segment-hud4", listOf(DELTA_PR, REMAINING, HEART_RATE, GRADE), true, wideCols = 4, narrowCols = 2, withProgress = true),
+
+    /** Segmento + HUD6: el antiguo "Segmento + panel"; conserva el typeId para no perderlo de las páginas. */
     SEGMENT_PANEL("segment-panel", listOf(TIME, REMAINING, PROJECTION, PR, DELTA_PR, DELTA_AVERAGE),
         true, wideCols = 3, narrowCols = 2, withProgress = true);
 
@@ -46,7 +61,8 @@ enum class MultiId(
 
     companion object {
         /** Datos que se pueden poner en una casilla (el nombre del segmento no cabe en una celda). */
-        val SLOT_CHOICES = listOf(TIME, REMAINING, PROJECTION, PR, AVERAGE, DELTA_PR, DELTA_AVERAGE, FieldId.SPLIT)
+        val SLOT_CHOICES = listOf(TIME, REMAINING, PROJECTION, PR, AVERAGE, DELTA_PR, DELTA_AVERAGE, FieldId.SPLIT,
+            HEART_RATE, GRADE, SPEED, ASCENT, TEMPERATURE, GEAR)
 
         /** Nombre corto para los selectores de la pantalla de ajustes. */
         fun choiceName(id: FieldId, lang: Lang = Lang.ES) = Texts.of(lang).choiceName(id)

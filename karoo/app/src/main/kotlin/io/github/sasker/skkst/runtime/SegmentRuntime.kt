@@ -9,6 +9,7 @@ import io.github.sasker.skkst.core.display.DisplayModel
 import io.github.sasker.skkst.core.display.Fields
 import io.github.sasker.skkst.core.display.Tone
 import io.github.sasker.skkst.core.display.Lang
+import io.github.sasker.skkst.core.display.RideProfile
 import io.github.sasker.skkst.core.display.Texts
 import io.github.sasker.skkst.core.model.Segment
 import io.github.sasker.skkst.core.pkg.EffortLog
@@ -97,6 +98,13 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
     private val _metric = MutableStateFlow(true)
     val metric: StateFlow<Boolean> = _metric.asStateFlow()
 
+    private val _rideProfile = MutableStateFlow(RideProfile())
+    /** Zonas de pulso y unidades del perfil del Karoo. */
+    val rideProfile: StateFlow<RideProfile> = _rideProfile.asStateFlow()
+
+    /** Pulso, desnivel, velocidad, ascenso, temperatura y marcha (solo mientras un campo visible los pide). */
+    val sensors = RideSensors(karoo, scope, rideProfile)
+
     private val _segmentsNearby = MutableStateFlow<List<Segment>>(emptyList())
     /** Segmentos cargados alrededor (para los POI del mapa). */
     val segmentsNearby: StateFlow<List<Segment>> = _segmentsNearby.asStateFlow()
@@ -106,9 +114,16 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
     fun start() {
         scope.launch {
             karoo.consumerFlow<UserProfile>()
-                .map { it.preferredUnit.distance == UserProfile.PreferredUnit.UnitType.METRIC }
                 .distinctUntilChanged()
-                .collect { _metric.value = it }
+                .collect { p ->
+                    val metric = UserProfile.PreferredUnit.UnitType.METRIC
+                    _metric.value = p.preferredUnit.distance == metric
+                    _rideProfile.value = RideProfile(
+                        hrZoneMax = p.heartRateZones.map { it.max },
+                        metricElevation = p.preferredUnit.elevation == metric,
+                        metricTemperature = p.preferredUnit.temperature == metric,
+                    )
+                }
         }
         scope.launch {
             karoo.rideStateFlow().collectLatest { state ->

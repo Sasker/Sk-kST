@@ -1,16 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Celda "en bloque" (huecos altos), como los campos nativos: etiqueta arriba a la izquierda y
      número abajo a la derecha, compartiendo alto. FieldRenderer calcula el tamaño para que el número
-     no pise la etiqueta. Solo vistas permitidas en RemoteViews (FrameLayout, TextView). -->
+     no pise la etiqueta. Solo vistas permitidas en RemoteViews (FrameLayout, TextView).
+     La sombra (invisible) solo sirve para que no se recorte el último signo: con letterSpacing
+     negativo Android mide el texto más corto de lo que se dibuja. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/cell_root"
     android:layout_width="0dp"
     android:layout_height="match_parent"
     android:layout_weight="1"
     android:background="@drawable/kst_cell_border"
-    android:paddingStart="4dp"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:paddingStart="3dp"
     android:paddingTop="3dp"
-    android:paddingEnd="4dp"
+    android:paddingEnd="3dp"
     android:paddingBottom="1dp">
 
     <TextView
@@ -29,10 +33,14 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:ellipsize="end"
-        android:fontFamily="sans-serif-medium"
+        android:fallbackLineSpacing="false"
+        android:fontFamily="relative"
         android:gravity="end"
         android:includeFontPadding="false"
+        android:letterSpacing="-0.04"
         android:maxLines="1"
+        android:shadowColor="#01000000"
+        android:shadowRadius="4"
         android:textColor="@color/kst_field_text"
         android:textSize="24sp" />
 

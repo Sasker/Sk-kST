@@ -180,6 +180,54 @@ Para segmentos con **parciales** (marcas intermedias que se ponen en el programa
 En inglés los parciales son `S1`, `S2`… (*split*). También se puede elegir en las casillas de los
 campos compuestos configurables.
 
+## Datos de la salida
+
+Seis datos de los sensores del Karoo, que no dependen del segmento. Se pueden usar sueltos o en las
+casillas de los compuestos configurables. Sin dato, `--`. El texto va en negro o en blanco según el fondo.
+
+| Campo | Muestra | Color de fondo |
+|---|---|---|
+| **kST Pulso** | Pulso actual (`152`) | Zona de pulso, según las zonas del perfil del Karoo |
+| **kST Desnivel** | Pendiente suavizada (`6,2%`) | Por pendiente; gris si estás parado |
+| **kST Velocidad** | Media de 3 s del Karoo (`24,6`) | — |
+| **kST Ascenso** | Ascenso acumulado (`842`) | — |
+| **kST Temperatura** | Temperatura (`18°`) | Nueve tramos |
+| **kST Marcha** | Piñón (`9`), o plato y piñón con más de un plato (`2-9`) | Ninguno con la batería bien, `#FCA40E` baja, `#D7040A` crítica |
+
+**Zonas de pulso** (paleta Barberfish). El color depende de cuántas zonas tengas:
+
+| Zonas | Colores, de la primera a la última |
+|---|---|
+| 5 | `#5CC066` `#B2D40F` `#F5E313` `#FCA40E` `#D7040A` |
+| 6 | los de 5 y `#7404A8` |
+| 7 | `#5CC066` `#B2D40F` `#F5E313` `#FCA40E` `#ED6707` `#D7040A` `#7404A8` |
+| 8 | `#3298C4` y los de 7 |
+| 9 | `#1A74B3` `#3298C4` y los de 7 |
+
+**Desnivel** (colores de Barberfish, tramos propios). Recta de mínimos cuadrados sobre los últimos 30 m: hasta recorrerlos no
+hay valor. El suavizado se conserva 1 minuto al cambiar de página.
+
+| Pendiente | Color | | Pendiente | Color |
+|---|---|---|---|---|
+| ≥ 20 % | `#7404A8` | | ≥ 4 % | `#B2D40F` |
+| ≥ 16 % | `#D7040A` | | ≥ −2 % | `#5CC066` |
+| ≥ 13 % | `#ED6707` | | ≥ −6 % | `#3298C4` |
+| ≥ 10 % | `#FCA40E` | | ≥ −10 % | `#1A74B3` |
+| ≥ 7 % | `#F5E313` | | por debajo | `#104F89` |
+
+**Temperatura** (°C, límite superior incluido):
+
+| Hasta | −5 | 2 | 9 | 14 | 20 | 25 | 30 | 35 | más |
+|---|---|---|---|---|---|---|---|---|---|
+| Color | `#7404A8` | `#1A74B3` | `#3298C4` | `#5CC066` | `#B2D40F` | `#F5E313` | `#FCA40E` | `#ED6707` | `#D7040A` |
+
+**Batería del cambio.** El Karoo da un estado, no un porcentaje: 0 nueva, 1 buena, 2 ok, 3 baja, 4 crítica
+(orden de `BatteryStatus` en karoo-ext, como en su ejemplo oficial). Con dos cambios cuenta el peor. El
+valor recibido se escribe en el registro (`Batería del cambio: …`).
+
+**Ahorro**: cada sensor se escucha solo mientras un campo de la página visible lo usa, y una sola vez
+aunque lo usen varios.
+
 ## Campos compuestos
 
 Varios datos en un mismo hueco, al estilo de KDoubleType, Barberfish y VinHKE. Cada casilla muestra
@@ -197,9 +245,17 @@ completa (relación ancho/alto ≥ 2,2), y otra para hueco estrecho (media fila)
 | **kST HUD** | 4 | Tiempo · Restante · Δ PR · Δ AVG | 1×4 | 2×2 | Sí |
 | **kST HUD referencias** | 4 | PR · AVG · Δ PR · Δ AVG | 1×4 | 2×2 | Sí |
 | **kST Panel** | 6 | Tiempo · Restante · Proyección · PR · Δ PR · Δ AVG | 2×3 | 3×2 | Sí |
-| **kST Segmento + panel** | 6 + progreso | Igual que el Panel, con la franja de Segmento + progreso encima (40 % del alto) | 2×3 | 3×2 | Sí |
+| **kST Libre 3** | 3 | Pulso · Desnivel · Velocidad | 1×3 | 1×3 | Sí |
+| **kST Libre 4** | 4 | Pulso · Desnivel · Velocidad · Marcha | 1×4 | 1×4 | Sí |
+| **kST Libre 6** | 6 | Pulso · Desnivel · Temperatura · Velocidad · Ascenso · Marcha | 2×3 | 2×3 | Sí |
+| **kST Segmento + HUD3** | 3 + progreso | Δ PR · Pulso · Desnivel | 1×3 | 1×3 | Sí |
+| **kST Segmento + HUD4** | 4 + progreso | Δ PR · Restante · Pulso · Desnivel | 1×4 | 2×2 | Sí |
+| **kST Segmento + HUD6** | 6 + progreso | Igual que el Panel | 2×3 | 3×2 | Sí |
 
-**kST Segmento + panel** está pensado para **páginas de 2 filas**, junto al Perfil. El Karoo decide
+Los **Segmento + HUD** llevan encima la franja de Segmento + progreso. El HUD6 es el antiguo «Segmento +
+panel»: conserva su identificador (`segment-panel`), así que no se pierde de las páginas ya montadas.
+
+**kST Segmento + HUD6** está pensado para **páginas de 2 filas**, junto al Perfil. El Karoo decide
 cuánto alto da a cada campo: en una página con este campo y el Perfil le dio 1/3 frente a 2/3. Una
 extensión no puede pedir más espacio, así que el campo se adapta a lo que recibe:
 
@@ -219,7 +275,8 @@ extensión no puede pedir más espacio, así que el campo se adapta a lo que rec
   transmite lo esencial.
 
 **Configuración**: en la app Sk-kST del Karoo, sección *Campos compuestos*, eliges el dato de cada
-casilla entre Tiempo, Restante, Proyección, PR, Media 6, Δ PR y Δ Media 6. El nombre del segmento no
+casilla entre los del segmento (Tiempo, Restante, Proyección, PR, Media 6, Δ PR, Δ Media 6 y Parcial) y
+los de la salida (Pulso, Desnivel, Velocidad, Ascenso, Temperatura y Marcha). El nombre del segmento no
 se ofrece porque no cabe en una celda. Los cambios se aplican al momento, sin reiniciar.
 
 ### kST Segmento + progreso (fila completa)
@@ -247,6 +304,8 @@ sea la página (8 o 10 casillas, campos anchos o estrechos).
 - **Cabeceras** (icono + etiqueta): pequeñas, 11 sp. En ruta importan poco.
 - **Línea secundaria** ("6 pasadas", "antes 7:00", distancia y desnivel del segmento): solo aparece si
   deja sitio para un valor legible.
+- **Tipo de letra**: los números, con la de los campos nativos (`relative`, más estrecha); los valores con
+  letras (nombres, «Anulado»), con la normal, porque a la nativa le faltan las tildes.
 - **Campos compuestos**: cada casilla con la letra más grande que le cabe (ver arriba).
 
 ## Avisos
@@ -285,7 +344,7 @@ no se muestra el previo y sale directamente el de inicio. Solo se avisa una vez 
 | Avisos en pantalla (incluido el de 100 m) | sí/no | sí |
 | Inicio y meta de los segmentos en el mapa | sí/no | sí |
 | Modo pruebas (no guarda pasadas ni PR; para salidas simuladas) | sí/no | no |
-| Datos de cada casilla de los compuestos configurables | 8 datos posibles | ver «Campos compuestos» |
+| Datos de cada casilla de los compuestos configurables | 14 datos posibles | ver «Campos compuestos» |
 
 En la pantalla, cada campo compuesto aparece en su **propio recuadro** con el título, el número de
 casillas y su disposición en fila completa (p. ej. `6 casillas · 2×3 en fila completa`). Las casillas

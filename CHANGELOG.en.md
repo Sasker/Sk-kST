@@ -8,6 +8,15 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
 ## Unreleased
 
 - **PC from the terminal:** closing with Ctrl+C no longer shows a Python error; it says “Sk-kST closed.”.
+- **Karoo, ride values:** six new fields, on their own or as a cell of any configurable composite:
+  **Heart rate** (your zone's colour), **Grade** (smoothed, coloured), **Speed** (3 s average), **Ascent**,
+  **Temperature** (nine colours) and electronic shifting **Gear** (orange on low battery, red when
+  critical). Colours and smoothing from [Barberfish](https://github.com/jpweytjens/Barberfish).
+- **Karoo, Segment + HUD:** now with **3, 4 or 6 cells**. The 6-cell one is the former “Segment + panel”:
+  it stays on your pages with the cells you chose.
+- **Karoo, free composites:** **Free 3**, **Free 4** and **Free 6** (3 + 3), always horizontal.
+- **Karoo, larger numbers:** values use the native fields' narrower typeface and fill the cell better:
+  in three columns they grow by 30 to 50%.
 
 ## 0.9.3 · 12 December 2026
 

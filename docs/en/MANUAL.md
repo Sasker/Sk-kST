@@ -187,11 +187,16 @@ colours.
 | **Remaining** | Distance to the finish (before starting, to the start). In km: `0.25` is 250 m |
 | **Profile** | Segment profile coloured by grade, with your position (white) and your ghost's (blue). Splits are dashed lines |
 | **Split** | Before the first split, the distance to it. Afterwards, your gap to the PR **at the last split** (coloured), held until the next one, and the distance to the next |
-| **Composite** | Several values in one slot: PR \| AVG 6, Δ PR \| Δ AVG 6, Triple, HUD, Panel, Segment + progress and **Segment + panel** (for 2-row pages next to the Profile). In the configurable ones you choose the value of each cell in the Sk-kST app |
+| **Heart rate** | Your heart rate, in your zone's colour (using the zones set up on the Karoo) |
+| **Grade** | Smoothed current grade, coloured. Grey when stopped |
+| **Speed** · **Ascent** | Smoothed speed (3 s average) · total ascent of the ride |
+| **Temperature** | Coloured, from purple (−5 °C or below) to red (above 35 °C) |
+| **Gear** | Electronic shifting gear. Orange background on low battery, red when critical |
+| **Composite** | Several values in one slot: PR \| AVG 6, Δ PR \| Δ AVG 6, Triple, HUD, Panel, **Free 3, 4 and 6**, Segment + progress and **Segment + HUD3, HUD4 and HUD6** (progress on top, cells below). In the configurable ones you choose the value of each cell in the Sk-kST app |
 
 Some possible pages (top: inside the segment; bottom: finishing with a new PR):
 
-| 2 rows: *Segment + panel* and *Profile* | *Segment + progress*, *Triple*, *PR \| AVG* and *Δ PR \| Δ AVG* | *Triple* in a column |
+| 2 rows: *Segment + HUD6* and *Profile* | *Segment + progress*, *Triple*, *PR \| AVG* and *Δ PR \| Δ AVG* | *Triple* in a column |
 |---|---|---|
 | <img src="../img/karoo-pagina-perfil-dentro.png" width="180"> | <img src="../img/karoo-pagina-paneles-dentro.png" width="180"> | <img src="../img/karoo-pagina-columna-dentro.png" width="180"> |
 | <img src="../img/karoo-pagina-perfil-nuevo-pr.png" width="180"> | <img src="../img/karoo-pagina-paneles-nuevo-pr.png" width="180"> | <img src="../img/karoo-pagina-columna-nuevo-pr.png" width="180"> |

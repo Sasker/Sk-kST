@@ -26,6 +26,19 @@
         icon="@drawable/ic_kst_delta" graphical="true" />
     <DataType typeId="split-delta" displayName="@string/f_split" description="@string/f_split_d"
         icon="@drawable/ic_kst_delta" graphical="true" />
+    <!-- Datos de la salida (sensores nativos del Karoo) con los colores de Barberfish. -->
+    <DataType typeId="ride-hr" displayName="@string/f_hr" description="@string/f_hr_d"
+        icon="@drawable/ic_kst_heart" graphical="true" />
+    <DataType typeId="ride-grade" displayName="@string/f_grade" description="@string/f_grade_d"
+        icon="@drawable/ic_kst_grade" graphical="true" />
+    <DataType typeId="ride-speed" displayName="@string/f_speed" description="@string/f_speed_d"
+        icon="@drawable/ic_kst_speed" graphical="true" />
+    <DataType typeId="ride-ascent" displayName="@string/f_ascent" description="@string/f_ascent_d"
+        icon="@drawable/ic_kst_ascent" graphical="true" />
+    <DataType typeId="ride-temperature" displayName="@string/f_temperature" description="@string/f_temperature_d"
+        icon="@drawable/ic_kst_temperature" graphical="true" />
+    <DataType typeId="ride-gear" displayName="@string/f_gear" description="@string/f_gear_d"
+        icon="@drawable/ic_kst_gear" graphical="true" />
     <!-- Campos compuestos (MultiId): varias casillas en un hueco, cada una con su color.
          La disposición se adapta a la forma del hueco; los configurables se eligen en la app. -->
     <DataType typeId="pr-average" displayName="@string/f_pr_average" description="@string/f_pr_average_d"
@@ -40,7 +53,17 @@
         icon="@drawable/ic_kst_pr" graphical="true" />
     <DataType typeId="panel" displayName="@string/f_panel" description="@string/f_panel_d"
         icon="@drawable/ic_kst_average" graphical="true" />
+    <DataType typeId="free-3" displayName="@string/f_free3" description="@string/f_free3_d"
+        icon="@drawable/ic_kst_heart" graphical="true" />
+    <DataType typeId="free-4" displayName="@string/f_free4" description="@string/f_free4_d"
+        icon="@drawable/ic_kst_heart" graphical="true" />
+    <DataType typeId="free-6" displayName="@string/f_free6" description="@string/f_free6_d"
+        icon="@drawable/ic_kst_heart" graphical="true" />
     <DataType typeId="segment-progress" displayName="@string/f_progress" description="@string/f_progress_d"
+        icon="@drawable/ic_kst_segment" graphical="true" />
+    <DataType typeId="segment-hud3" displayName="@string/f_segment_hud3" description="@string/f_segment_hud3_d"
+        icon="@drawable/ic_kst_segment" graphical="true" />
+    <DataType typeId="segment-hud4" displayName="@string/f_segment_hud4" description="@string/f_segment_hud4_d"
         icon="@drawable/ic_kst_segment" graphical="true" />
     <DataType typeId="segment-panel" displayName="@string/f_segment_panel" description="@string/f_segment_panel_d"
         icon="@drawable/ic_kst_segment" graphical="true" />

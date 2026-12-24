@@ -188,11 +188,16 @@ estado y sus colores.
 | **Restante** | Distancia hasta la meta (antes de empezar, hasta el inicio). En km: `0,25` son 250 m |
 | **Perfil** | Perfil del segmento coloreado por pendiente, con tu posición (blanco) y la de tu fantasma (azul). Los parciales, como líneas discontinuas |
 | **Parcial** | Antes del primer parcial, lo que falta hasta él. Después, tu diferencia con el PR **en el último parcial** (con color), fija hasta el siguiente, y lo que falta para el próximo |
-| **Compuestos** | Varios datos en un hueco: PR \| AVG, Δ PR \| Δ AVG, Triple, HUD, Panel, Segmento + progreso y **Segmento + panel** (para páginas de 2 filas junto al Perfil). En los configurables eliges el dato de cada casilla en la app Sk-kST |
+| **Pulso** | Tu pulso, con el color de tu zona (según las zonas configuradas en el Karoo) |
+| **Desnivel** | Pendiente actual suavizada, con color. En gris si estás parado |
+| **Velocidad** · **Ascenso** | Velocidad suavizada (media de 3 s) · ascenso acumulado de la salida |
+| **Temperatura** | Con color, del morado (−5 °C o menos) al rojo (más de 35 °C) |
+| **Marcha** | Marcha del cambio electrónico. Fondo naranja con batería baja y rojo si es crítica |
+| **Compuestos** | Varios datos en un hueco: PR \| AVG, Δ PR \| Δ AVG, Triple, HUD, Panel, **Libre 3, 4 y 6**, Segmento + progreso y **Segmento + HUD3, HUD4 y HUD6** (progreso arriba y casillas debajo). En los configurables eliges el dato de cada casilla en la app Sk-kST |
 
 Algunas páginas posibles (arriba, dentro del segmento; abajo, al terminar con un nuevo PR):
 
-| 2 filas: *Segmento + panel* y *Perfil* | *Segmento + progreso*, *Triple*, *PR \| AVG* y *Δ PR \| Δ AVG* | *Triple* en columna |
+| 2 filas: *Segmento + HUD6* y *Perfil* | *Segmento + progreso*, *Triple*, *PR \| AVG* y *Δ PR \| Δ AVG* | *Triple* en columna |
 |---|---|---|
 | <img src="../img/karoo-pagina-perfil-dentro.png" width="180"> | <img src="../img/karoo-pagina-paneles-dentro.png" width="180"> | <img src="../img/karoo-pagina-columna-dentro.png" width="180"> |
 | <img src="../img/karoo-pagina-perfil-nuevo-pr.png" width="180"> | <img src="../img/karoo-pagina-paneles-nuevo-pr.png" width="180"> | <img src="../img/karoo-pagina-columna-nuevo-pr.png" width="180"> |

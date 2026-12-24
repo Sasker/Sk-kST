@@ -10,7 +10,7 @@ import kotlin.math.roundToInt
 
 /** Campos numéricos/de texto (el perfil es gráfico y va aparte). typeId = el de extension_info.xml.
  *  Sus etiquetas, en cada idioma, están en [Texts]. */
-enum class FieldId(val typeId: String) {
+enum class FieldId(val typeId: String, /** Dato de la salida (sensores del Karoo), no del segmento. */ val ride: Boolean = false) {
     SEGMENT("segment"),
     TIME("time"),
     PR("pr"),
@@ -20,6 +20,12 @@ enum class FieldId(val typeId: String) {
     AVERAGE("average"),
     DELTA_AVERAGE("delta-average"),
     SPLIT("split-delta"),
+    HEART_RATE("ride-hr", ride = true),
+    GRADE("ride-grade", ride = true),
+    SPEED("ride-speed", ride = true),
+    ASCENT("ride-ascent", ride = true),
+    TEMPERATURE("ride-temperature", ride = true),
+    GEAR("ride-gear", ride = true),
 }
 
 /**
@@ -32,13 +38,43 @@ fun FieldView.forCell(id: FieldId, t: UiText) = copy(label = if (label == t.labe
 enum class Tone { NONE, BETTER, NEUTRAL, WORSE, HIGHLIGHT }
 
 /** Lo que pinta un campo: cabecera, valor grande, línea secundaria opcional y color. */
-data class FieldView(val label: String, val value: String, val sub: String? = null, val tone: Tone = Tone.NONE)
+data class FieldView(
+    val label: String,
+    val value: String,
+    val sub: String? = null,
+    val tone: Tone = Tone.NONE,
+    /** Fondo de los datos de la salida (zonas, desnivel…); manda sobre [tone]. */
+    val swatch: Swatch? = null,
+)
 
 /** Formato de cada campo en cada momento (especificación: docs/CAMPOS.md). */
 object Fields {
     const val NONE = "--"
 
-    fun render(id: FieldId, d: Display, s: DisplaySettings): FieldView = with(Texts.of(s.lang)) { renderIn(id, d, s) }
+    fun render(id: FieldId, d: Display, s: DisplaySettings, ride: RideData = RideData()): FieldView =
+        with(Texts.of(s.lang)) { if (id.ride) ride(id, ride, s) else renderIn(id, d, s) }
+
+    /** Datos de la salida: no dependen del segmento, solo del último valor del sensor. */
+    private fun UiText.ride(id: FieldId, r: RideData, s: DisplaySettings): FieldView {
+        val (value, swatch) = when (id) {
+            FieldId.HEART_RATE -> r.heartRate?.let { "$it" to RideColors.heartRate(it, r.profile.hrZoneMax) }
+            FieldId.GRADE -> r.grade?.let {
+                "${signed(it.percent, 1, decimalSep)}%" to if (it.stale) Swatch.MUTED else RideColors.grade(it.percent)
+            }
+            FieldId.SPEED -> r.speedMs?.let { decimal(it * if (s.metric) 3.6 else 2.2369363, 1, decimalSep) to null }
+            FieldId.ASCENT -> r.ascentM?.let { decimal(if (r.profile.metricElevation) it else it * 3.28084, 0, decimalSep) to null }
+            FieldId.TEMPERATURE -> r.temperatureC?.let {
+                "${signed(if (r.profile.metricTemperature) it else it * 1.8 + 32, 0, decimalSep)}°" to RideColors.temperature(it)
+            }
+            FieldId.GEAR -> r.gear?.rear?.let { rear ->
+                // Con un solo plato basta el piñón; con dos o más, "2-9".
+                val front = r.gear.front?.takeIf { (r.gear.frontMax ?: it) > 1 }
+                (if (front != null) "$front-$rear" else "$rear") to RideColors.battery(r.battery)
+            } ?: (NONE to RideColors.battery(r.battery))
+            else -> null
+        } ?: (NONE to null)
+        return FieldView(label(id), value, swatch = swatch)
+    }
 
     private fun UiText.renderIn(id: FieldId, d: Display, s: DisplaySettings): FieldView = when (id) {
         FieldId.SEGMENT -> segment(d, s)
@@ -79,6 +115,7 @@ object Fields {
             is Display.Result -> delta(id, if (d.completed) d.averageBeforeS?.let { d.elapsedS - it } else null, s)
             else -> view(id, NONE)
         }
+        else -> view(id, NONE) // los de la salida van por [ride]
     }
 
     fun tone(deltaS: Double?, thresholdS: Double): Tone = when {
@@ -184,6 +221,12 @@ object Fields {
     }
 
     private fun UiText.view(id: FieldId, value: String) = FieldView(label(id), value)
+
+    /** Con signo y sin "-0". */
+    private fun signed(v: Double, digits: Int, sep: Char): String {
+        val abs = decimal(abs(v), digits, sep)
+        return if (v < 0 && abs.any { it in '1'..'9' }) "-$abs" else abs
+    }
 
     private fun decimal(v: Double, digits: Int, sep: Char): String =
         "%.${digits}f".format(java.util.Locale.ROOT, max(0.0, v)).replace('.', sep)

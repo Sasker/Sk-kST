@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Celda "en línea" (huecos anchos y bajos): etiqueta a la izquierda, valor grande a la derecha. -->
+<!-- Celda "en línea" (huecos anchos y bajos): etiqueta a la izquierda, valor grande a la derecha.
+     La sombra (invisible) solo sirve para que no se recorte el último signo: con letterSpacing
+     negativo Android mide el texto más corto de lo que se dibuja. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/cell_root"
     android:layout_width="0dp"
@@ -8,6 +10,8 @@
     android:background="@drawable/kst_cell_border"
     android:gravity="center_vertical"
     android:orientation="horizontal"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:paddingStart="6dp"
     android:paddingEnd="6dp">
 
@@ -42,10 +46,14 @@
         android:layout_height="match_parent"
         android:layout_weight="1"
         android:ellipsize="end"
-        android:fontFamily="sans-serif-medium"
+        android:fallbackLineSpacing="false"
+        android:fontFamily="relative"
         android:gravity="end|center_vertical"
         android:includeFontPadding="false"
+        android:letterSpacing="-0.04"
         android:maxLines="1"
+        android:shadowColor="#01000000"
+        android:shadowRadius="4"
         android:textColor="@color/kst_field_text"
         android:textSize="24sp" />
 </LinearLayout>
