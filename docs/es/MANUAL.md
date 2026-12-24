@@ -195,6 +195,10 @@ estado y sus colores.
 | **Marcha** | Marcha del cambio electrónico. Fondo naranja con batería baja y rojo si es crítica |
 | **Compuestos** | Varios datos en un hueco: PR \| AVG, Δ PR \| Δ AVG, Triple, HUD, Panel, **Libre 3, 4 y 6**, Segmento + progreso y **Segmento + HUD3, HUD4 y HUD6** (progreso arriba y casillas debajo). En los configurables eliges el dato de cada casilla en la app Sk-kST |
 
+Colores de la pendiente, los mismos en **Desnivel**, en **Perfil** y en los perfiles del programa del PC:
+
+![Colores según la pendiente y perfil de ejemplo](../img/pendiente-colores.svg)
+
 Algunas páginas posibles (arriba, dentro del segmento; abajo, al terminar con un nuevo PR):
 
 | 2 filas: *Segmento + HUD6* y *Perfil* | *Segmento + progreso*, *Triple*, *PR \| AVG* y *Δ PR \| Δ AVG* | *Triple* en columna |

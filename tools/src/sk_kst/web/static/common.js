@@ -25,9 +25,9 @@ const fmtDate = (iso) => new Date(iso).toLocaleDateString(LOCALE, { day: "2-digi
 const fmtDateTime = (iso) => new Date(iso).toLocaleString(LOCALE, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-// Bandas "Turbo" de pendiente (las mismas que el campo de perfil del Karoo).
-const GRADE_BANDS = [[15, "#8E1201"], [12, "#BC2900"], [9, "#DD4700"], [6, "#FE932C"], [3, "#F1D749"],
-  [0, "#B0F94D"], [-3, "#30F0A9"], [-6, "#2BC7F0"], [-9, "#5783E9"], [-Infinity, "#401C4C"]];
+// Tramos de pendiente (los mismos que los campos Perfil y Desnivel del Karoo: RideColors.grade).
+const GRADE_BANDS = [[20, "#7404A8"], [16, "#D7040A"], [13, "#ED6707"], [10, "#FCA40E"], [7, "#F5E313"],
+  [4, "#B2D40F"], [-2, "#5CC066"], [-6, "#3298C4"], [-10, "#1A74B3"], [-Infinity, "#104F89"]];
 const gradeColor = (g) => GRADE_BANDS.find(([min]) => g >= min)[1];
 
 let toastTimer;
@@ -105,7 +105,10 @@ function smoothGrade(elev, k, step_m) {
 
 // Leyenda de las bandas de pendiente (las mismas del Karoo).
 function gradeLegendHTML() {
-  const labels = ["≥15", "12", "9", "6", "3", "0", "−3", "−6", "−9", "<−9"];
+  const labels = GRADE_BANDS.map(([min], i) => {
+    const n = (v) => String(v).replace("-", "−");
+    return i === 0 ? "≥" + min : min === -Infinity ? "<" + n(GRADE_BANDS[i - 1][0]) : n(min);
+  });
   return `<span class="glabel">${t("Pendiente %", "Grade %")}</span>` + GRADE_BANDS.map(([, c], i) =>
     `<span class="gchip" style="background:${c}"></span><span class="glabel">${labels[i]}</span>`).join("");
 }

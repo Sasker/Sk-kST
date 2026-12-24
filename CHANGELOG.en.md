@@ -15,6 +15,8 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
 - **Karoo, Segment + HUD:** now with **3, 4 or 6 cells**. The 6-cell one is the former “Segment + panel”:
   it stays on your pages with the cells you chose.
 - **Karoo, free composites:** **Free 3**, **Free 4** and **Free 6** (3 + 3), always horizontal.
+- **Profiles in the Grade colours:** the Profile field and the PC program's profiles and maps use the same
+  bands (green from −2 to 4%, purple from 20%).
 - **Karoo, larger numbers:** values use the native fields' narrower typeface and fill the cell better:
   in three columns they grow by 30 to 50%.
 

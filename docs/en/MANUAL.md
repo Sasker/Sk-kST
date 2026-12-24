@@ -194,6 +194,10 @@ colours.
 | **Gear** | Electronic shifting gear. Orange background on low battery, red when critical |
 | **Composite** | Several values in one slot: PR \| AVG 6, Δ PR \| Δ AVG 6, Triple, HUD, Panel, **Free 3, 4 and 6**, Segment + progress and **Segment + HUD3, HUD4 and HUD6** (progress on top, cells below). In the configurable ones you choose the value of each cell in the Sk-kST app |
 
+Grade colours, the same in **Grade**, in **Profile** and in the PC program's profiles:
+
+![Colours by grade and sample profile](../img/pendiente-colores.svg)
+
 Some possible pages (top: inside the segment; bottom: finishing with a new PR):
 
 | 2 rows: *Segment + HUD6* and *Profile* | *Segment + progress*, *Triple*, *PR \| AVG* and *Δ PR \| Δ AVG* | *Triple* in a column |

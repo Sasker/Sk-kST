@@ -128,20 +128,25 @@ guardado en el historial (PR y Media 6).
 | Resultado | `0,00` |
 
 ### 7. kST Perfil (gráfico)
-- Perfil de elevación del segmento coloreado por pendiente con las bandas **Turbo** de Barberfish:
+- Perfil de elevación del segmento coloreado por pendiente, con los **mismos tramos que *kST Desnivel*** (y que los
+  perfiles del programa del PC). Colores de Barberfish, tramos propios:
 
-  | Pendiente | Color |
-  |---|---|
-  | ≥15 % | `#8E1201` |
-  | ≥12 % | `#BC2900` |
-  | ≥9 % | `#DD4700` |
-  | ≥6 % | `#FE932C` |
-  | ≥3 % | `#F1D749` |
-  | ≥0 % | `#B0F94D` |
-  | ≥−3 % | `#30F0A9` |
-  | ≥−6 % | `#2BC7F0` |
-  | ≥−9 % | `#5783E9` |
-  | por debajo | `#401C4C` |
+  ![Tramos de pendiente y perfil de ejemplo](img/pendiente-colores.svg)
+
+  | Pendiente | Color | Código |
+  |---|---|---|
+  | 20 % o más | Lila | `#7404A8` |
+  | 16 a 20 % | Rojo | `#D7040A` |
+  | 13 a 16 % | Naranja oscuro | `#ED6707` |
+  | 10 a 13 % | Naranja | `#FCA40E` |
+  | 7 a 10 % | Amarillo | `#F5E313` |
+  | 4 a 7 % | Lima | `#B2D40F` |
+  | −2 a 4 % | Verde | `#5CC066` |
+  | −6 a −2 % | Celeste | `#3298C4` |
+  | −10 a −6 % | Azul | `#1A74B3` |
+  | menos de −10 % | Azul oscuro | `#104F89` |
+
+  Cada tramo incluye su límite inferior: un 4,0 % ya es lima.
 
 - **Bolita blanca**: tu posición. **Bolita azul**: el fantasma de la referencia (PR o Media 6).
 - **Cabecera**: pendiente actual y desnivel que queda.
@@ -204,16 +209,9 @@ casillas de los compuestos configurables. Sin dato, `--`. El texto va en negro o
 | 8 | `#3298C4` y los de 7 |
 | 9 | `#1A74B3` `#3298C4` y los de 7 |
 
-**Desnivel** (colores de Barberfish, tramos propios). Recta de mínimos cuadrados sobre los últimos 30 m: hasta recorrerlos no
-hay valor. El suavizado se conserva 1 minuto al cambiar de página.
+**Desnivel**. Recta de mínimos cuadrados sobre los últimos 30 m: hasta recorrerlos no hay valor. El suavizado se conserva 1 minuto al cambiar de página.
 
-| Pendiente | Color | | Pendiente | Color |
-|---|---|---|---|---|
-| ≥ 20 % | `#7404A8` | | ≥ 4 % | `#B2D40F` |
-| ≥ 16 % | `#D7040A` | | ≥ −2 % | `#5CC066` |
-| ≥ 13 % | `#ED6707` | | ≥ −6 % | `#3298C4` |
-| ≥ 10 % | `#FCA40E` | | ≥ −10 % | `#1A74B3` |
-| ≥ 7 % | `#F5E313` | | por debajo | `#104F89` |
+Tramos y colores: los de *kST Perfil* (ver la gráfica y la tabla de ese campo).
 
 **Temperatura** (°C, límite superior incluido):
 

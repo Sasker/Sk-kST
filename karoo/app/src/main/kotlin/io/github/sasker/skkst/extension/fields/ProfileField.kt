@@ -40,7 +40,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Campo gráfico de perfil: elevación del segmento coloreada por pendiente (bandas Turbo), tu
+ * Campo gráfico de perfil: elevación del segmento coloreada por pendiente (tramos del Desnivel), tu
  * posición (bolita blanca) y el fantasma de la referencia (bolita azul).
  *
  * Ahorro: el perfil coloreado se dibuja una vez por segmento y tamaño; en cada refresco solo se

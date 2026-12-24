@@ -18,14 +18,8 @@ data class ProfileView(
 )
 
 object Profiles {
-    /** Bandas "Turbo" de pendiente (Barberfish GradeBands.TURBO_GRADE_BANDS): (mínimo %, color ARGB). */
-    val TURBO: List<Pair<Double, Long>> = listOf(
-        15.0 to 0xFF8E1201, 12.0 to 0xFFBC2900, 9.0 to 0xFFDD4700, 6.0 to 0xFFFE932C, 3.0 to 0xFFF1D749,
-        0.0 to 0xFFB0F94D, -3.0 to 0xFF30F0A9, -6.0 to 0xFF2BC7F0, -9.0 to 0xFF5783E9,
-        Double.NEGATIVE_INFINITY to 0xFF401C4C,
-    )
-
-    fun gradeColor(pct: Double): Long = TURBO.first { pct >= it.first }.second
+    /** Color (ARGB) de una pendiente: los mismos tramos que el campo Desnivel. */
+    fun gradeColor(pct: Double): Long = RideColors.grade(pct).argb
 
     fun of(d: Display): ProfileView = when (d) {
         is Display.Active -> ProfileView(

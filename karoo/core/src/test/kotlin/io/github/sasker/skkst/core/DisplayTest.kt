@@ -121,8 +121,8 @@ class DisplayTest {
         val seg = Previews.SEGMENT
         assertEquals(4.0, Profiles.gradeAt(seg, 100.0), 0.3)
         assertEquals(seg.elevGainM, Profiles.ascentLeft(seg, 0.0), 0.5)
-        assertEquals(0xFFDD4700, Profiles.gradeColor(9.5))
-        assertEquals(0xFF401C4C, Profiles.gradeColor(-20.0))
+        assertEquals(0xFFF5E313, Profiles.gradeColor(9.5))
+        assertEquals(0xFF104F89, Profiles.gradeColor(-20.0))
     }
 
     @Test
