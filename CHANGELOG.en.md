@@ -7,47 +7,61 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
 
 ## Unreleased
 
-- **PC from the terminal:** closing with Ctrl+C no longer shows a Python error; it says “Sk-kST closed.”.
-- **PC, average speed fixed:** in Polar files (and others that do not update the position every second) the
-  moving time came out halved and the average speed almost doubled. It was also slightly short on the
-  Karoo. When you open the new version, your activities are recalculated once, automatically.
-- **PC, activity type:** ride, indoor ride, walk, weights… detected automatically, and you can change it.
-  Activities and Summary can be filtered by type, and activities without GPS are stored too.
-- **PC, ride analysis** (in Route, collapsed): style, load, time in each heart-rate zone, your segments and
+Nothing yet.
+
+## 0.10.0 · 27 December 2026
+
+The first time you open the PC program it will recalculate your activities: a few minutes if you have hundreds.
+
+### PC: how you train
+
+- **Ride analysis** (in Route, collapsed): style, load, time in each heart-rate zone, your segments and
   the other climbs with their pace and estimated watts (click to zoom in and see their
   heart-rate and estimated power zones), and the heart rate and its zones drawn on the profile.
-- **PC, Fitness tab:** performance on your segments at the same heart rate (how fast you are), training, fatigue
-  and freshness (how much you train), hours by effort and a yearly summary.
-- **PC, tips** (in Fitness): what to do each week depending on the days you can ride and how loaded you are, and
-  one single thing to improve, from your history.
-- **PC, compare rides** (button in Route): it finds the ones you did on the same or a very similar route and
-  tells where you gained or lost time, only on the stretches in common and without stops.
-- **PC, progress on each segment** (on its page, collapsed): whether you climb faster **at the same heart
+- **Progress on each segment** (on its page, collapsed): whether you climb faster **at the same heart
   rate**, year by year, with your best year and the estimated W/kg.
-- **PC, route difficulty:** an index from distance, climbing and ramps, in Route and in Activities, which can now
+- **Compare rides** (button in Route): it finds the ones you did on the same or a very similar route and
+  tells where you gained or lost time, only on the stretches in common and without stops.
+- **Fitness tab:** performance on your segments at the same heart rate (how fast you are), training, fatigue
+  and freshness (how much you train), hours by effort and a yearly summary.
+- **Tips** (in Fitness): what to do each week depending on the days you can ride and how loaded you are, and
+  one single thing to improve, from your history.
+- **Route difficulty:** an index from distance, climbing and ramps, in Route and in Activities, which can now
   be sorted by any column.
-- **PC, GPX files with points without position** (indoor rides, watches without signal): they no longer fail to
-  import.
-- **PC, athlete profile** (in Summary): weight by period; maximum, threshold and resting heart rate by year,
+- **Athlete profile** (in Summary): weight by period; maximum, threshold and resting heart rate by year,
   estimated from your rides if you do not type them; and zones by Karvonen, by maximum or by threshold.
+
+### PC: everything else
+
+- **Average speed fixed:** in Polar files (and others that do not update the position every second) the
+  moving time came out halved and the average speed almost doubled. It was also slightly short on the
+  Karoo. When you open the new version, your activities are recalculated once, automatically.
+- **Activity type:** ride, indoor ride, walk, weights… detected automatically, and you can change it.
+  Activities and Summary can be filtered by type, and activities without GPS are stored too.
+- **GPX files with points without position** (indoor rides, watches without signal): they no longer fail to
+  import.
 - **Syncing after a replay:** if the stable app timed a simulated ride (karoo-ride-replay), its effort could
   get in as a false PR. The PC now discards it.
-- **Karoo, ride values:** six new fields, on their own or as a cell of any configurable composite:
+- **PC from the terminal:** closing with Ctrl+C no longer shows a Python error; it says “Sk-kST closed.”.
+
+### Karoo
+
+- **Ride values:** six new fields, on their own or as a cell of any configurable composite:
   **Heart rate** (your zone's colour), **Grade** (smoothed, coloured), **Speed** (3 s average), **Ascent**,
   **Temperature** (nine colours) and electronic shifting **Gear** (orange on low battery, red when
   critical). Colours and smoothing from [Barberfish](https://github.com/jpweytjens/Barberfish).
-- **Karoo, Segment + HUD:** now with **3, 4 or 6 cells**. The 6-cell one is the former “Segment + panel”:
+- **Segment + HUD:** now with **3, 4 or 6 cells**. The 6-cell one is the former “Segment + panel”:
   it stays on your pages with the cells you chose.
-- **Karoo, free composites:** **Free 3**, **Free 4** and **Free 6** (3 + 3), always horizontal.
+- **Free composites:** **Free 3**, **Free 4** and **Free 6** (3 + 3), always horizontal.
 - **Clearer alerts:** each colour means one thing (blue information, green better, grey about the same, red
   worse, gold new PR, purple voided). Finishing without a PR is no longer always grey: the alert says
   whether you beat your average, with two short notes.
 - **Profiles in the Grade colours:** the Profile field and the PC program's profiles and maps use the same
   bands (green from −2 to 4%, purple from 20%).
+- **Larger numbers:** values use the native fields' narrower typeface and fill the cell better:
+  in three columns they grow by 30 to 50%.
 - **Page editor samples:** the ghost was drawn the wrong way round (in front when you were faster). During
   rides it was always right.
-- **Karoo, larger numbers:** values use the native fields' narrower typeface and fill the cell better:
-  in three columns they grow by 30 to 50%.
 
 ## 0.9.3 · 12 December 2026
 

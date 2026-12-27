@@ -183,6 +183,9 @@ Con **capturas** de la web y del Karoo, y las mismas en el `manifest.json` (`scr
   desde la web (fallaba con 422 desde la 0.5.0) y puerto fijo 8768 para la variante Dev.
 - **v0.9.3 (2026-12-12):** proyección a tu ritmo frente a la referencia; en Mis segmentos, parciales de
   cada pasada plegables y acumulados; avisos de versión nueva cortos (notas breves y una captura).
+- **v0.10.0 (2026-12-27):** Karoo: datos de la salida en los campos, Segmento + HUD 3/4/6, compuestos libres y
+  avisos con un significado por color. PC: análisis deportivo con el pulso (cada salida, evolución en segmentos,
+  comparar salidas, pestaña Forma con consejos, dificultad), tipo de actividad y perfil deportivo.
 
 ### Orden propuesto
 

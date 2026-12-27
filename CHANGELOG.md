@@ -7,46 +7,60 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
 
 ## Sin publicar
 
-- **PC desde la terminal:** cerrar con Ctrl+C ya no muestra un error de Python; dice «Sk-kST cerrado.».
-- **PC, velocidad media corregida:** en los ficheros del Polar (y de otros que no cambian la posición cada
-  segundo) el tiempo en movimiento salía a la mitad y la velocidad media, casi al doble. También era algo
-  corto en el Karoo. Al abrir la versión nueva, tus actividades se recalculan solas una vez.
-- **PC, tipo de actividad:** bici, rodillo, caminata, pesas… se detecta solo y se puede cambiar a mano.
-  Actividades y Resumen se pueden filtrar por tipo, y se guardan también las que no tienen GPS.
-- **PC, análisis de cada salida** (en Ruta, plegado): estilo, carga, tiempo en cada zona de pulso, tus
+Nada todavía.
+
+## 0.10.0 · 27 de diciembre de 2026
+
+La primera vez que abras el programa del PC, recalculará tus actividades: unos minutos si tienes cientos.
+
+### PC: análisis de cómo entrenas
+
+- **Análisis de cada salida** (en Ruta, plegado): estilo, carga, tiempo en cada zona de pulso, tus
   segmentos y las demás subidas con su ritmo y vatios estimados (clic para ampliarlas y ver sus
   zonas de pulso y de potencia estimada), y el pulso y sus zonas dibujados en el perfil.
-- **PC, pestaña Forma:** rendimiento en tus segmentos con el mismo pulso (lo rápido que vas), entrenamiento,
-  fatiga y frescura (cuánto entrenas), horas por esfuerzo y resumen por años.
-- **PC, consejos** (en Forma): qué hacer cada semana según los días que puedas salir y lo cargado que estés, y
-  una sola cosa que mejorar, a partir de tu historial.
-- **PC, comparar salidas** (botón en Ruta): encuentra las que hiciste por la misma ruta o muy parecida y dice
-  dónde ganaste o perdiste tiempo, solo en los tramos en común y sin contar paradas.
-- **PC, evolución en cada segmento** (en su ficha, plegada): si subes más rápido **con el mismo pulso**, año a
+- **Evolución en cada segmento** (en su ficha, plegada): si subes más rápido **con el mismo pulso**, año a
   año, con tu mejor año y los W/kg estimados.
-- **PC, dificultad de la ruta:** un índice por distancia, desnivel y rampas, en Ruta y en Actividades, que ahora
+- **Comparar salidas** (botón en Ruta): encuentra las que hiciste por la misma ruta o muy parecida y dice
+  dónde ganaste o perdiste tiempo, solo en los tramos en común y sin contar paradas.
+- **Pestaña Forma:** rendimiento en tus segmentos con el mismo pulso (lo rápido que vas), entrenamiento,
+  fatiga y frescura (cuánto entrenas), horas por esfuerzo y resumen por años.
+- **Consejos** (en Forma): qué hacer cada semana según los días que puedas salir y lo cargado que estés, y
+  una sola cosa que mejorar, a partir de tu historial.
+- **Dificultad de la ruta:** un índice por distancia, desnivel y rampas, en Ruta y en Actividades, que ahora
   se puede ordenar por cualquier columna.
-- **PC, GPX con puntos sin posición** (rodillo, relojes sin señal): ya no dan error al importarlos.
-- **PC, perfil deportivo** (en Resumen): peso por periodos; pulso máximo, umbral y reposo por años,
+- **Perfil deportivo** (en Resumen): peso por periodos; pulso máximo, umbral y reposo por años,
   estimados con tus salidas si no los escribes; y zonas por Karvonen, por el máximo o por el umbral.
+
+### PC: lo demás
+
+- **Velocidad media corregida:** en los ficheros del Polar (y de otros que no cambian la posición cada
+  segundo) el tiempo en movimiento salía a la mitad y la velocidad media, casi al doble. También era algo
+  corto en el Karoo. Al abrir la versión nueva, tus actividades se recalculan solas una vez.
+- **Tipo de actividad:** bici, rodillo, caminata, pesas… se detecta solo y se puede cambiar a mano.
+  Actividades y Resumen se pueden filtrar por tipo, y se guardan también las que no tienen GPS.
+- **GPX con puntos sin posición** (rodillo, relojes sin señal): ya no dan error al importarlos.
 - **Sincronizar tras una reproducción:** si la app estable cronometraba una salida simulada
   (karoo-ride-replay), su pasada podía entrar como un PR falso. Ahora el PC la descarta.
-- **Karoo, datos de la salida:** seis campos nuevos, sueltos o como casilla de cualquier compuesto
+- **PC desde la terminal:** cerrar con Ctrl+C ya no muestra un error de Python; dice «Sk-kST cerrado.».
+
+### Karoo
+
+- **Datos de la salida:** seis campos nuevos, sueltos o como casilla de cualquier compuesto
   configurable: **Pulso** (color de tu zona), **Desnivel** (suavizado, con color), **Velocidad** (media
   de 3 s), **Ascenso**, **Temperatura** (nueve colores) y **Marcha** del cambio electrónico (naranja con
   batería baja, rojo si es crítica). Colores y suavizado, de [Barberfish](https://github.com/jpweytjens/Barberfish).
-- **Karoo, Segmento + HUD:** ahora con **3, 4 o 6 casillas**. El de 6 es el antiguo «Segmento + panel»:
+- **Segmento + HUD:** ahora con **3, 4 o 6 casillas**. El de 6 es el antiguo «Segmento + panel»:
   sigue en tus páginas con las casillas que elegiste.
-- **Karoo, compuestos libres:** **Libre 3**, **Libre 4** y **Libre 6** (3 + 3), siempre en horizontal.
+- **Compuestos libres:** **Libre 3**, **Libre 4** y **Libre 6** (3 + 3), siempre en horizontal.
 - **Avisos más claros:** cada color significa una sola cosa (azul información, verde mejor, gris casi igual,
   rojo peor, dorado nuevo PR, morado anulado). Al terminar sin PR, el aviso ya no es siempre gris: dice si
   has ido mejor o peor que tu media, y suenan dos notas cortas.
 - **Perfiles con los colores del Desnivel:** el campo Perfil y los perfiles y mapas del programa del PC usan
   los mismos tramos (verde de −2 a 4 %, lila desde el 20 %).
+- **Números más grandes:** los valores usan la letra de los campos nativos, más estrecha, y llenan
+  mejor la casilla: en tres columnas crecen entre un 30 y un 50 %.
 - **Ejemplos del editor de páginas:** el fantasma salía al revés (por delante cuando ibas mejor). En ruta
   siempre fue correcto.
-- **Karoo, números más grandes:** los valores usan la letra de los campos nativos, más estrecha, y llenan
-  mejor la casilla: en tres columnas crecen entre un 30 y un 50 %.
 
 ## 0.9.3 · 12 de diciembre de 2026
 
