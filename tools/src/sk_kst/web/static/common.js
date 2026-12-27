@@ -140,7 +140,7 @@ function gradeLegendHTML() {
     return i === 0 ? "≥" + min : min === -Infinity ? "<" + n(GRADE_BANDS[i - 1][0]) : n(min);
   });
   return `<span class="glabel">${t("Pendiente %", "Grade %")}</span>` + GRADE_BANDS.map(([, c], i) =>
-    `<span class="gchip" style="background:${c}"></span><span class="glabel">${labels[i]}</span>`).join("");
+    `<span class="gchip" style="background:${c}"></span><span class="glabel">${labels[i]}</span>`).reverse().join(""); // de bajada a subida
 }
 
 // Perfil remuestreado cada step metros (con un suavizado ligero) a partir de [[dist, ele], ...]:
