@@ -22,6 +22,10 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
   tells where you gained or lost time, only on the stretches in common and without stops.
 - **PC, progress on each segment** (on its page, collapsed): whether you climb faster **at the same heart
   rate**, year by year, with your best year and the estimated W/kg.
+- **PC, route difficulty:** an index from distance, climbing and ramps, in Route and in Activities, which can now
+  be sorted by any column.
+- **PC, GPX files with points without position** (indoor rides, watches without signal): they no longer fail to
+  import.
 - **PC, athlete profile** (in Summary): weight by period; maximum, threshold and resting heart rate by year,
   estimated from your rides if you do not type them; and zones by Karvonen, by maximum or by threshold.
 - **Syncing after a replay:** if the stable app timed a simulated ride (karoo-ride-replay), its effort could

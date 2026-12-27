@@ -22,6 +22,9 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
   dónde ganaste o perdiste tiempo, solo en los tramos en común y sin contar paradas.
 - **PC, evolución en cada segmento** (en su ficha, plegada): si subes más rápido **con el mismo pulso**, año a
   año, con tu mejor año y los W/kg estimados.
+- **PC, dificultad de la ruta:** un índice por distancia, desnivel y rampas, en Ruta y en Actividades, que ahora
+  se puede ordenar por cualquier columna.
+- **PC, GPX con puntos sin posición** (rodillo, relojes sin señal): ya no dan error al importarlos.
 - **PC, perfil deportivo** (en Resumen): peso por periodos; pulso máximo, umbral y reposo por años,
   estimados con tus salidas si no los escribes; y zonas por Karvonen, por el máximo o por el umbral.
 - **Sincronizar tras una reproducción:** si la app estable cronometraba una salida simulada

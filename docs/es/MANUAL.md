@@ -156,6 +156,13 @@ cámbialo en el desplegable que sale al elegirla en **Actividades** o en **Ruta*
 detectado. Las pasadas por los segmentos solo cuentan en bici: si marcas una salida como caminata, sus
 pasadas se quitan, y vuelven si la cambias a bici.
 
+**Dificultad.** Cada salida en bici lleva un índice, en **Actividades** y en **Ruta**: sus kilómetros más lo que
+cuesta subir (100 m de desnivel cuentan como 3,5 km, y más en rampas de más del 8 %). Hasta 30 es fácil; hasta
+50, moderada; hasta 75, exigente; hasta 110, dura; más, muy dura. Mide la **ruta**, no cómo de fuerte fuiste, y
+no sabe si el terreno es técnico.
+
+En **Actividades**, haz clic en una cabecera para ordenar por ella; otro clic, al revés.
+
 **Perfil deportivo** (abajo del todo en **Resumen**, plegado). De aquí salen las zonas, la carga y los vatios
 del **Análisis**; si cambias algo, se nota al momento, también en las salidas antiguas:
 

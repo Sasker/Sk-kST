@@ -39,6 +39,11 @@ POWER_WINDOW_M = 150.0
 # Parte de lo que mueves en un esfuerzo de esos segundos que podrías mantener una hora.
 HOUR_SHARE = ((480, 0.90), (1200, 0.95), (1800, 0.97), (3600, 1.0))
 
+# Dificultad de una ruta en bici, en «kilómetros equivalentes»: cada 100 m de subida cuestan como 3,5 km llanos
+# (sale de la física y de cientos de salidas de MTB reales), y más si la rampa pasa del 8 %.
+CLIMB_KM_PER_100M = 3.5
+STEEP_FROM, STEEP_SPAN, STEEP_MAX = 8.0, 10.0, 2.0  # el doble a partir del 18 %
+
 HARD_SHARE = 0.80  # de la reserva: donde empieza la Z4 de Karvonen
 HARD_MIN_S = 70 * 60.0
 
@@ -108,6 +113,21 @@ def _elevation_grid(track: Track) -> list[float] | None:
     xs, ys = [d for d, _ in known], [e for _, e in known]
     raw = [geo.interp(xs, ys, k * CLIMB_STEP_M) for k in range(int(track.length_m // CLIMB_STEP_M) + 1)]
     return [sum(w) / len(w) for w in (raw[max(0, k - CLIMB_SMOOTH):k + CLIMB_SMOOTH + 1] for k in range(len(raw)))]
+
+
+def difficulty(track: Track) -> int | None:
+    """Índice de dificultad: distancia más lo que pesan las subidas. No sabe nada de lo técnico del terreno."""
+    elev = _elevation_grid(track)
+    if elev is None:
+        return None
+    climbing = 0.0
+    for k in range(len(elev) - 1):
+        up = elev[k + 1] - elev[k]
+        if up > 0:
+            a, b = max(0, k - 1), min(len(elev) - 1, k + 2)
+            grade = (elev[b] - elev[a]) / ((b - a) * CLIMB_STEP_M) * 100
+            climbing += up * min(STEEP_MAX, 1 + max(0.0, grade - STEEP_FROM) / STEEP_SPAN)
+    return round(track.length_m / 1000 + climbing / 100 * CLIMB_KM_PER_100M)
 
 
 def find_climbs(elev: list[float]) -> list[tuple[int, int]]:

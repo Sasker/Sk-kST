@@ -24,7 +24,7 @@ from .library import Library, _locked, now_iso
 from .matcher import Effort, find_efforts, iso
 from .metrics import STATS_VERSION, average_hr, hr_metrics, ride_stats
 from .model import Track
-from .analysis import climb_efforts
+from .analysis import climb_efforts, difficulty
 from .similar import RouteShape, route_cells, similarity
 from .sports import SEGMENT_SPORTS, SPORTS, detect, sport_of
 
@@ -616,7 +616,7 @@ def _computed(t: Track, distance_m: float) -> dict:
     stats = ride_stats(t)
     if not t.points:
         stats["moving_s"] = round(_bare_seconds(t))  # sin GPS no se sabe cuándo paras
-    return stats | {"sport_auto": detect(t.sport, bool(t.points), distance_m, stats["moving_s"])}
+    return stats | {"difficulty": difficulty(t) if t.points else None} | {"sport_auto": detect(t.sport, bool(t.points), distance_m, stats["moving_s"])}
 
 
 def _gain(t: Track) -> float:

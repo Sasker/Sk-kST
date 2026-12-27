@@ -471,6 +471,7 @@ def create_app(library: Library) -> FastAPI:
     def activity_view(a: dict, counts: dict[str, int]) -> dict:
         keys = ("id", "name", "original_name", "started_at", "elapsed_s", "distance_m", "elev_gain_m", "file")
         extra = {k: a.get(k) for k in ("moving_s", "avg_hr", "max_hr", "title")}
+        extra["difficulty"] = a.get("difficulty") if sport_of(a) in SEGMENT_SPORTS else None  # pensado para bici
         extra |= {"sport": sport_of(a), "sport_auto": a.get("sport_auto"), "sport_manual": "sport" in a, "gps": a["bbox"] is not None}
         return {k: a[k] for k in keys} | extra | {"passes": counts.get(a["id"], 0)}
 

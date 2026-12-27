@@ -5,7 +5,7 @@ from datetime import timedelta
 import pytest
 from conftest import ROUTE
 
-from sk_kst.analysis import (climb_efforts, climbs, effort, find_climbs, hour_power, hr_profile, power_zone, style, training_load,
+from sk_kst.analysis import (climb_efforts, climbs, difficulty, effort, find_climbs, hour_power, hr_profile, power_zone, style, training_load,
                              zone_limits, zone_times)
 from sk_kst.athlete import estimate_power, hr_for_year, power_for_year
 from sk_kst.model import Track, TrackPoint
@@ -103,6 +103,23 @@ def test_power_threshold_and_zones():
     est = estimate_power(acts, eff)
     assert est == {"2026": 2.5}  # el 4,0 suelto se descarta, y con una sola salida un año no se estima
     assert power_for_year("2021", est) == 2.5 and power_for_year("2021", {}) is None
+
+
+def test_difficulty():
+    from sk_kst.synth import make_track
+
+    route = [(0.0, 0.0), (20000.0, 0.0)]
+
+    def hilly(grade):  # 1 km de subida, llano y vuelta a bajar, cada 4 km: +500·grade/10 m en total
+        def ele(d):
+            x = d % 4000
+            return min(x, 1000) * grade / 100 if x < 2000 else max(0.0, 3000 - x) * grade / 100
+        return difficulty(make_track(route, 5.0, ele=ele))
+
+    assert difficulty(make_track(route, 5.0, ele=lambda d: 100.0)) == 20  # llana: sus kilómetros
+    assert hilly(6) == pytest.approx(20 + 3 * 3.5, abs=1)  # 5 subidas de 60 m
+    assert hilly(16) == pytest.approx(20 + 8 * 3.5 * 1.8, abs=3)  # en rampas duras, cada metro pesa más
+    assert difficulty(make_track(route, 5.0)) is None  # sin altitud
 
 
 def test_segments_join_the_climbs():

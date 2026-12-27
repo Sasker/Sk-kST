@@ -29,6 +29,11 @@ const SPORTS = {
   run: t("Correr", "Run"), swim: t("Natación", "Swim"), strength: t("Pesas", "Weights"),
   workout: t("Entrenamiento", "Workout"), other: t("Otro", "Other"),
 };
+// Dificultad de la ruta (km equivalentes en llano) en palabras.
+const DIFFICULTY = [[30, t("fácil", "easy")], [50, t("moderada", "moderate")], [75, t("exigente", "demanding")], [110, t("dura", "hard")], [Infinity, t("muy dura", "very hard")]];
+const difficultyName = (d) => DIFFICULTY.find(([max]) => d < max)[1];
+const DIFFICULTY_HELP = t("Kilómetros equivalentes en llano: la distancia más lo que cuesta subir (100 m, como 3,5 km; más en rampas de más del 8 %). No tiene en cuenta lo técnico del terreno.",
+  "Equivalent flat kilometres: the distance plus the cost of climbing (100 m, like 3.5 km; more on ramps over 8%). It does not consider how technical the terrain is.");
 // Desplegable para cambiar el tipo de una actividad; la primera opción vuelve al detectado.
 function sportSelectHTML(a) {
   const auto = SPORTS[a.sport_auto] || SPORTS.bike;

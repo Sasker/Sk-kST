@@ -93,6 +93,29 @@ def test_watch_copy_without_gps_of_a_recorded_ride_is_a_duplicate(tmp_path):
     assert len(r.added) == 1 and [f for f, _ in r.duplicates] == ["reloj.tcx"]
 
 
+def test_gpx_with_points_without_position(tmp_path):
+    """Relojes que graban pulso sin señal, o rodillo exportado a GPX: un punto sin posición no lo invalida."""
+    from sk_kst.io import read_track
+
+    def pt(s, pos="", hr=120):
+        at = (DEFAULT_START + timedelta(seconds=s)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return f"<trkpt{pos}><time>{at}</time><extensions><gpxtpx:hr>{hr}</gpxtpx:hr></extensions></trkpt>"
+
+    def gpx(points, kind):
+        return ('<gpx version="1.1" creator="x" xmlns="http://www.topografix.com/GPX/1/1" xmlns:gpxtpx="http://g/x"><trk>'
+                f"<type>{kind}</type><trkseg>{points}</trkseg></trk></gpx>")
+
+    mixed = tmp_path / "paseo.gpx"
+    mixed.write_text(gpx("".join(pt(s, f' lat="{41 + s * 1e-5}" lon="2"') for s in range(0, 600, 10)) + pt(5) + pt(3), "walk"), encoding="utf-8")
+    t = read_track(mixed)
+    assert len(t.points) == 60 and [hr for _, hr in t.bare] == [120, 120] and t.bare[0][0] < t.bare[1][0]
+    indoor = tmp_path / "rodillo.gpx"
+    indoor.write_text(gpx("".join(pt(s) for s in range(0, 1800, 5)), "virtualride"), encoding="utf-8")
+    store = ActivityStore(Library(tmp_path / "lib"))
+    r = store.import_files([indoor, mixed])
+    assert r.errors == [] and {a["sport_auto"] for a in r.added} == {"indoor", "hike"}
+
+
 def test_previously_discarded_files_are_read_again(tmp_path):
     store = ActivityStore(Library(tmp_path / "lib"))
     f = tmp_path / "pesas.tcx"

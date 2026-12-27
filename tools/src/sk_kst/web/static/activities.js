@@ -33,12 +33,37 @@ function speedText(a) {
   return s && a.gps ? dec((a.distance_m / s) * 3.6, 1) : "--";
 }
 
+// Orden de la lista: clic en una cabecera; otra vez, al revés. Lo que no tiene dato va siempre al final.
+const ACT_SORT = {
+  date: (a) => a.started_at, name: (a) => (a.title || a.name).toLowerCase(), dist: (a) => (a.gps ? a.distance_m : null), time: (a) => a.elapsed_s,
+  speed: (a) => (a.gps ? a.distance_m / (a.moving_s || a.elapsed_s || 1) : null), hr: (a) => a.avg_hr, gain: (a) => (a.gps ? a.elev_gain_m : null),
+  diff: (a) => a.difficulty, passes: (a) => a.passes,
+};
+AC.sort = { key: "date", desc: true };
+function sortActivities(rows) {
+  const f = ACT_SORT[AC.sort.key], dir = AC.sort.desc ? -1 : 1;
+  return rows.sort((a, b) => {
+    const x = f(a), y = f(b);
+    if (x == null || y == null) return (x == null) - (y == null);
+    return x < y ? -dir : x > y ? dir : a.started_at < b.started_at ? 1 : -1;
+  });
+}
+$("actHead").addEventListener("click", (e) => {
+  const key = e.target.dataset.sort; if (!key) return;
+  AC.sort = { key, desc: AC.sort.key === key ? !AC.sort.desc : key !== "name" };
+  renderActivities();
+});
+
 function renderActivities() {
+  for (const th of $("actHead").querySelectorAll("[data-sort]")) {
+    if (th.dataset.sort === AC.sort.key) th.setAttribute("aria-sort", AC.sort.desc ? "descending" : "ascending"); else th.removeAttribute("aria-sort");
+  }
   fillSportFilter($("actSport"), AC.list, "skkst-act-sport");
   const q = $("actFilter").value.trim().toLowerCase(), only = $("actOnlyPasses").checked, sport = $("actSport").value;
   const rows = AC.list.filter((a) => (!only || a.passes) && (!sport || a.sport === sport) &&
     (!q || a.name.toLowerCase().includes(q) || (a.title || "").toLowerCase().includes(q) ||
       a.started_at.startsWith(q) || fmtDate(a.started_at).includes(q)));
+  sortActivities(rows);
   $("actCount").textContent = AC.list.length ? (rows.length === AC.list.length ? AC.list.length : t(`${rows.length} de ${AC.list.length}`, `${rows.length} of ${AC.list.length}`)) : "";
   $("actEmpty").hidden = AC.list.length > 0;
   $("actRows").innerHTML = rows.map((a) => `
@@ -50,6 +75,7 @@ function renderActivities() {
       <td class="n">${speedText(a)}</td>
       <td class="n">${a.avg_hr ? `${a.avg_hr}` : '<span class="muted">--</span>'}</td>
       <td class="n">${a.gps ? `+${Math.round(a.elev_gain_m)} m` : "--"}</td>
+      <td class="n" title="${a.difficulty ? difficultyName(a.difficulty) : ""}">${a.difficulty || '<span class="muted">--</span>'}</td>
       <td class="n">${a.passes ? `<b>${a.passes}</b>` : '<span class="muted">0</span>'}</td>
       <td class="r"><button class="icon" data-route>${t("Ver ruta", "View route")}</button></td>
     </tr>`).join("");

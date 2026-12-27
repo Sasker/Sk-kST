@@ -156,6 +156,13 @@ the drop-down shown when you pick it in **Activities** or in **Route**; **Automa
 detected one. Efforts on segments only count on rides: mark an activity as a walk and its efforts are
 removed, and they come back if you change it to a ride.
 
+**Difficulty.** Every ride has an index, in **Activities** and in **Route**: its kilometres plus the cost of
+climbing (100 m of ascent count as 3.5 km, and more on ramps over 8%). Up to 30 is easy; up to 50, moderate; up
+to 75, demanding; up to 110, hard; above, very hard. It measures the **route**, not how hard you went, and it
+does not know whether the terrain is technical.
+
+In **Activities**, click a column header to sort by it; click again to reverse.
+
 **Athlete profile** (at the very bottom of **Summary**, collapsed). The zones, load and watts of the **Analysis**
 come from here; if you change something you see it at once, also in old rides:
 

@@ -90,8 +90,9 @@ function renderRouteSide(d) {
            [a.gps ? `${dec(speed, 1)} km/h` : "--", t("velocidad media", "average speed")],
            [a.avg_hr ? `${a.avg_hr} ${t("ppm", "bpm")}` : "--",
             a.max_hr ? t(`pulso medio · máx. ${a.max_hr}`, `average HR · max ${a.max_hr}`) : t("pulso medio", "average HR")],
-           [String(d.efforts.length), t("segmentos", "segments")]]
-          .map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join("")}
+           [String(d.efforts.length), t("segmentos", "segments")],
+           ...(a.difficulty ? [[String(a.difficulty), `${t("dificultad", "difficulty")} · ${difficultyName(a.difficulty)}`, DIFFICULTY_HELP]] : [])]
+          .map(([v, l, help]) => `<div class="stat"${help ? ` title="${esc(help)}"` : ""}><b>${esc(v)}</b><span>${l}</span></div>`).join("")}
       </div>
     </section>
     <section>

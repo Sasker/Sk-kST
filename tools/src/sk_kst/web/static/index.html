@@ -181,11 +181,13 @@
       <select id="actSport" class="filterSel" hidden></select>
     </div>
     <table class="acts">
-      <thead><tr><th data-en="Date">Fecha</th><th data-en="Name">Nombre</th><th class="n" data-en="Distance">Distancia</th>
-        <th class="n" data-en="Duration">Duración</th>
-        <th class="n" title="Velocidad media en movimiento, km/h" data-en-title="Average moving speed, km/h">km/h</th>
-        <th class="n" title="Pulso medio" data-en-title="Average heart rate" data-en="bpm">ppm</th>
-        <th class="n" data-en="Elevation">Desnivel</th><th class="n" data-en="Efforts">Pasadas</th><th></th></tr></thead>
+      <thead id="actHead"><tr><th data-sort="date" data-en="Date">Fecha</th><th data-sort="name" data-en="Name">Nombre</th><th class="n" data-sort="dist" data-en="Distance">Distancia</th>
+        <th class="n" data-sort="time" data-en="Duration">Duración</th>
+        <th class="n" data-sort="speed" title="Velocidad media en movimiento, km/h" data-en-title="Average moving speed, km/h">km/h</th>
+        <th class="n" data-sort="hr" title="Pulso medio" data-en-title="Average heart rate" data-en="bpm">ppm</th>
+        <th class="n" data-sort="gain" data-en="Elevation">Desnivel</th>
+        <th class="n" data-sort="diff" data-en="Difficulty" title="Kilómetros equivalentes en llano, contando lo que cuesta subir" data-en-title="Equivalent flat kilometres, counting the cost of climbing">Dificultad</th>
+        <th class="n" data-sort="passes" data-en="Efforts">Pasadas</th><th></th></tr></thead>
       <tbody id="actRows"></tbody>
     </table>
     <div id="actEmpty" class="muted empty" hidden data-en="No saved activities. Add them on the left.">No hay actividades guardadas. Añádelas desde la izquierda.</div>
