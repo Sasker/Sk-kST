@@ -23,6 +23,7 @@ from .. import __version__
 from .. import geo
 from ..analysis import POWER_ZONES, climbs, effort, hr_profile, power_zone, zone_limits
 from ..activities import ActivityStore, ImportResult, near_start
+from ..advice import MAX_DAYS, PLACES, advice
 from ..athlete import Athlete, AthleteError, estimate_hr, estimate_power, hr_for_year, power_for_year
 from ..evolution import evolution
 from ..fitness import fill_missing, performance, series, summary
@@ -55,6 +56,12 @@ class AthleteRequest(BaseModel):
     weights: list[dict] = []
     hr: dict[str, dict] = {}
     zones: str | None = None  # método para las zonas; None = no cambiarlo
+
+
+class PlanRequest(BaseModel):
+    improve: bool = True
+    days: int | None = Field(default=None, ge=1, le=MAX_DAYS)  # None = lo que sueles salir
+    place: str = "any"
 
 
 class PairRequest(BaseModel):
@@ -682,14 +689,24 @@ def create_app(library: Library) -> FastAPI:
                          "hours": round((a.get("moving_s") or a["elapsed_s"]) / 3600, 2), "load": e["load"] if e else None,
                          "style": e["style"] if e else None, "zones_s": [z[0] + z[1] + z[2], z[3], z[4] + z[5]] if z else None})
         if not any(r["load"] is not None for r in rows):
-            return {"today": None, "days": [], "activities": [], "quarters": []}  # sin pulso no hay nada que medir
+            return {"today": None, "days": [], "activities": [], "quarters": [], "advice": None}  # sin pulso no hay nada que medir
         rows = fill_missing(rows)
         days = series(rows, date.today())
         evs = [evolution(library.passes(s["id"], s["version"]), s, lambda y: hr.get(y) or hr_for_year(y, doc["hr"], est), lambda d: None)
                for s in library.segments()]
         quarters, perf_years, perf_now = performance([e for e in evs if e], date.today())
-        return {"today": summary(days, rows, perf_years, perf_now), "activities": rows, "quarters": quarters,
+        now = date.today()
+        tips = advice(rows, days, hr_for_year(str(now.year), doc["hr"], est), doc["plan"], now)
+        return {"advice": tips, "today": summary(days, rows, perf_years, perf_now), "activities": rows, "quarters": quarters,
                 "days": [[d["day"], d["load"], d["fitness"], d["fatigue"], d["form"]] for d in days]}
+
+    @app.put("/api/plan")
+    def put_plan(req: PlanRequest):
+        """Ajustes de los consejos de la pestaña Forma."""
+        if req.place not in PLACES:
+            raise HTTPException(400, tr(f"Sitio desconocido: {req.place}", f"Unknown place: {req.place}"))
+        athlete.save_plan(req.model_dump())
+        return {"ok": True}
 
     @app.get("/api/athlete")
     def get_athlete():

@@ -18,6 +18,8 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
   heart-rate and estimated power zones), and the heart rate and its zones drawn on the profile.
 - **PC, Fitness tab:** performance on your segments at the same heart rate (how fast you are), training, fatigue
   and freshness (how much you train), hours by effort and a yearly summary.
+- **PC, tips** (in Fitness): what to do each week depending on the days you can ride and how loaded you are, and
+  one single thing to improve, from your history.
 - **PC, compare rides** (button in Route): it finds the ones you did on the same or a very similar route and
   tells where you gained or lost time, only on the stretches in common and without stops.
 - **PC, progress on each segment** (on its page, collapsed): whether you climb faster **at the same heart

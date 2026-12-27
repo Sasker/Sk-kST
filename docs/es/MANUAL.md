@@ -228,6 +228,12 @@ otra vuelta a casa no estropean la comparación.
 - **Horas por semana o por mes**, repartidas en esfuerzo suave, medio y fuerte.
 - **Año a año:** horas, carga, entrenamiento y rendimiento. En verde, tu mejor año.
 
+- **Consejos:** qué hacer **esta semana** con los días que tengas. Una salida es siempre **libre**, la de siempre;
+  las demás son distintas: suaves si vienes cargado o de un parón, o de series si estás descansado, con el pulso
+  al que hacerlas. Se marcan solas cuando las haces. Encima, **una sola cosa que mejorar**, con el dato que lo
+  dice. Elige cuántos días puedes salir (si no, usa lo que sueles) y por dónde. Si no quieres mejorar, pulsa
+  **No me interesa** y desaparece.
+
 Elige arriba de 3 meses a todo el historial. Pasa el ratón para ver cada día y haz clic para abrir su salida.
 Es una orientación, no un consejo médico: si te encuentras mal, descansa aunque la gráfica diga otra cosa.
 

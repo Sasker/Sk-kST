@@ -220,6 +220,28 @@ table.evTable td:first-child, table.evTable th:first-child { text-align: left; }
 .fitRef { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
 .fitYears tbody tr { cursor: default !important; }
 
+/* Consejos */
+.tips > summary { font-size: 14px; font-weight: 600; color: var(--text); }
+.tips { margin-top: 0; }
+.tips h3 { margin-top: 14px; }
+.tipsSet { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 10px 0; font-size: 12.5px; }
+.tipsSet label { display: flex; align-items: center; gap: 6px; margin: 0; }
+.tipsSet select { width: auto; margin: 0; padding: 4px 6px; font-size: 12.5px; }
+.tipsSet button, .tipsOff button { background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.tipFocus { border-left: 3px solid var(--accent); background: var(--hover); border-radius: 0 8px 8px 0; padding: 8px 12px; max-width: 900px; }
+.tipFocus b { display: block; margin-bottom: 2px; }
+.tipList { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+.tip { display: flex; gap: 10px; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+.tip p { margin: 2px 0 0; font-size: 12.5px; }
+.tip .num { flex: none; background: none; border: 2px solid var(--border); }
+.tip.done .num { background: var(--ok); border-color: var(--ok); color: #fff; }
+.tip.skipped { opacity: .55; }
+.tipHabits { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 18px; }
+.tipHabits p { flex: 1 1 320px; margin: 0; }
+.tipWeeks { display: flex; align-items: flex-end; gap: 3px; height: 36px; }
+.tipWeeks i { width: 10px; background: #257de0; border-radius: 2px; }
+.tipWeeks i.none { background: var(--border); }
+
 /* Comparar salidas */
 #cmpList { max-height: 320px; overflow: auto; }
 .cmpPick h2 { display: flex; align-items: center; gap: 6px; }

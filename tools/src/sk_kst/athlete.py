@@ -2,7 +2,7 @@
 
     <library>/athlete.json
       {"format": 1, "weights": [{"from": "2017-08", "kg": 80.0}], "hr": {"2021": {"max": 188, "threshold": 168}},
-       "zones": "karvonen"}
+       "zones": "karvonen", "plan": {"improve": true, "days": 2, "place": "any"}}
 
 Cada peso vale desde su mes hasta el siguiente (el primero, también para lo anterior). El pulso que no se
 escribe se estima con las salidas de ese año, así que el perfil funciona sin rellenar nada.
@@ -46,16 +46,21 @@ class Athlete:
     def load(self) -> dict:
         doc = json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
         return {"format": 1, "weights": doc.get("weights", []), "hr": doc.get("hr", {}),
-                "zones": doc.get("zones", DEFAULT_METHOD)}
+                "zones": doc.get("zones", DEFAULT_METHOD), "plan": doc.get("plan", {})}
 
     @_locked
     def save(self, weights: list[dict], hr: dict[str, dict], zones: str | None = None) -> dict:
         zones = zones or self.load()["zones"]
         if zones not in ZONE_METHODS:
             raise AthleteError(tr(f"Método de zonas desconocido: {zones}", f"Unknown zone method: {zones}"))
-        doc = {"format": 1, "weights": _check_weights(weights), "hr": _check_hr(hr), "zones": zones}
+        doc = {"format": 1, "weights": _check_weights(weights), "hr": _check_hr(hr), "zones": zones, "plan": self.load()["plan"]}
         _write_json(self.path, doc)
         return doc
+
+    @_locked
+    def save_plan(self, plan: dict) -> None:
+        """Ajustes de los consejos: {improve, days (None: lo que sueles hacer), place}."""
+        _write_json(self.path, self.load() | {"plan": plan})
 
     def weight_at(self, day: str) -> float | None:
         """Peso en una fecha ISO («2021-05-30…»)."""

@@ -228,6 +228,12 @@ so a detour or another way home does not spoil the comparison.
 - **Hours per week or month**, split into easy, medium and hard effort.
 - **Year by year:** hours, load, training and performance. In green, your best year.
 
+- **Tips:** what to do **this week** with the days you have. One ride is always **free**, your usual one; the
+  others are different: easy if you are loaded or back from a break, or intervals if you are rested, with the
+  heart rate to do them at. They are ticked off when you do them. Above, **one single thing to improve**, with
+  the figure behind it. Choose how many days you can ride (otherwise, your usual) and where. If you do not want
+  to improve, press **Not interested** and it goes away.
+
 Choose from 3 months to your whole history at the top. Hover to see each day and click to open its ride. It is
 a guide, not medical advice: if you feel unwell, rest even if the chart says otherwise.
 

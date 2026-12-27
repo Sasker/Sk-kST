@@ -18,6 +18,8 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
   zonas de pulso y de potencia estimada), y el pulso y sus zonas dibujados en el perfil.
 - **PC, pestaña Forma:** rendimiento en tus segmentos con el mismo pulso (lo rápido que vas), entrenamiento,
   fatiga y frescura (cuánto entrenas), horas por esfuerzo y resumen por años.
+- **PC, consejos** (en Forma): qué hacer cada semana según los días que puedas salir y lo cargado que estés, y
+  una sola cosa que mejorar, a partir de tu historial.
 - **PC, comparar salidas** (botón en Ruta): encuentra las que hiciste por la misma ruta o muy parecida y dice
   dónde ganaste o perdiste tiempo, solo en los tramos en común y sin contar paradas.
 - **PC, evolución en cada segmento** (en su ficha, plegada): si subes más rápido **con el mismo pulso**, año a

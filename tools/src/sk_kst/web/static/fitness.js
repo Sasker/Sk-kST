@@ -47,6 +47,7 @@ function renderFitness() {
       ${card(t("Fatiga", "Fatigue"), n.fatigue, t("carga de la última semana", "load of the last week"))}
       ${card(t("Frescura", "Freshness"), signed(n.form), `<b>${name}</b>: ${why}`)}
     </div>
+    ${tipsHTML(FT.data.advice)}
     ${FT.data.quarters.length > 1 ? `<section class="fitPanel">
       <h3>${t("Rendimiento en tus segmentos", "Performance on your segments")}</h3>
       <p class="hint">${t("Por trimestres: lo rápido que vas con el mismo pulso, juntando todos tus segmentos. 100 es tu media de siempre; 110, un 10 % más rápido. No depende de cuánto entrenas: es el resultado.",
@@ -71,6 +72,92 @@ function renderFitness() {
     </section>`;
   drawFitness();
 }
+
+// ---------- consejos ---------------------------------------------------------------------------
+const TIPS = { open: true };
+try { TIPS.open = localStorage.getItem("skkst-tips-open") !== "0"; } catch { /* sin almacenamiento */ }
+const REASONS = {
+  fresh: t("Llegas descansado: buen momento para apretar en una salida.", "You are rested: a good time to push on one ride."),
+  tired: t("Vienes cargado de las últimas salidas: esta semana, con calma.", "You are loaded from your last rides: take it easy this week."),
+  back: t("Vuelves de un parón: esta semana, sin prisas.", "You are back after a break: take it easy this week."),
+};
+const FOCUS = {
+  rest: () => [t("Descansa", "Rest"), t("Llevas mucha más carga de la habitual. Un par de días suaves o parado te harán mejorar más que otra salida fuerte.",
+    "You carry much more load than usual. A couple of easy days or days off will help you more than another hard ride.")],
+  blank_weeks: (f) => [t("Que no haya semanas en blanco", "Avoid blank weeks"), t(`En ${f.empty} de las últimas ${f.weeks} semanas no saliste. Cuando no puedas hacer la salida normal, 45 minutos suaves o de rodillo ya mantienen.`,
+    `You did not ride in ${f.empty} of the last ${f.weeks} weeks. When you cannot do the usual ride, 45 easy or indoor minutes are enough to hold on.`)],
+  consistency: (f) => [t("Constancia antes que intensidad", "Consistency before intensity"), t(`Haces ${dec(f.per_week, 1)} salidas por semana y quieres hacer ${f.days}. Conseguir esa otra salida, aunque sea corta, vale más que apretar en la que ya haces.`,
+    `You do ${dec(f.per_week, 1)} rides a week and want ${f.days}. Getting that other ride in, even a short one, is worth more than pushing harder on the one you already do.`)],
+  second_too_hard: (f) => [t("Que la otra salida sea distinta", "Make the other ride different"), t(`${f.strong} de tus ${f.others} salidas que no eran la principal de su semana fueron también fuertes. Si las haces suaves de verdad, llegarás mejor a la principal.`,
+    `${f.strong} of your ${f.others} rides that were not the main one of their week were hard too. Make them truly easy and you will be fresher for the main one.`)],
+  add_intensity: (f) => [t("Un poco de intensidad", "A bit of intensity"), t(`Solo el ${f.hard_pct} % de tu tiempo es fuerte. Una sesión corta de series por semana es lo que más te puede hacer mejorar.`,
+    `Only ${f.hard_pct}% of your time is hard. One short interval session a week is what can improve you the most.`)],
+  more_time: (f) => [t("Vas bien: añade un poco de tiempo", "On track: add a little time"), t(`Tu salida normal dura ${dec(f.hours, 1)} h. Alarga una de la semana 15 o 20 minutos, a ritmo suave, y mantenlo un mes.`,
+    `Your usual ride is ${dec(f.hours, 1)} h. Make one of the week 15 or 20 minutes longer, at an easy pace, and keep it up for a month.`)],
+  start: () => [t("Empieza por salir", "Start by riding"), t("No hay salidas en los últimos tres meses: con una suave por semana ya se nota.", "No rides in the last three months: one easy ride a week already makes a difference.")],
+};
+function sessionText(s, place) {
+  const bpm = t("ppm", "bpm");
+  if (s.kind === "free") return [t("Salida libre", "Free ride"), s.gentle
+    ? t("Con quien quieras y por donde quieras, sin ir a por récords.", "With whoever and wherever you like, without going for records.")
+    : t("La de siempre, como quieras. Si te apetece un reto: elige una subida para ir a tope y haz el resto suelto.", "The usual one, as you like. If you fancy a challenge: pick one climb to go all out and ride the rest relaxed.")];
+  if (s.kind === "easy") {
+    const where = { any: "", flat: t(" En llano o rodillo es más fácil no pasarse.", " On the flat or indoors it is easier not to overdo it."),
+      hills: t(" En las subidas, desarrollo muy corto; si aun así te pasas, busca un recorrido más llano.", " On climbs, a very low gear; if you still go over, look for a flatter route.") }[place];
+    return [t("Suave", "Easy"), t(`${s.minutes[0]}–${s.minutes[1]} minutos sin pasar de <b>${s.top} ${bpm}</b>: tienes que poder hablar todo el rato.`, `${s.minutes[0]}–${s.minutes[1]} minutes without going over <b>${s.top} ${bpm}</b>: you must be able to talk the whole time.`) + where];
+  }
+  const where = { any: "", flat: t(" En llano sin cruces o en rodillo.", " On the flat without junctions, or indoors."), hills: t(" En una subida constante; recupera bajando.", " On a steady climb; recover on the way down.") }[place];
+  const o = s.options.map((x) => t(`<b>${x.reps} × ${x.minutes} min</b> a ${x.from}–${x.to} ${bpm}, con ${x.rest} suaves entre ellas`, `<b>${x.reps} × ${x.minutes} min</b> at ${x.from}–${x.to} ${bpm}, with ${x.rest} easy in between`));
+  return [t("Series", "Intervals"), t(`Calienta 15 minutos y haz ${o[0]}; o, si prefieres algo más llevadero, ${o[1]}. El pulso tarda uno o dos minutos en subir: guíate al principio por las sensaciones.`,
+    `Warm up for 15 minutes and do ${o[0]}; or, if you prefer something milder, ${o[1]}. Heart rate takes a minute or two to rise: go by feel at first.`) + where];
+}
+
+function tipsHTML(a) {
+  if (!a) return "";
+  const s = a.settings, opt = (v, l, sel) => `<option value="${v}" ${v === sel ? "selected" : ""}>${l}</option>`;
+  if (!s.improve) return `<p class="tipsOff"><button class="link small" data-tips-on>${t("Ver consejos para mejorar", "Show tips to improve")}</button></p>`;
+  const [title, text] = FOCUS[a.focus.key](a.focus), h = a.habits;
+  const max = Math.max(1, ...h.weeks);
+  return `<details class="fitPanel tips" id="tipsBox" ${TIPS.open ? "open" : ""}><summary>${t("Consejos", "Tips")}</summary>
+    <div class="tipsSet">
+      <label>${t("Días que puedo salir", "Days I can ride")}
+        <select data-plan="days">${s.days_auto ? opt("", t(`${s.days} (lo que suelo)`, `${s.days} (my usual)`), "") : opt("", t("Lo que suelo", "My usual"), "x")}${[1, 2, 3, 4, 5].map((n) => opt(n, n, s.days_auto ? "" : s.days)).join("")}</select></label>
+      <label>${t("Los otros días, por", "The other days, on")}
+        <select data-plan="place">${opt("any", t("donde sea", "anywhere"), s.place)}${opt("flat", t("llano o rodillo", "flat or indoors"), s.place)}${opt("hills", t("monte", "hills"), s.place)}</select></label>
+      <button class="link small" data-tips-off>${t("No me interesa", "Not interested")}</button>
+    </div>
+    <div class="tipFocus"><b>${title}</b><span>${text}</span></div>
+    <h3>${t("Esta semana", "This week")} <span class="muted small">${a.complete ? t("· hecha ✔", "· done ✔") : ""}</span></h3>
+    <p class="hint">${a.complete ? t("Ya has salido los días que querías: toca recuperar. El lunes, propuesta nueva.", "You have ridden the days you wanted: time to recover. A new proposal on Monday.") : REASONS[a.reason]}</p>
+    <div class="tipList">${a.sessions.map((x) => { const [n, d] = sessionText(x, s.place); return `<div class="tip ${x.done ? "done" : a.complete ? "skipped" : ""}">
+      <span class="num">${x.done ? "✔" : ""}</span><div><b>${n}</b><p>${x.done ? `<a href="#ruta/${x.done.id}">${esc(x.done.name)}</a> · ${fmtDate(x.done.day)}` : d}</p></div></div>`; }).join("")}</div>
+    ${a.extra.length ? `<p class="hint">${t("Además hiciste: ", "You also did: ")}${a.extra.map((x) => `<a href="#ruta/${x.id}">${esc(x.name)}</a>${x.strong ? t(" (fuerte)", " (hard)") : ""}`).join(", ")}.</p>` : ""}
+    <h3>${t("Cómo vas", "How it is going")}</h3>
+    <div class="tipHabits"><div class="tipWeeks" role="img" aria-label="${t("Salidas por semana", "Rides per week")}: ${h.weeks.join(", ")}">${h.weeks.map((n) => `<i style="height:${n ? 8 + (n / max) * 26 : 3}px" class="${n ? "" : "none"}" title="${plural(n, "salida", "salidas", "ride", "rides")}"></i>`).join("")}</div>
+      <p class="small">${t(`<b>${dec(h.last4, 1)}</b> salidas por semana en las últimas 4 semanas (${dec(h.before, 1)} en las 8 anteriores).`, `<b>${dec(h.last4, 1)}</b> rides a week in the last 4 weeks (${dec(h.before, 1)} in the 8 before).`)}
+        ${h.zones ? t(`Tu tiempo: ${h.zones[0]} % suave, ${h.zones[1]} % medio y ${h.zones[2]} % fuerte.`, `Your time: ${h.zones[0]}% easy, ${h.zones[1]}% medium and ${h.zones[2]}% hard.`) : ""}
+        ${t("Si funciona, lo verás en el <b>rendimiento</b>, dentro de uno o dos meses.", "If it works, you will see it in the <b>performance</b>, in a month or two.")}</p></div>
+    <p class="hint">${t("Son orientaciones generales a partir de tus salidas, no un plan médico ni de entrenador. No saben cómo has dormido ni si algo te duele: si no te encuentras bien, no salgas.",
+      "These are general hints from your rides, not a medical or coach's plan. They do not know how you slept or whether something hurts: if you do not feel well, do not ride.")}</p>
+  </details>`;
+}
+async function savePlan(change) {
+  const s = FT.data.advice.settings, plan = { improve: s.improve, days: s.days_auto ? null : s.days, place: s.place, ...change };
+  try { await api("PUT", "/api/plan", plan); await loadFitness(); } catch (e) { toast(e.message, true); }
+}
+$("fitBody").addEventListener("change", (e) => {
+  const k = e.target.dataset.plan; if (!k) return;
+  savePlan({ [k]: k === "days" ? Number(e.target.value) || null : e.target.value });
+});
+$("fitBody").addEventListener("click", (e) => {
+  if (e.target.dataset.tipsOff !== undefined) savePlan({ improve: false });
+  if (e.target.dataset.tipsOn !== undefined) savePlan({ improve: true });
+});
+$("fitBody").addEventListener("toggle", (e) => {
+  if (e.target.id !== "tipsBox") return;
+  TIPS.open = e.target.open;
+  try { localStorage.setItem("skkst-tips-open", TIPS.open ? "1" : "0"); } catch { /* sin almacenamiento */ }
+}, true); // «toggle» no burbujea
 
 function yearsTable(n) {
   const best = Math.max(...n.years.map((y) => y.avg_fitness)), top = Math.max(...n.years.map((y) => (y.performance ? y.performance.index : 0)));
