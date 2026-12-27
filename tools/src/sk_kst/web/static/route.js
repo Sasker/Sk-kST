@@ -133,29 +133,62 @@ async function loadAnalysis() {
   catch (e) { if ($("anBody")) $("anBody").innerHTML = `<p class="ab small">${esc(e.message)}</p>`; return; }
   if (RT.id !== id || !$("anBody")) return; // se abrió otra mientras calculaba
   AN.data = d;
-  $("anBody").innerHTML = effortHTML(d) + climbsHTML(d);
+  $("anBody").innerHTML = `<div id="anEffort">${effortHTML(d)}</div>` +
+    (d.hr_profile.length > 1 ? `<label class="check"><input id="hrLine" type="checkbox" ${AN.hrLine ? "checked" : ""}> ${t("Dibujar el pulso sobre el perfil", "Draw heart rate over the profile")}</label>` : "") +
+    climbsHTML(d);
   applyHrLine();
 }
 
-function effortHTML(d) {
-  const e = d.effort;
-  if (!e) return `<p class="muted small">${t("Sin pulso: no se pueden calcular las zonas ni la carga.", "No heart rate: zones and load cannot be calculated.")}</p>`;
-  const [name, why] = STYLES[e.style], total = e.zones_s.reduce((a, b) => a + b, 0) || 1;
-  const range = (i) => (i === 0 ? `&lt; ${e.limits[0]}` : i === 5 ? `≥ ${e.limits[4]}` : i === 1 && !e.limits[0] ? `&lt; ${e.limits[1]}` : `${e.limits[i - 1]}–${e.limits[i] - 1}`);
-  const rows = e.zones_s.map((s, i) => ({ s, i })).filter((z) => z.i || z.s);
+const POWER_COLORS = ["#8fa3b8", "#5CC066", "#B2D40F", "#F5E313", "#FCA40E", "#D7040A"]; // Z1 a Z6
+const zoneBar = (rows, colors) => `<div class="zoneBar" role="img" aria-label="${rows.map((z) => `${z.name} ${z.pct} %`).join(", ")}">${rows.filter((z) => z.s)
+  .map((z) => `<span style="flex:${z.s};background:${colors[z.i]}"></span>`).join("")}</div>`;
+const zoneTable = (rows, colors, unit) => `<table class="zones">${rows.map((z) => `<tr><td><span class="gchip" style="background:${colors[z.i]}"></span> ${z.name}</td>
+  <td class="muted">${z.range} ${unit}</td><td class="n">${fmtZone(z.s)}</td><td class="n">${z.pct} %</td></tr>`).join("")}</table>`;
+const fmtZone = (s) => (s < 600 ? fmtTime(s) : hm(s));
+
+function hrRows(e) {
+  const total = e.zones_s.reduce((a, b) => a + b, 0) || 1, l = e.limits;
+  const range = (i) => (i === 0 ? `&lt; ${l[0]}` : i === 5 ? `≥ ${l[4]}` : i === 1 && !l[0] ? `&lt; ${l[1]}` : `${l[i - 1]}–${l[i] - 1}`);
+  return e.zones_s.map((s, i) => ({ s, i, name: i ? `Z${i}` : t("Menos", "Below"), range: range(i), pct: Math.round((s / total) * 100) })).filter((z) => z.i || z.s);
+}
+function powerRows(zones, limits) {
+  const total = zones.reduce((a, b) => a + b, 0) || 1, f = (v) => (Number.isInteger(v) ? v : dec(v, 1));
+  return zones.map((s, i) => ({ s, i, name: `Z${i + 1}`, pct: Math.round((s / total) * 100),
+    range: i === 0 ? `&lt; ${f(limits[1])}` : i === 5 ? `≥ ${f(limits[5])}` : `${f(limits[i])}–${f(limits[i + 1])}` }));
+}
+
+// Zonas y carga de toda la salida o, si hay una subida o segmento elegido (c), solo de ese tramo.
+function effortHTML(d, c = null) {
+  const e = c ? c.effort : d.effort, title = c && climbTitle(c);
+  const head = c ? `<div class="anStyle"><b>${title}</b> <span class="muted">${t("solo este tramo", "this stretch only")}</span></div>` : "";
+  if (!e) return `${head}<p class="muted small">${t("Sin pulso: no se pueden calcular las zonas ni la carga.", "No heart rate: zones and load cannot be calculated.")}</p>${powerHTML(d, c)}`;
+  const [name, why] = STYLES[e.style], rows = hrRows(e);
   return `
-    ${["strength", "workout"].includes(RT.data.activity.sport) ? "" : // en pesas el pulso no dice cómo de duro fue
+    ${c ? head : ["strength", "workout"].includes(RT.data.activity.sport) ? "" : // en pesas el pulso no dice cómo de duro fue
       `<div class="anStyle"><b>${name}</b> <span class="muted">${why}</span></div>`}
     <div class="stats">
       <div class="stat" title="${t("100 puntos = una hora a tu umbral", "100 points = one hour at your threshold")}"><b>${e.load}</b><span>${t("carga (puntos)", "load (points)")}</span></div>
       <div class="stat"><b>${e.load_per_hour}</b><span>${t("puntos por hora", "points per hour")}</span></div>
+      ${c && c.avg_hr ? `<div class="stat"><b>${c.avg_hr}</b><span>${t("pulso medio", "average HR")}</span></div>` : ""}
     </div>
-    <div class="zoneBar" role="img" aria-label="${rows.map((z) => `Z${z.i} ${Math.round((z.s / total) * 100)} %`).join(", ")}">${rows.filter((z) => z.s)
-      .map((z) => `<span style="flex:${z.s};background:${ZONE_COLORS[z.i]}"></span>`).join("")}</div>
-    <table class="zones">${rows.map((z) => `<tr><td><span class="gchip" style="background:${ZONE_COLORS[z.i]}"></span> ${z.i ? `Z${z.i}` : t("Menos", "Below")}</td>
-      <td class="muted">${range(z.i)} ${t("ppm", "bpm")}</td><td class="n">${hm(z.s)}</td><td class="n">${Math.round((z.s / total) * 100)} %</td></tr>`).join("")}</table>
-    ${d.hr_profile.length > 1 ? `<label class="check"><input id="hrLine" type="checkbox" ${AN.hrLine ? "checked" : ""}> ${t("Dibujar el pulso sobre el perfil", "Draw heart rate over the profile")}</label>` : ""}`;
+    ${zoneBar(rows, ZONE_COLORS)}${zoneTable(rows, ZONE_COLORS, t("ppm", "bpm"))}${powerHTML(d, c)}`;
 }
+
+function powerHTML(d, c) {
+  const p = d.power;
+  if (!p) return "";
+  const ftp = `${p.watts ? `${p.watts} W · ` : ""}${dec(p.w_kg, 1)} W/kg`;
+  if (!c) return `<p class="hint">${t(`Umbral de potencia estimado: ≈ ${ftp}. Elige una subida del 4 % o más para ver sus zonas de potencia; en llano no se pueden estimar.`,
+    `Estimated power threshold: ≈ ${ftp}. Pick a climb of 4% or more to see its power zones; on the flat they cannot be estimated.`)}</p>`;
+  if (!c.power_zones_s) return `<p class="hint">${t("Sin zonas de potencia: solo se estiman en subidas del 4 % o más, de 3 minutos y sin toboganes.",
+    "No power zones: they are only estimated on climbs of 4% or more, 3 minutes and without dips.")}</p>`;
+  const rows = powerRows(c.power_zones_s, p.limits);
+  return `<h3>${t("Potencia estimada", "Estimated power")}</h3>
+    <p class="small">≈ ${c.watts ? `${c.watts} W · ` : ""}${dec(c.w_kg, 1)} W/kg · <b>Z${c.power_zone}</b> <span class="muted">(${Math.round((c.w_kg / p.w_kg) * 100)} % ${t("del umbral", "of threshold")}, ≈ ${ftp})</span></p>
+    ${zoneBar(rows, POWER_COLORS)}${zoneTable(rows, POWER_COLORS, p.watts ? "W" : "W/kg")}
+    <p class="hint">${t("Solo los trozos del 4 % o más. Margen de error, del 10 al 20 %.", "Only the parts of 4% or more. Margin of error, 10 to 20%.")}</p>`;
+}
+const climbTitle = (c) => (c.segment == null ? `km ${dec(c.start_m / 1000, 1)} – ${dec(c.end_m / 1000, 1)}` : esc(RT.data.efforts[c.segment].name));
 
 // Tus segmentos y las demás subidas, juntos y en orden. Un segmento lleva su color, su PR y su tiempo.
 function climbsHTML(d) {
@@ -173,7 +206,7 @@ function climbsHTML(d) {
       <div class="top"><span class="name">${head}</span><span class="pr">${fmtTime(c.time_s)}${delta}</span></div>
       ${e ? `<div class="meta"><span>${where}</span></div>` : ""}
       <div class="meta"><span>${c.gain_m >= 0 ? "+" : ""}${c.gain_m} m${c.vam ? ` · ${c.vam} m/h` : ""}${c.avg_hr ? ` · ${c.avg_hr} ${t("ppm", "bpm")}` : ""}</span>
-        <span>${c.w_kg ? `≈ ${dec(c.w_kg, 1)} W/kg${c.watts ? ` · ${c.watts} W` : ""}` : ""}</span></div>
+        <span>${c.w_kg ? `≈ ${dec(c.w_kg, 1)} W/kg${c.watts ? ` · ${c.watts} W` : ""}${c.power_zone ? ` · Z${c.power_zone}` : ""}` : ""}</span></div>
       ${rel ? `<div class="meta"><span>${rel}</span></div>` : ""}
     </div>`;
   }).join("") + `</div><p class="hint">${t("En las subidas, tiempo sin contar paradas; en los segmentos, el oficial. m/h: metros que subes por hora.",
@@ -193,7 +226,15 @@ function focusClimb(el) {
   if (el.classList.contains("active")) return clearClimb(true);
   for (const x of $("anBody").querySelectorAll(".climb")) x.classList.toggle("active", x === el);
   routeChart.zoom({ a: c.start_m, b: c.end_m });
+  showEffort(c, el);
   fitRoute(RT.data.track.points.filter((p) => p[3] >= c.start_m && p[3] <= c.end_m));
+}
+// Cambia las zonas de arriba sin que la lista se mueva bajo el ratón.
+function showEffort(c, el = null) {
+  if (!$("anEffort") || !AN.data) return;
+  const top = el && el.getBoundingClientRect().top;
+  $("anEffort").innerHTML = effortHTML(AN.data, c);
+  if (el) $("routeSide").scrollTop += el.getBoundingClientRect().top - top;
 }
 function fitRoute(P) { if (P.length) routeMap.fitBounds(L.latLngBounds(P.map((p) => [p[0], p[1]])), { padding: [40, 40] }); }
 function clearClimb(fit = false) {
@@ -204,6 +245,7 @@ function clearClimb(fit = false) {
 routeChart.onZoom = (range) => {
   $("routeZoomOut").hidden = !range;
   if (!range) for (const x of document.querySelectorAll("#anBody .climb.active")) x.classList.remove("active");
+  if (!range) showEffort(null);
 };
 $("routeZoomOut").addEventListener("click", () => clearClimb(true));
 async function saveTitle() {

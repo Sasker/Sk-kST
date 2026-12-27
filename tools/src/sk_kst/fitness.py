@@ -1,9 +1,9 @@
-"""Forma, fatiga y frescura a partir de la carga de cada actividad.
+"""Entrenamiento, fatiga y frescura a partir de la carga, y rendimiento en los segmentos.
 
-El modelo clásico (CTL, ATL y TSB): la **forma** es la carga media de unas 6 semanas y la **fatiga**, la de
-la última. Las dos dan más peso a lo reciente. La **frescura** es la diferencia: negativa si llevas unos días
-cargando más de lo habitual, positiva si has descansado. Mide cuánto entrenas, no lo rápido que vas; para eso
-está el rendimiento en los segmentos, que es independiente.
+El modelo clásico (CTL, ATL y TSB): el **entrenamiento** (`fitness`) es la carga media de unas 6 semanas y la
+**fatiga**, la de la última. Las dos dan más peso a lo reciente. La **frescura** es la diferencia: negativa si
+llevas unos días cargando más de lo habitual, positiva si has descansado. Otros programas llaman «forma» a lo
+primero, pero solo mide cuánto entrenas. Lo rápido que vas lo dice el **rendimiento**, que es independiente.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ WARM_UP_DAYS = 90  # al principio del historial el modelo aún no sabe lo que ha
 DEFAULT_PER_HOUR = {"bike": 60, "indoor": 55, "hike": 20, "run": 65, "swim": 50, "strength": 30, "workout": 35, "other": 40}
 
 # Frescura en % de la forma: con poca forma, los mismos puntos de diferencia cansan más.
+RECENT_DAYS = 90  # el rendimiento de ahora: las pasadas de los últimos tres meses
 STATES = ((-60, "overloaded"), (-20, "loaded"), (15, "balanced"), (45, "fresh"))
 
 
@@ -68,11 +69,13 @@ def state(form: float, fitness: float) -> str:
     return next((name for limit, name in STATES if pct < limit), "idle")
 
 
-def performance(evolutions: list[dict]) -> tuple[list[dict], dict[str, dict]]:
+def performance(evolutions: list[dict], today: date) -> tuple[list[dict], dict[str, dict], dict | None]:
     """Rendimiento en tus segmentos: velocidad al mismo pulso, con 100 = tu mediana de siempre en cada uno.
 
     Junta todos los segmentos, cada uno medido contra sí mismo. Devuelve los trimestres y los años que
-    tienen bastantes pasadas para decir algo."""
+    tienen bastantes pasadas para decir algo, y lo de los últimos tres meses frente a tu mejor trimestre."""
+    since = (today - timedelta(days=RECENT_DAYS)).isoformat()
+    recent: list[float] = []
     quarters: dict[str, list[float]] = {}
     years: dict[str, list[float]] = {}
     for ev in evolutions:
@@ -83,12 +86,21 @@ def performance(evolutions: list[dict]) -> tuple[list[dict], dict[str, dict]]:
         for p in points:
             index, at = usual / p["same_hr_s"] * 100, p["achieved_at"]
             years.setdefault(at[:4], []).append(index)
+            if at[:10] > since:
+                recent.append(index)
             quarters.setdefault(f"{at[:4]}-Q{(int(at[5:7]) + 2) // 3}", []).append(index)
-    return ([{"quarter": q, "index": round(median(v), 1), "passes": len(v)} for q, v in sorted(quarters.items()) if len(v) >= 3],
-            {y: {"index": round(median(v)), "passes": len(v)} for y, v in years.items() if len(v) >= 5})
+    qs = [{"quarter": q, "index": round(median(v), 1), "passes": len(v)} for q, v in sorted(quarters.items()) if len(v) >= 3]
+    now = None
+    if len(recent) >= 4:
+        top = max((q for q in qs if q["passes"] >= 5), key=lambda q: q["index"], default=None)
+        index = median(recent)
+        best = max(index, top["index"]) if top else index
+        now = {"index": round(index), "passes": len(recent), "best": round(best), "pct": round(index / best * 100),
+               "best_quarter": top["quarter"] if top and top["index"] >= index else None}
+    return qs, {y: {"index": round(median(v)), "passes": len(v)} for y, v in years.items() if len(v) >= 5}, now
 
 
-def summary(days: list[dict], acts: list[dict], perf_years: dict[str, dict]) -> dict:
+def summary(days: list[dict], acts: list[dict], perf_years: dict[str, dict], perf_now: dict | None = None) -> dict:
     """El estado de hoy y una fila por año."""
     now, month_ago = days[-1], days[max(0, len(days) - 29)]
     # La frescura de hoy, con todo lo hecho hasta ahora (la de `form` es la de antes de salir).
@@ -104,4 +116,5 @@ def summary(days: list[dict], acts: list[dict], perf_years: dict[str, dict]) -> 
                       "max_fitness": round(top["fitness"]), "max_day": top["day"], "performance": perf_years.get(y)})
     return {"day": now["day"], "fitness": round(now["fitness"]), "fatigue": round(now["fatigue"]), "form": round(form),
             "state": state(form, now["fitness"]), "fitness_4w": round(now["fitness"] - month_ago["fitness"]),
-            "peak": round(peak["fitness"]), "peak_day": peak["day"], "years": years}
+            "peak": round(peak["fitness"]), "peak_day": peak["day"], "peak_pct": round(now["fitness"] / max(1.0, peak["fitness"]) * 100),
+            "performance": perf_now, "years": years}

@@ -24,6 +24,7 @@ from .library import Library, _locked, now_iso
 from .matcher import Effort, find_efforts, iso
 from .metrics import STATS_VERSION, average_hr, hr_metrics, ride_stats
 from .model import Track
+from .analysis import climb_efforts
 from .similar import RouteShape, route_cells, similarity
 from .sports import SEGMENT_SPORTS, SPORTS, detect, sport_of
 
@@ -102,6 +103,7 @@ class ActivityStore:
         self.index_path = self.root / "index.json"
         self.metrics_path = self.root / "metrics.json"
         self.cells_path = self.root / "route_cells.json"
+        self.climbs_path = self.root / "climb_efforts.json"
 
     # --- índice ------------------------------------------------------------------------------
     # index.json: {"format": 1, "activities": [...], "skipped": {huella: motivo}, "folders": [...],
@@ -135,7 +137,8 @@ class ActivityStore:
         self._write(doc)
 
     # Aparte, para no hacer pesado el índice, y por actividad: metrics.json {id: {"hr_hist": …}} y
-    # route_cells.json {id: [cuadrículas de ~100 m por las que pasa]}, para encontrar salidas parecidas.
+    # route_cells.json {id: [cuadrículas de ~100 m por las que pasa]}, para encontrar salidas parecidas, y
+    # climb_efforts.json {id: [[segundos, W/kg], ...]}, para estimar el umbral de potencia.
     @staticmethod
     @_locked
     def _read_side(path: Path) -> dict:
@@ -144,14 +147,17 @@ class ActivityStore:
     def metrics(self) -> dict[str, dict]:
         return self._read_side(self.metrics_path)
 
+    def climb_efforts(self) -> dict[str, list[list[float]]]:
+        return self._read_side(self.climbs_path)
+
     @_locked
     def _save_measures(self, changed: dict[str, dict]) -> None:
-        """Guarda lo medido de esas actividades ({"hr": …, "cells": …}) y olvida las borradas."""
+        """Guarda lo medido de esas actividades ({"hr", "cells", "climbs"}) y olvida las borradas."""
         if not changed:
             return
         known = {a["id"] for a in self._load()["activities"]}
         self.root.mkdir(parents=True, exist_ok=True)
-        for path, key in ((self.metrics_path, "hr"), (self.cells_path, "cells")):
+        for path, key in ((self.metrics_path, "hr"), (self.cells_path, "cells"), (self.climbs_path, "climbs")):
             merged = self._read_side(path) | {k: v[key] for k, v in changed.items()}
             out = {k: v for k, v in merged.items() if v and k in known}
             tmp = path.with_suffix(".json.tmp")
@@ -208,7 +214,7 @@ class ActivityStore:
             try:
                 t = read_track(self.path(a))
                 pending[a["id"]] = _computed(t, a["distance_m"])
-                measures[a["id"]] = {"hr": hr_metrics(t), "cells": route_cells(t)}
+                measures[a["id"]] = _measured(t)
                 for at, secs in no_hr.get(a["id"], []):
                     passes_hr[a["id"], at] = average_hr(t, _parse(at), secs)
             except Exception as exc:  # fichero desaparecido o dañado: seguir con el resto
@@ -411,7 +417,7 @@ class ActivityStore:
             for k in ("title", "sport"):  # el FIT que sustituye a otra copia conserva lo que escribiste
                 if dup is not None and dup.get(k):
                     entry[k] = dup[k]
-            measures[act_id] = {"hr": hr_metrics(t), "cells": route_cells(t)}
+            measures[act_id] = _measured(t)
             self._fingerprints()[act_id] = fingerprint(t)
             acts.append(entry)
             by_id[act_id] = entry
@@ -598,6 +604,11 @@ def _start(t: Track) -> datetime:
 
 def _bare_seconds(t: Track) -> float:
     return (t.bare[-1][0] - t.bare[0][0]).total_seconds() if len(t.bare) > 1 else 0.0
+
+
+def _measured(t: Track) -> dict:
+    """Lo que se guarda aparte del índice (ver _save_measures)."""
+    return {"hr": hr_metrics(t), "cells": route_cells(t), "climbs": climb_efforts(t)}
 
 
 def _computed(t: Track, distance_m: float) -> dict:

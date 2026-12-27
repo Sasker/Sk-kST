@@ -52,16 +52,28 @@ def ev(*points):
 def test_performance_measures_each_segment_against_itself():
     short = ev(*[(f"2025-02-{d:02d}", 300) for d in range(1, 7)], *[(f"2026-02-{d:02d}", 250) for d in range(1, 6)])
     long = ev(*[(f"2025-03-{d:02d}", 1200) for d in range(1, 7)], *[(f"2026-03-{d:02d}", 1000) for d in range(1, 6)])
-    quarters, years = performance([short, long, ev(("2025-01-01", 1))])  # el último tiene muy pocas pasadas
+    quarters, years, _ = performance([short, long, ev(("2025-01-01", 1))], START)  # el último tiene muy pocas pasadas
     assert [q["quarter"] for q in quarters] == ["2025-Q1", "2026-Q1"]
     assert years["2025"] == {"index": 100, "passes": 12} and years["2026"] == {"index": 120, "passes": 10}
-    assert performance([ev(*[(f"2025-01-0{d}", None) for d in range(1, 8)])]) == ([], {})
+    assert performance([ev(*[(f"2025-01-0{d}", None) for d in range(1, 8)])], START) == ([], {}, None)
+
+
+def test_performance_now_against_the_best_quarter():
+    best = [(f"2025-05-{d:02d}", 250) for d in range(1, 9)]
+    usual = [(f"2025-11-{d:02d}", 300) for d in range(1, 9)]
+    now = [(f"2026-06-{d:02d}", 280) for d in range(1, 6)]
+    _, _, p = performance([ev(*best, *usual, *now)], date(2026, 6, 30))
+    assert p["best_quarter"] == "2025-Q2" and p["passes"] == 5 and p["pct"] == round(250 / 280 * 100)
+    _, _, p = performance([ev(*usual, *now)], date(2026, 6, 30))
+    assert p["pct"] == 100 and p["best_quarter"] is None  # ahora es tu mejor momento
+    assert performance([ev(*best, *usual)], date(2026, 6, 30))[2] is None  # nada en los últimos tres meses
 
 
 def test_summary():
     acts = [a | {"estimated": False} for a in [act(n, 50) for n in range(200)]]
     s = summary(series(acts, START + timedelta(days=380)), acts, {"2025": {"index": 101, "passes": 9}})
     assert s["state"] == "idle" or s["fitness"] <= 1  # medio año parado
+    assert s["peak_pct"] <= 2 and s["performance"] is None
     assert s["peak"] == 50 and s["peak_day"].startswith("2025-07")
     y25, y26 = s["years"]
     assert y25["activities"] == 200 and y25["hours"] == 200 and y25["performance"]["index"] == 101

@@ -1,5 +1,5 @@
 "use strict";
-// Pestaña Forma: carga, forma, fatiga y frescura, y el rendimiento en los segmentos.
+// Pestaña Forma: rendimiento en los segmentos (lo rápido que vas) y entrenamiento, fatiga y frescura (cuánto entrenas).
 
 const FT = { data: null, months: 12, hover: null };
 try { const m = localStorage.getItem("skkst-fit-range"); if (m != null) FT.months = Number(m); } catch { /* sin almacenamiento */ }
@@ -9,10 +9,10 @@ const FIT_COLOR = "#257de0", FATIGUE_COLOR = "#f47230";
 const EFFORTS = [["#5CC066", t("Suave (hasta Z2)", "Easy (up to Z2)")], ["#F5E313", t("Media (Z3)", "Medium (Z3)")], ["#ED6707", t("Fuerte (Z4 y Z5)", "Hard (Z4 and Z5)")]];
 const STATE_TEXT = {
   overloaded: [t("Muy cargado", "Very loaded"), t("bastante por encima de lo habitual: toca aflojar", "well above your usual: time to ease off")],
-  loaded: [t("Cargado", "Loaded"), t("estás entrenando más de lo habitual: así sube la forma", "you are training more than usual: this is how fitness grows")],
+  loaded: [t("Cargado", "Loaded"), t("estás entrenando más de lo habitual: así se mejora", "you are training more than usual: this is how you improve")],
   balanced: [t("Equilibrado", "Balanced"), t("mantienes lo que tienes", "you are holding what you have")],
   fresh: [t("Fresco", "Fresh"), t("descansado: buen momento para ir a por un récord", "rested: a good time to go for a record")],
-  idle: [t("Mucho descanso", "Long rest"), t("llevas días parado: la forma empieza a bajar", "several days off: fitness starts to drop")],
+  idle: [t("Mucho descanso", "Long rest"), t("llevas días parado: empieza a notarse en el entrenamiento", "several days off: your training level starts to drop")],
 };
 const dayMs = (d) => Date.parse(`${d}T12:00:00Z`);
 const quarterText = (q) => { // «oct–dic 2026»
@@ -36,18 +36,25 @@ function renderFitness() {
       'Activities with heart rate are needed. Add them in <a href="#actividades">Activities</a>.')}</p>`;
     return;
   }
-  const [name, why] = STATE_TEXT[n.state], perf = FT.data.quarters[FT.data.quarters.length - 1];
+  const [name, why] = STATE_TEXT[n.state], perf = n.performance;
   const card = (label, value, text, cls = "") => `<div class="fitCard"><span>${label}</span><b class="${cls}">${value}</b><small>${text}</small></div>`;
   $("fitBody").innerHTML = `
     <div class="fitCards">
-      ${card(t("Forma", "Fitness"), n.fitness, `${t(`${signed(n.fitness_4w)} en 4 semanas`, `${signed(n.fitness_4w)} in 4 weeks`)}<br>${t(`tu mejor: ${n.peak}, ${fmtDate(n.peak_day)}`, `your best: ${n.peak}, ${fmtDate(n.peak_day)}`)}`)}
+      ${perf ? card(t("Rendimiento", "Performance"), perf.index, `${perf.pct >= 100 ? t("<b>tu mejor momento</b>", "<b>your best moment</b>")
+        : t(`<b>${perf.pct} %</b> de tu mejor trimestre (${quarterText(perf.best_quarter)}: ${perf.best})`, `<b>${perf.pct}%</b> of your best quarter (${quarterText(perf.best_quarter)}: ${perf.best})`)}.<br>${t("Lo rápido que vas con el mismo pulso; 100 es tu media", "How fast you go at the same heart rate; 100 is your average")}`)
+        : card(t("Rendimiento", "Performance"), "--", t("faltan pasadas con pulso por tus segmentos en los últimos 3 meses", "not enough efforts with heart rate on your segments in the last 3 months"))}
+      ${card(t("Entrenamiento", "Training"), n.fitness, `${t(`<b>${n.peak_pct} %</b> de tu máximo (${fmtDate(n.peak_day)}: ${n.peak})`, `<b>${n.peak_pct}%</b> of your top (${fmtDate(n.peak_day)}: ${n.peak})`)}.<br>${t(`Cuánto entrenas; ${signed(n.fitness_4w)} en 4 semanas`, `How much you train; ${signed(n.fitness_4w)} in 4 weeks`)}`)}
       ${card(t("Fatiga", "Fatigue"), n.fatigue, t("carga de la última semana", "load of the last week"))}
       ${card(t("Frescura", "Freshness"), signed(n.form), `<b>${name}</b>: ${why}`)}
-      ${perf ? card(t("Rendimiento", "Performance"), Math.round(perf.index), `${quarterText(perf.quarter)}, ${t("en tus segmentos y con el mismo pulso; 100 es tu media de siempre", "on your segments and at the same heart rate; 100 is your all-time average")}`) : ""}
     </div>
+    ${FT.data.quarters.length > 1 ? `<section class="fitPanel">
+      <h3>${t("Rendimiento en tus segmentos", "Performance on your segments")}</h3>
+      <p class="hint">${t("Por trimestres: lo rápido que vas con el mismo pulso, juntando todos tus segmentos. 100 es tu media de siempre; 110, un 10 % más rápido. No depende de cuánto entrenas: es el resultado.",
+        "By quarter: how fast you go at the same heart rate, all your segments together. 100 is your all-time average; 110, 10% faster. It does not depend on how much you train: it is the result.")}</p>
+      <div class="fitChart" id="fitPerf"></div></section>` : ""}
     <section class="fitPanel">
-      <h3>${t("Forma y fatiga", "Fitness and fatigue")}</h3>
-      <div class="fitLegend"><span><i style="background:${FIT_COLOR}"></i>${t("Forma (6 semanas)", "Fitness (6 weeks)")}</span>
+      <h3>${t("Entrenamiento y fatiga", "Training and fatigue")}</h3>
+      <div class="fitLegend"><span><i style="background:${FIT_COLOR}"></i>${t("Entrenamiento (6 semanas)", "Training (6 weeks)")}</span>
         <span><i style="background:${FATIGUE_COLOR}"></i>${t("Fatiga (última semana, discontinua)", "Fatigue (last week, dashed)")}</span></div>
       <div class="fitChart" id="fitMain"></div>
     </section>
@@ -56,16 +63,11 @@ function renderFitness() {
       <div class="fitLegend">${EFFORTS.map(([c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join("")}<span><i style="background:#b8bcc4"></i>${t("Sin pulso", "No heart rate")}</span></div>
       <div class="fitChart" id="fitLoad"></div>
     </section>
-    ${FT.data.quarters.length > 1 ? `<section class="fitPanel">
-      <h3>${t("Rendimiento en tus segmentos", "Performance on your segments")}</h3>
-      <p class="hint">${t("Por trimestres: lo rápido que vas con el mismo pulso, juntando todos tus segmentos. 100 es tu media de siempre; 110, un 10 % más rápido. No depende de cuánto entrenas: es el resultado.",
-        "By quarter: how fast you go at the same heart rate, all your segments together. 100 is your all-time average; 110, 10% faster. It does not depend on how much you train: it is the result.")}</p>
-      <div class="fitChart" id="fitPerf"></div></section>` : ""}
     <section class="fitPanel">
       <h3>${t("Año a año", "Year by year")}</h3>
       ${yearsTable(n)}
-      <p class="hint">${t("La forma mide cuánto entrenas, no lo rápido que vas: una pausa la baja aunque sigas rindiendo. 100 puntos de carga son una hora a tu umbral. Las actividades sin pulso cuentan con lo normal de su tipo. Es una orientación, no un consejo médico.",
-        "Fitness measures how much you train, not how fast you are: a break lowers it even if you still perform. 100 load points are one hour at your threshold. Activities without heart rate count as usual for their type. It is a guide, not medical advice.")}</p>
+      <p class="hint">${t("El entrenamiento mide cuánto entrenas, no lo rápido que vas: una pausa lo baja aunque sigas rindiendo. Lo rápido que vas es el rendimiento. 100 puntos de carga son una hora a tu umbral. Las actividades sin pulso cuentan con lo normal de su tipo. Es una orientación, no un consejo médico.",
+        "Training measures how much you train, not how fast you are: a break lowers it even if you still perform. How fast you are is the performance. 100 load points are one hour at your threshold. Activities without heart rate count as usual for their type. It is a guide, not medical advice.")}</p>
     </section>`;
   drawFitness();
 }
@@ -74,7 +76,7 @@ function yearsTable(n) {
   const best = Math.max(...n.years.map((y) => y.avg_fitness)), top = Math.max(...n.years.map((y) => (y.performance ? y.performance.index : 0)));
   const mark = (v, m) => (v === m ? `<b class="better">${v}</b>` : v);
   return `<table class="acts summary fitYears"><thead><tr><th>${t("Año", "Year")}</th><th class="n">${t("Actividades", "Activities")}</th><th class="n">${t("Horas", "Hours")}</th>
-      <th class="n">${t("Carga", "Load")}</th><th class="n">${t("Forma media", "Average fitness")}</th><th class="n">${t("Forma máxima", "Top fitness")}</th><th class="n">${t("Rendimiento", "Performance")}</th></tr></thead><tbody>` +
+      <th class="n">${t("Carga", "Load")}</th><th class="n">${t("Entrenamiento medio", "Average training")}</th><th class="n">${t("Entrenamiento máx.", "Top training")}</th><th class="n">${t("Rendimiento", "Performance")}</th></tr></thead><tbody>` +
     [...n.years].reverse().map((y) => `<tr><td><b>${y.year}</b></td><td class="n">${y.activities}</td><td class="n">${Math.round(y.hours)}</td>
       <td class="n">${y.load.toLocaleString(LOCALE)}</td><td class="n">${mark(y.avg_fitness, best)}</td>
       <td class="n">${y.max_fitness} <span class="muted small">${new Date(dayMs(y.max_day)).toLocaleDateString(LOCALE, { month: "short" })}</span></td>
@@ -146,10 +148,10 @@ function drawMain() {
     <polyline points="${line(1)}" fill="none" stroke="${FIT_COLOR}" stroke-width="2.4" stroke-linejoin="round"/>`;
   const at = (px) => D[Math.max(0, Math.min(D.length - 1, Math.round(((px - FM.l) / (W - FM.l - FM.r)) * (D.length - 1))))];
   const acts = (day) => FT.data.activities.filter((r) => r.day === day);
-  mount("fitMain", H, svg, t("Forma y fatiga día a día", "Fitness and fatigue day by day"), (px) => {
+  mount("fitMain", H, svg, t("Entrenamiento y fatiga día a día", "Training and fatigue day by day"), (px) => {
     if (px < FM.l || px > W - FM.r) return null;
     const d = at(px), list = acts(d[0]);
-    return { x: x(dayMs(d[0])), html: `<b>${fmtDate(d[0])}</b> · ${t("forma", "fitness")} ${Math.round(d[2])} · ${t("fatiga", "fatigue")} ${Math.round(d[3])} · ${t("frescura", "freshness")} ${signed(Math.round(d[2] - d[3]))}` +
+    return { x: x(dayMs(d[0])), html: `<b>${fmtDate(d[0])}</b> · ${t("entrenamiento", "training")} ${Math.round(d[2])} · ${t("fatiga", "fatigue")} ${Math.round(d[3])} · ${t("frescura", "freshness")} ${signed(Math.round(d[2] - d[3]))}` +
       list.map((r) => `<br>${esc(r.name)}: ${Math.round(r.load)} ${t("puntos", "points")}${r.estimated ? t(" (estimados)", " (estimated)") : ""}`).join("") };
   }, (px) => { const l = acts(at(px)[0]); if (l.length) go(`ruta/${l[0].id}`); });
 }

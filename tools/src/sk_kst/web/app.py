@@ -21,9 +21,9 @@ from pydantic import BaseModel, Field
 
 from .. import __version__
 from .. import geo
-from ..analysis import climbs, effort, hr_profile, zone_limits
+from ..analysis import POWER_ZONES, climbs, effort, hr_profile, power_zone, zone_limits
 from ..activities import ActivityStore, ImportResult, near_start
-from ..athlete import Athlete, AthleteError, estimate_hr, hr_for_year
+from ..athlete import Athlete, AthleteError, estimate_hr, estimate_power, hr_for_year, power_for_year
 from ..evolution import evolution
 from ..fitness import fill_missing, performance, series, summary
 from ..history import seed_reference
@@ -657,6 +657,9 @@ def create_app(library: Library) -> FastAPI:
     def estimated_hr() -> dict[str, dict]:
         return estimate_hr([a for a in store.all() if sport_of(a) in SEGMENT_SPORTS], store.metrics())
 
+    def estimated_power() -> dict[str, float]:
+        return estimate_power([a for a in store.all() if sport_of(a) in SEGMENT_SPORTS], store.climb_efforts())
+
     def athlete_view() -> dict:
         doc, est = athlete.load(), estimated_hr()
         years = sorted({a["started_at"][:4] for a in store.all()} | set(doc["hr"]))
@@ -683,8 +686,8 @@ def create_app(library: Library) -> FastAPI:
         days = series(rows, date.today())
         evs = [evolution(library.passes(s["id"], s["version"]), s, lambda y: hr.get(y) or hr_for_year(y, doc["hr"], est), lambda d: None)
                for s in library.segments()]
-        quarters, perf_years = performance([e for e in evs if e])
-        return {"today": summary(days, rows, perf_years), "activities": rows, "quarters": quarters,
+        quarters, perf_years, perf_now = performance([e for e in evs if e], date.today())
+        return {"today": summary(days, rows, perf_years, perf_now), "activities": rows, "quarters": quarters,
                 "days": [[d["day"], d["load"], d["fitness"], d["fatigue"], d["form"]] for d in days]}
 
     @app.get("/api/athlete")
@@ -753,6 +756,7 @@ def create_app(library: Library) -> FastAPI:
         efforts = activity_efforts(a, ta)
         hills = climbs(ta, None, efforts)
         for c in hills:
+            del c["hr_hist"], c["power"]
             c["name"] = efforts[c["segment"]]["name"] if c["segment"] is not None else None
         counts = library.activity_pass_counts()
         return {"a": activity_view(a, counts), "b": activity_view(b, counts), "climbs": hills, "result": compare(ta, tb, hills),
@@ -769,7 +773,7 @@ def create_app(library: Library) -> FastAPI:
         hr = hr_for_year(year, doc["hr"], estimated_hr())
         measured = store.metrics().get(act_id)
         out = {"effort": effort(measured["hr_hist"], hr, doc["zones"]) if measured and hr else None,
-               "method": doc["zones"], "hr": hr, "climbs": [], "hr_profile": []}
+               "method": doc["zones"], "hr": hr, "climbs": [], "hr_profile": [], "power": None}
         if act["bbox"] is not None:
             try:
                 t = store.track(act_id)
@@ -777,9 +781,23 @@ def create_app(library: Library) -> FastAPI:
                 raise HTTPException(400, tr(f"No se pudo leer la actividad: {exc}", f"Could not read the activity: {exc}")) from exc
             bike = sport_of(act) in SEGMENT_SPORTS
             out["climbs"] = climbs(t, athlete.weight_at(act["started_at"]), activity_efforts(act, t))
-            if not bike:  # la fórmula de los vatios solo vale en bici
-                for c in out["climbs"]:
+            threshold = power_for_year(year, estimated_power()) if bike else None
+            kg = athlete.weight_at(act["started_at"])
+            if threshold:
+                out["power"] = {"w_kg": threshold, "watts": round(threshold * kg) if kg else None,
+                                "limits": [round(x * threshold * (kg or 1), 0 if kg else 1) for x in POWER_ZONES]}
+            for c in out["climbs"]:
+                hist, windows = c.pop("hr_hist"), c.pop("power")
+                c["effort"] = effort(hist, hr, doc["zones"]) if hr else None  # zonas y carga solo de ese tramo
+                c["power_zone"] = c["power_zones_s"] = None
+                if not bike:  # la fórmula de los vatios solo vale en bici
                     c["w_kg"] = c["watts"] = None
+                elif threshold and c["w_kg"]:
+                    c["power_zone"] = power_zone(c["w_kg"], threshold)
+                    zones = [0.0] * len(POWER_ZONES)
+                    for secs, w in windows:
+                        zones[power_zone(w, threshold) - 1] += secs
+                    c["power_zones_s"] = [round(z) for z in zones]
             out["hr_profile"] = hr_profile(t)
         return out
 

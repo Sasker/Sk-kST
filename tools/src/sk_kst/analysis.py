@@ -7,9 +7,10 @@ peso o el pulso se nota al momento en todas las actividades.
 from __future__ import annotations
 
 import math
+from bisect import bisect_left, bisect_right
 
 from . import geo
-from .metrics import HR_MAX, HR_MIN, moving_flags
+from .metrics import HR_MAX, HR_MIN, hr_histogram, moving_flags
 from .model import Track
 
 # Límite inferior de cada zona, Z1 a Z5. Karvonen: sobre la reserva (máximo - reposo); «max»: sobre el
@@ -29,6 +30,14 @@ CLIMB_FLAT_M = 500.0  # llano a partir del cual la subida se da por terminada
 SAME_CLIMB = 0.7  # parte en común (sobre la unión) para que una subida y un segmento sean lo mismo
 CLEAN_CLIMB = 0.92  # desnivel neto sobre lo subido: por debajo tiene bajadas y no se estiman vatios
 MOSTLY_INSIDE = 0.8  # parte de uno dentro del otro para decir que lo incluye
+
+# Potencia: solo en subidas limpias, donde casi todo el esfuerzo es subir. En llano dependería del firme, del
+# viento y de la postura, que no se conocen: el error pasaría del 50 %.
+POWER_ZONES = (0.0, 0.55, 0.75, 0.90, 1.05, 1.20)  # Z1 a Z6 de Coggan, sobre el umbral
+POWER_GRADE = 4.0
+POWER_WINDOW_M = 150.0
+# Parte de lo que mueves en un esfuerzo de esos segundos que podrías mantener una hora.
+HOUR_SHARE = ((480, 0.90), (1200, 0.95), (1800, 0.97), (3600, 1.0))
 
 HARD_SHARE = 0.80  # de la reserva: donde empieza la Z4 de Karvonen
 HARD_MIN_S = 70 * 60.0
@@ -139,6 +148,27 @@ def _trim(elev: list[float], a: int, b: int) -> tuple[int, int]:
     return a, b
 
 
+def _w_kg(gain: float, seconds: float, grade: float) -> float:
+    """W/kg por la velocidad de ascenso (fórmula de Ferrari)."""
+    return gain / seconds * 3600 / (200 + 10 * grade)
+
+
+def hour_power(w_kg: float, seconds: float) -> float | None:
+    """W/kg que podrías mantener una hora, según una subida de esa duración. Las cortas no sirven."""
+    if seconds < HOUR_SHARE[0][0]:
+        return None
+    return w_kg * geo.interp([s for s, _ in HOUR_SHARE], [f for _, f in HOUR_SHARE], seconds)
+
+
+def climb_efforts(track: Track) -> list[list[float]]:
+    """[[segundos, W/kg], ...] de las subidas limpias: lo que se guarda para estimar tu umbral de potencia."""
+    return [[c["time_s"], c["w_kg"]] for c in climbs(track) if c["w_kg"]]
+
+
+def power_zone(w_kg: float, threshold: float) -> int:
+    return sum(w_kg / threshold >= x for x in POWER_ZONES)
+
+
 def climbs(track: Track, weight_kg: float | None = None, segments: list[dict] | None = None) -> list[dict]:
     """Subidas de la ruta con su ritmo, su pulso y, en las que son claras, los W/kg estimados.
 
@@ -167,17 +197,29 @@ def climbs(track: Track, weight_kg: float | None = None, segments: list[dict] | 
         up = sum(max(0.0, b - a) for a, b in zip(line, line[1:]))  # lo que subes, con los toboganes
         gain = up if net > 0 else net
         grade = net / (m1 - m0) * 100
-        hrs = [p.hr for d, p in zip(dist, track.points) if m0 <= d <= m1 and p.hr and HR_MIN <= p.hr <= HR_MAX]
+        i0, i1 = bisect_left(dist, m0), bisect_right(dist, m1)
+        beats = [(secs[i], track.points[i].hr) for i in range(i0, i1)
+                 if track.points[i].hr and HR_MIN <= track.points[i].hr <= HR_MAX]
+        hrs = [h for _, h in beats]
         vam = gain / time_s * 3600
         # Fórmula de Ferrari (velocidad de ascenso → W/kg). Por debajo del 4 % o en repechos cortos pesan
         # demasiado el aire y la inercia, y el número engañaría; con toboganes, el tiempo de las bajadas.
         clean = grade >= 4 and time_s >= 180 and net >= CLEAN_CLIMB * up
-        wkg = vam / (200 + 10 * grade) if clean else None
+        wkg = _w_kg(gain, time_s, grade) if clean else None
+        windows = []  # W/kg por trozos, para repartir el tiempo de una subida limpia entre las zonas
+        n = max(1, round((m1 - m0) / POWER_WINDOW_M)) if clean else 0
+        for k in range(n):
+            a, b = m0 + (m1 - m0) * k / n, m0 + (m1 - m0) * (k + 1) / n
+            secs_w = geo.interp(dist, moving, b) - geo.interp(dist, moving, a)
+            up_w = geo.interp(grid, elev, b) - geo.interp(grid, elev, a)
+            if secs_w > 0 and up_w / (b - a) * 100 >= POWER_GRADE:
+                windows.append([round(secs_w, 1), round(_w_kg(up_w, secs_w, up_w / (b - a) * 100), 2)])
         return {
             "start_m": round(m0), "end_m": round(m1), "gain_m": round(gain), "grade": round(grade, 1),
             "time_s": round(time_s), "vam": round(vam) if gain > 0 else None,
             "avg_hr": round(sum(hrs) / len(hrs)) if hrs else None,
-            "w_kg": round(wkg, 1) if wkg else None, "watts": round(wkg * weight_kg) if wkg and weight_kg else None,
+            "w_kg": round(wkg, 2) if wkg else None, "watts": round(wkg * weight_kg) if wkg and weight_kg else None,
+            "hr_hist": hr_histogram(beats), "power": windows,
             "segment": None, "contains": [], "inside": [],
         }
 

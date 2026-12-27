@@ -5,8 +5,9 @@ from datetime import timedelta
 import pytest
 from conftest import ROUTE
 
-from sk_kst.analysis import climbs, effort, find_climbs, hr_profile, style, training_load, zone_limits, zone_times
-from sk_kst.athlete import hr_for_year
+from sk_kst.analysis import (climb_efforts, climbs, effort, find_climbs, hour_power, hr_profile, power_zone, style, training_load,
+                             zone_limits, zone_times)
+from sk_kst.athlete import estimate_power, hr_for_year, power_for_year
 from sk_kst.model import Track, TrackPoint
 from sk_kst.synth import DEFAULT_START
 
@@ -84,6 +85,26 @@ def test_climb_pace_and_watts():
     assert climbs(Track("v", "v", [TrackPoint(41, 2, 5.0)])) == []
 
 
+def test_climb_has_its_own_heart_rate_and_power():
+    c, = climbs(climb_track(), 80.0)
+    assert set(c["hr_hist"]) == {"160"} and c["hr_hist"]["160"] == pytest.approx(c["time_s"], abs=15)
+    assert sum(s for s, _ in c["power"]) == pytest.approx(c["time_s"], rel=0.05)
+    assert all(w == pytest.approx(c["w_kg"], abs=0.35) for _, w in c["power"])
+    assert climb_efforts(climb_track()) == [[c["time_s"], c["w_kg"]]]
+
+
+def test_power_threshold_and_zones():
+    assert hour_power(3.0, 300) is None  # corta: no dice nada de una hora
+    assert hour_power(3.0, 480) == pytest.approx(2.7) and hour_power(3.0, 1200) == pytest.approx(2.85)
+    assert hour_power(3.0, 7200) == pytest.approx(3.0)
+    assert [power_zone(3 * x, 3) for x in (0.3, 0.6, 0.8, 1.0, 1.1, 1.5)] == [1, 2, 3, 4, 5, 6]
+    acts = [{"id": str(i), "started_at": f"2026-0{i + 1}-01"} for i in range(5)] + [{"id": "x", "started_at": "2020-01-01"}]
+    eff = {"0": [[3600, 4.0]], "1": [[3600, 2.5], [200, 9.0]], "2": [[3600, 2.45]], "3": [[3600, 2.0]], "4": [[3600, 1.9]], "x": [[3600, 5.0]]}
+    est = estimate_power(acts, eff)
+    assert est == {"2026": 2.5}  # el 4,0 suelto se descarta, y con una sola salida un año no se estima
+    assert power_for_year("2021", est) == 2.5 and power_for_year("2021", {}) is None
+
+
 def test_segments_join_the_climbs():
     t = climb_track()  # una sola subida de 0 a 2 km
     whole, = climbs(t)
@@ -143,8 +164,36 @@ def test_analysis_endpoint(tmp_path):
     c.put("/api/athlete", json={"weights": [], "hr": {"2026": HR}, "zones": "karvonen"})
     ride = c.get(f"/api/activities/{acts['bike']}/analysis").json()
     assert ride["effort"]["limits"] == [119, 132, 145, 159, 172] and ride["effort"]["zones_s"][3] > 1900
-    assert ride["climbs"] == [] and ride["hr_profile"][0][1] == 150
+    assert ride["climbs"] == [] and ride["hr_profile"][0][1] == 150 and ride["power"] is None
     gym = c.get(f"/api/activities/{acts['strength']}/analysis").json()
     assert gym["effort"]["style"] == "recovery" and gym["climbs"] == [] and gym["hr_profile"] == []
     assert c.put("/api/athlete", json={"weights": [], "hr": {}, "zones": "x"}).status_code == 400
     assert c.get("/api/activities/nada/analysis").status_code == 404
+
+
+def test_endpoint_gives_zones_of_each_climb(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import sk_kst.activities as act
+    from sk_kst.io.fitwrite import write_fit
+    from sk_kst.library import Library
+    from sk_kst.web.app import create_app
+
+    base, lib = climb_track(), Library(tmp_path / "lib")
+    read = act.read_track  # el escritor de FIT no guarda pulso: se pone al leer
+    monkeypatch.setattr(act, "read_track", lambda p: Track("s", "s", [TrackPoint(q.lat, q.lon, q.ele, q.time, 160.0) for q in read(p).points]))
+    store = act.ActivityStore(lib)
+    files = [write_fit(Track("s", "s", [TrackPoint(p.lat, p.lon, p.ele, p.time + timedelta(days=n)) for p in base.points]), tmp_path / f"{n}.fit")
+             for n in range(4)]
+    store.import_files(files)
+    c = TestClient(create_app(lib))
+    c.put("/api/athlete", json={"weights": [{"from": "2020-01", "kg": 80}], "hr": {"2026": HR}})
+    r = c.get(f"/api/activities/{store.all()[0]['id']}/analysis").json()
+    hill, = r["climbs"]
+    assert hill["effort"]["zones_s"][4] > 700 and "hr_hist" not in hill and "power" not in hill
+    assert r["power"]["watts"] == pytest.approx(80 * r["power"]["w_kg"], abs=1) and len(r["power"]["limits"]) == 6
+    # El umbral sale de esta misma subida (13 minutos): va algo por encima, en la zona 5.
+    assert hill["power_zone"] == 5 and sum(hill["power_zones_s"]) == pytest.approx(hill["time_s"], rel=0.05)
+    store.set_sport(store.all()[0]["id"], "hike")
+    walk = c.get(f"/api/activities/{store.all()[0]['id']}/analysis").json()
+    assert walk["power"] is None and walk["climbs"][0]["power_zones_s"] is None and walk["climbs"][0]["effort"]

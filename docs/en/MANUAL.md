@@ -140,7 +140,7 @@ are not duplicated.
 | **My segments** | All your segments on the map. When you pick one: only that stretch, coloured by grade, with its direction marked; its profile; **PR**, **AVG** (last 6) and the **trend**; its **splits**; and **all your efforts**, most recent on top, with their gap to the PR and to the AVG, their sector times and **View route** |
 | **Activities** | Your ride folders and the list of all your activities (distance, duration, average speed, heart rate, elevation and efforts on segments). One click shows its route on the map below so you can recognise it; double-click or **View route** opens it in **Route**. The filter also searches the names you give them, and you can show just one **type** |
 | **Summary** | Totals and averages by year and month, with average and maximum heart rate, for everything or for a single activity **type**. At the bottom, the **athlete profile** |
-| **Fitness** | How much you are training and how you absorb it: fitness, fatigue and freshness, hours by effort, performance on your segments and a yearly summary |
+| **Fitness** | How fast you are (performance) and how much you train (training, fatigue and freshness), hours by effort and a yearly summary |
 | **Route** | A whole ride: map, profile coloured by grade, figures and the segments it goes through. You can give it your own **name or description** (file names are usually “Ride” or the device's) |
 | **Export to Karoo** | Sync, pair over WiFi and Karoo status (USB / WiFi) |
 
@@ -181,6 +181,10 @@ come from here; if you change something you see it at once, also in old rides:
   segment is listed; if it is longer or shorter, both are. Click one to zoom in on the map and the profile;
   **Show the whole route** goes back. Watts come from your climbing speed (from 4%, 3 minutes and without
   dips): use them to compare with yourself, not with a power meter.
+- **Zones of a stretch:** when you pick a climb or a segment, the zones and the load become **those of that
+  stretch only**, and its estimated **power zones** (Z1 to Z6) appear too, against a threshold worked out from
+  your best climbs of 8 minutes or more. They are not estimated on the flat or downhill: they depend on the
+  surface, the wind and your position, and the error would be huge.
 
 **Progress on a segment.** In **My segments**, open **Progress** on its page. One day's time depends on how
 hard you went; to see your **fitness**, each effort is converted to the time you would have done **at your
@@ -205,16 +209,17 @@ so a detour or another way home does not spoil the comparison.
   you were level. The other route, as a dashed line.
 - The line over the profile is your cumulative lead: above the dashed line, you are ahead.
 
-**The Fitness tab.** It uses the load of all your activities, weights and walks included:
+**The Fitness tab.** It answers two different questions:
 
-- **Fitness:** the average load of about 6 weeks. It rises slowly when you train steadily and drops if you stop.
+- **Performance, how fast are you?** Your speed **at the same heart rate** on your segments, all together. 100
+  is your all-time average. On top, that of the last 3 months and what percentage it is of your best quarter.
+  It is the closest thing to “being fit”, and it does not depend on how much you train.
+- **Training, how much do you train?** The average load of about 6 weeks, weights and walks included. It rises
+  slowly with consistency and drops if you stop, even if you are still fast. Other programs call it “fitness”.
 - **Fatigue:** the load of the last week.
-- **Freshness:** the difference. Negative, you are loading more than usual; positive, you have rested.
+- **Freshness:** training minus fatigue. Negative, you are loading more than usual; positive, you have rested.
 - **Hours per week or month**, split into easy, medium and hard effort.
-- **Performance on your segments:** how fast you go **at the same heart rate**, all of them together. 100 is
-  your all-time average. It is the best sign of whether you improve, as it does not depend on how much you
-  train.
-- **Year by year:** hours, load, fitness and performance. In green, your best year.
+- **Year by year:** hours, load, training and performance. In green, your best year.
 
 Choose from 3 months to your whole history at the top. Hover to see each day and click to open its ride. It is
 a guide, not medical advice: if you feel unwell, rest even if the chart says otherwise.

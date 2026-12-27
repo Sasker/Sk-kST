@@ -13,12 +13,13 @@ from __future__ import annotations
 import json
 import re
 
-from .analysis import DEFAULT_METHOD, ZONE_METHODS
+from .analysis import DEFAULT_METHOD, ZONE_METHODS, hour_power
 from .i18n import tr
 from .library import Library, _locked, _write_json
 
 HR_KEYS = ("max", "threshold", "rest")
 DEFAULT_REST = 60
+MIN_CLIMBING_RIDES = 4  # salidas con alguna subida larga para estimar el umbral de potencia de un año
 MIN_RIDES = 8  # con menos salidas con pulso en un año no se estima: se toma el año más cercano
 SUPPORT_BPM = 5  # un máximo vale si otra salida del año llega a menos de esto
 LOOK_BACK_YEARS = 2  # el pulso máximo casi no cambia: también vale el de los dos años anteriores
@@ -107,6 +108,28 @@ def hr_for_year(year: str, manual: dict[str, dict], estimated: dict[str, dict]) 
         out["max"] = round(max([out["max"], *typed]))
     out["rest"] = nearest("rest") or DEFAULT_REST
     return out if out["max"] and out["threshold"] and out["rest"] < out["threshold"] < out["max"] else None
+
+
+def estimate_power(activities: list[dict], efforts: dict[str, list[list[float]]]) -> dict[str, float]:
+    """{año: W/kg que podrías mantener una hora}, por tus mejores subidas de 8 minutos o más.
+
+    Como en el pulso, el mejor vale si otra salida se le acerca (un 5 %): un error de altitud no decide."""
+    years: dict[str, list[float]] = {}
+    for a in activities:
+        best = max((h for s, w in efforts.get(a["id"], []) if (h := hour_power(w, s))), default=None)
+        if best:
+            years.setdefault(a["started_at"][:4], []).append(best)
+    out = {}
+    for y, values in years.items():
+        v = sorted(values, reverse=True)
+        top = next((a for a, b in zip(v, v[1:]) if b >= 0.95 * a), None)
+        if top and len(v) >= MIN_CLIMBING_RIDES:
+            out[y] = round(top, 2)
+    return out
+
+
+def power_for_year(year: str, estimated: dict[str, float]) -> float | None:
+    return estimated[min(estimated, key=lambda y: (abs(int(y) - int(year)), y))] if estimated else None
 
 
 def _check_weights(weights: list[dict]) -> list[dict]:

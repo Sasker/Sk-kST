@@ -140,7 +140,7 @@ no se duplican.
 | **Mis segmentos** | Todos tus segmentos en el mapa. Al elegir uno: solo ese tramo, coloreado por pendiente, con el sentido marcado; su perfil; **PR**, **AVG** (Media 6) y la **tendencia**; sus **parciales**; y **todas tus pasadas**, las más recientes arriba, con su diferencia frente al PR y a la AVG, sus tiempos por tramo y **Ver ruta** |
 | **Actividades** | Tus carpetas de salidas y la lista de todas tus actividades (distancia, duración, velocidad media, pulso, desnivel y pasadas por segmentos). Un clic muestra su ruta en el mapa de abajo, para reconocerla; doble clic o **Ver ruta** la abre en **Ruta**. El filtro busca también en el nombre que les pongas, y puedes ver solo un **tipo** |
 | **Resumen** | Totales y medias por años y meses, con el pulso medio y el máximo, de todo o de un solo **tipo** de actividad. Abajo, el **perfil deportivo** |
-| **Forma** | Cuánto estás entrenando y cómo lo asimilas: forma, fatiga y frescura, horas por esfuerzo, rendimiento en tus segmentos y resumen por años |
+| **Forma** | Lo rápido que vas (rendimiento) y cuánto entrenas (entrenamiento, fatiga y frescura), horas por esfuerzo y resumen por años |
 | **Ruta** | Una salida completa: mapa, perfil coloreado por pendiente, datos y los segmentos por los que pasa. Puedes ponerle un **nombre o descripción** propios (los de los ficheros suelen ser «Salida» o el del aparato) |
 | **Exportar al Karoo** | Sincronizar, emparejar por WiFi y estado del Karoo (cable / WiFi) |
 
@@ -181,6 +181,10 @@ del **Análisis**; si cambias algo, se nota al momento, también en las salidas 
   el segmento; si es más amplia o más corta, salen los dos. Haz clic en una para ampliarla en el mapa y en
   el perfil; **Ver toda la ruta** vuelve atrás. Los vatios se calculan por lo que subes (a partir del 4 %, de
   3 minutos y sin toboganes): sirven para compararte contigo, no con un potenciómetro.
+- **Zonas de un tramo:** al elegir una subida o un segmento, las zonas y la carga pasan a ser **solo las de ese
+  tramo**, y aparecen también sus **zonas de potencia** estimadas (Z1 a Z6), respecto a un umbral calculado con
+  tus mejores subidas de 8 minutos o más. En llano y en bajada no se estiman: dependen del firme, del viento y
+  de la postura, y el error sería enorme.
 
 **Evolución en un segmento.** En **Mis segmentos**, despliega **Evolución** en la ficha. El tiempo de un día
 depende de lo fuerte que fuiste; para ver tu **forma**, cada pasada se convierte al tiempo que habrías hecho
@@ -205,15 +209,17 @@ otra vuelta a casa no estropean la comparación.
   donde fuiste igual. La otra ruta, en línea discontinua.
 - La línea sobre el perfil es tu ventaja acumulada: por encima de la línea de puntos, vas por delante.
 
-**La pestaña Forma.** Usa la carga de todas tus actividades, también las de pesas o caminatas:
+**La pestaña Forma.** Responde a dos preguntas distintas:
 
-- **Forma:** la carga media de unas 6 semanas. Sube despacio cuando entrenas con constancia y baja si paras.
+- **Rendimiento, ¿cómo de rápido vas?** Tu velocidad **con el mismo pulso** en tus segmentos, juntando todos.
+  100 es tu media de siempre. Arriba, el de los últimos 3 meses y qué porcentaje es de tu mejor trimestre. Es
+  lo más parecido a «estar en forma», y no depende de cuánto entrenas.
+- **Entrenamiento, ¿cuánto entrenas?** La carga media de unas 6 semanas, contando también pesas y caminatas.
+  Sube despacio con constancia y baja si paras, aunque sigas yendo rápido. Otros programas lo llaman «forma».
 - **Fatiga:** la carga de la última semana.
-- **Frescura:** la diferencia. Negativa, estás cargando más de lo habitual; positiva, has descansado.
+- **Frescura:** entrenamiento menos fatiga. Negativa, estás cargando más de lo habitual; positiva, has descansado.
 - **Horas por semana o por mes**, repartidas en esfuerzo suave, medio y fuerte.
-- **Rendimiento en tus segmentos:** lo rápido que vas **con el mismo pulso**, juntando todos. 100 es tu media de
-  siempre. Es la mejor señal de si mejoras, porque no depende de cuánto entrenas.
-- **Año a año:** horas, carga, forma y rendimiento. En verde, tu mejor año.
+- **Año a año:** horas, carga, entrenamiento y rendimiento. En verde, tu mejor año.
 
 Elige arriba de 3 meses a todo el historial. Pasa el ratón para ver cada día y haz clic para abrir su salida.
 Es una orientación, no un consejo médico: si te encuentras mal, descansa aunque la gráfica diga otra cosa.
