@@ -18,6 +18,12 @@ Karoo.
 
 ![Mis segmentos: el tramo en el mapa, su perfil por pendiente, PR, media, tendencia y todas las pasadas](docs/img/web-segmentos.png)
 
+El programa del PC también **analiza cómo entrenas**, solo con tu pulso y sin suscripciones: estilo, carga y zonas
+de cada salida, subidas con vatios estimados, si subes más rápido con el mismo pulso, comparación con otras
+veces que hiciste la misma ruta, y consejos para la semana según los días que puedas salir.
+
+![Forma: rendimiento, entrenamiento, consejos de la semana y gráficas](docs/img/web-forma.png)
+
 En el Karoo, los mismos campos en cada momento del segmento. La bolita blanca eres tú y la azul, tu
 «fantasma» (*Segmento + HUD3*, *Panel* y *Perfil*):
 

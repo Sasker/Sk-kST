@@ -193,6 +193,8 @@ come from here; if you change something you see it at once, also in old rides:
   your best climbs of 8 minutes or more. They are not estimated on the flat or downhill: they depend on the
   surface, the wind and your position, and the error would be huge.
 
+![Analysis: heart-rate and power zones of a segment, with the map and the profile zoomed in](../img/web-analisis.png)
+
 **Progress on a segment.** In **My segments**, open **Progress** on its page. One day's time depends on how
 hard you went; to see your **fitness**, each effort is converted to the time you would have done **at your
 usual heart rate there** (for example, “5:50 at 160 bpm”). If that time drops, you climb faster with the same
@@ -205,6 +207,8 @@ effort.
 
 A single day says little (heat, tiredness, a stop): look at the years with several efforts.
 
+![Progress on a segment: time at the same heart rate, by effort and by year](../img/web-evolucion.png)
+
 **Comparing two rides.** In **Route**, press **Compare**. It looks for your other rides on the same or a very
 similar route and starts with the latest earlier one that is almost the same; pick another from the list. They
 do not have to be identical: only the **stretches in common** count, in the same direction and without stops,
@@ -215,6 +219,8 @@ so a detour or another way home does not spoil the comparison.
 - On the map and under the profile, **green** where you gained time, **red** where you lost it and grey where
   you were level. The other route, as a dashed line.
 - The line over the profile is your cumulative lead: above the dashed line, you are ahead.
+
+![Compare: where you gained (green) and lost (red) time against another ride](../img/web-comparar.png)
 
 **The Fitness tab.** It answers two different questions:
 
@@ -233,6 +239,8 @@ so a detour or another way home does not spoil the comparison.
   heart rate to do them at. They are ticked off when you do them. Above, **one single thing to improve**, with
   the figure behind it. Choose how many days you can ride (otherwise, your usual) and where. If you do not want
   to improve, press **Not interested** and it goes away.
+
+![Fitness: performance, training, tips for the week and charts](../img/web-forma.png)
 
 Choose from 3 months to your whole history at the top. Hover to see each day and click to open its ride. It is
 a guide, not medical advice: if you feel unwell, rest even if the chart says otherwise.

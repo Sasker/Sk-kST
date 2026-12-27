@@ -193,6 +193,8 @@ del **Análisis**; si cambias algo, se nota al momento, también en las salidas 
   tus mejores subidas de 8 minutos o más. En llano y en bajada no se estiman: dependen del firme, del viento y
   de la postura, y el error sería enorme.
 
+![Análisis: zonas de pulso y de potencia de un segmento, con el mapa y el perfil ampliados](../img/web-analisis.png)
+
 **Evolución en un segmento.** En **Mis segmentos**, despliega **Evolución** en la ficha. El tiempo de un día
 depende de lo fuerte que fuiste; para ver tu **forma**, cada pasada se convierte al tiempo que habrías hecho
 **con tu pulso habitual ahí** (por ejemplo, «5:50 a 160 ppm»). Si ese tiempo baja, subes más rápido con el
@@ -205,6 +207,8 @@ mismo esfuerzo.
 
 Un día suelto dice poco (calor, cansancio, una parada): fíjate en los años con varias pasadas.
 
+![Evolución de un segmento: tiempo al mismo pulso, por pasadas y por años](../img/web-evolucion.png)
+
 **Comparar dos salidas.** En **Ruta**, pulsa **Comparar**. Busca tus otras salidas por la misma ruta o muy
 parecida y empieza por la anterior más reciente casi igual; elige otra en la lista. No hace falta que sean
 idénticas: solo cuentan los **tramos en común**, en el mismo sentido y sin contar paradas, así que un rodeo u
@@ -215,6 +219,8 @@ otra vuelta a casa no estropean la comparación.
 - En el mapa y bajo el perfil, en **verde** donde ganaste tiempo, en **rojo** donde lo perdiste y en gris
   donde fuiste igual. La otra ruta, en línea discontinua.
 - La línea sobre el perfil es tu ventaja acumulada: por encima de la línea de puntos, vas por delante.
+
+![Comparar: dónde ganaste (verde) y perdiste (rojo) tiempo frente a otra salida](../img/web-comparar.png)
 
 **La pestaña Forma.** Responde a dos preguntas distintas:
 
@@ -233,6 +239,8 @@ otra vuelta a casa no estropean la comparación.
   al que hacerlas. Se marcan solas cuando las haces. Encima, **una sola cosa que mejorar**, con el dato que lo
   dice. Elige cuántos días puedes salir (si no, usa lo que sueles) y por dónde. Si no quieres mejorar, pulsa
   **No me interesa** y desaparece.
+
+![Forma: rendimiento, entrenamiento, consejos de la semana y gráficas](../img/web-forma.png)
 
 Elige arriba de 3 meses a todo el historial. Pasa el ratón para ver cada día y haz clic para abrir su salida.
 Es una orientación, no un consejo médico: si te encuentras mal, descansa aunque la gráfica diga otra cosa.
