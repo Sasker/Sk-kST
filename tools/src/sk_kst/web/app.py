@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 
 from .. import __version__
 from .. import geo
-from ..analysis import POWER_ZONES, climbs, effort, hr_profile, power_zone, zone_limits
+from ..analysis import POWER_ZONES, climbs, effort, find_intervals, hr_profile, power_zone, zone_limits
 from ..activities import ActivityStore, ImportResult, near_start
 from ..advice import MAX_DAYS, PLACES, advice
 from ..athlete import Athlete, AthleteError, estimate_hr, estimate_power, hr_for_year, power_for_year
@@ -32,6 +32,7 @@ from ..i18n import set_lang, tr
 from ..io import SUPPORTED, is_supported, iter_activity_files, read_track
 from ..library import Library, media6, now_iso
 from ..matcher import find_efforts, iso
+from ..metrics import hr_samples
 from ..model import Track
 from ..package import build_package
 from ..segments import SegmentError, SegmentOptions, build_segment, checkpoint_policy
@@ -675,6 +676,20 @@ def create_app(library: Library) -> FastAPI:
         return {"weights": doc["weights"], "hr": doc["hr"], "zones": doc["zones"], "estimated": est, "used": used,
                 "limits": {y: zone_limits(h, doc["zones"]) for y, h in used.items() if h}, "pending": len(store.outdated())}
 
+    interval_cache: dict[tuple, dict | None] = {}
+
+    def intervals_of(act_id: str, hr: dict | None, track: Track | None = None) -> dict | None:
+        """¿Fue una sesión de series? Se recuerda: la pestaña Forma lo pregunta cada vez que se abre."""
+        if hr is None:
+            return None
+        key = (act_id, hr["max"], hr["rest"])
+        if key not in interval_cache:
+            try:
+                interval_cache[key] = find_intervals(hr_samples(track or store.track(act_id)), hr)
+            except Exception:  # fichero dañado: no es motivo para dejar la página sin consejos
+                return None
+        return interval_cache[key]
+
     @app.get("/api/fitness")
     def fitness():
         """Forma, fatiga y frescura día a día, la carga de cada actividad y el rendimiento en los segmentos."""
@@ -696,7 +711,14 @@ def create_app(library: Library) -> FastAPI:
                for s in library.segments()]
         quarters, perf_years, perf_now = performance([e for e in evs if e], date.today())
         now = date.today()
-        tips = advice(rows, days, hr_for_year(str(now.year), doc["hr"], est), doc["plan"], now)
+        now_hr = hr_for_year(str(now.year), doc["hr"], est)
+        monday = (now - timedelta(days=now.weekday())).isoformat()
+        for r in rows:  # solo las de esta semana: hay que leer su fichero
+            if r["day"] >= monday and r["load"] and not r["estimated"]:
+                r["intervals"] = intervals_of(r["id"], now_hr)
+        repeat = [{"id": s["id"], "name": s["name"], "grade": seg_stats(s)["avg_grade"],
+                   "times": [p["time_s"] for p in library.passes(s["id"], s["version"])[-6:]]} for s in library.segments()]
+        tips = advice(rows, days, now_hr, doc["plan"], now, repeat)
         return {"advice": tips, "today": summary(days, rows, perf_years, perf_now), "activities": rows, "quarters": quarters,
                 "days": [[d["day"], d["load"], d["fitness"], d["fatigue"], d["form"]] for d in days]}
 
@@ -791,7 +813,7 @@ def create_app(library: Library) -> FastAPI:
         hr = hr_for_year(year, doc["hr"], estimated_hr())
         measured = store.metrics().get(act_id)
         out = {"effort": effort(measured["hr_hist"], hr, doc["zones"]) if measured and hr else None,
-               "method": doc["zones"], "hr": hr, "climbs": [], "hr_profile": [], "power": None}
+               "method": doc["zones"], "hr": hr, "climbs": [], "hr_profile": [], "power": None, "intervals": None}
         if act["bbox"] is not None:
             try:
                 t = store.track(act_id)
@@ -817,6 +839,7 @@ def create_app(library: Library) -> FastAPI:
                         zones[power_zone(w, threshold) - 1] += secs
                     c["power_zones_s"] = [round(z) for z in zones]
             out["hr_profile"] = hr_profile(t)
+            out["intervals"] = intervals_of(act_id, hr, t)
         return out
 
     @app.get("/api/activities/{act_id}/track")

@@ -44,6 +44,14 @@ HOUR_SHARE = ((480, 0.90), (1200, 0.95), (1800, 0.97), (3600, 1.0))
 CLIMB_KM_PER_100M = 3.5
 STEEP_FROM, STEEP_SPAN, STEEP_MAX = 8.0, 10.0, 2.0  # el doble a partir del 18 %
 
+# Series: varios esfuerzos parecidos, y todo lo demás suave. Partes de la reserva de pulso.
+WORK_SHARE, EASY_SHARE = 0.74, 0.70
+WORK_S = (180, 13 * 60)  # duración de cada repetición, según el pulso (que tarda en subir)
+WORK_RATIO = 1.8  # la más larga frente a la más corta
+WORK_GAP_S = 25  # bajón de pulso que no corta una repetición
+SETTLE_S = 120  # tras cada una, lo que tarda el pulso en bajar: no cuenta como «ir fuerte»
+MIN_REPS, MIN_EASY = 3, 0.85
+
 HARD_SHARE = 0.80  # de la reserva: donde empieza la Z4 de Karvonen
 HARD_MIN_S = 70 * 60.0
 
@@ -89,6 +97,43 @@ def style(load: float, hours: float, hard_s: float = 0.0) -> str:
     if per_hour < 60:
         return "endurance" if hours >= 2 else "easy"
     return "tempo" if per_hour < 75 else "hard"
+
+
+def find_intervals(samples: list[tuple[float, float]], hr: dict) -> dict | None:
+    """¿Fue una sesión de series? {reps, seconds, avg_hr, easy_pct} o None.
+
+    Tres o más esfuerzos de duración parecida por encima del 74 % de la reserva, y el resto del tiempo (llegar,
+    recuperar y volver) suave casi siempre. En una salida normal con subidas falla lo segundo o lo parecido."""
+    if len(samples) < 2:
+        return None
+    step, reserve = 5, hr["max"] - hr["rest"]
+    work, easy = hr["rest"] + WORK_SHARE * reserve, hr["rest"] + EASY_SHARE * reserve
+    grid: list[float | None] = [None] * (int(samples[-1][0] // step) + 1)
+    for t, bpm in samples:
+        grid[int(t // step)] = bpm
+    for i in range(1, len(grid)):
+        grid[i] = grid[i - 1] if grid[i] is None else grid[i]
+    n = len(grid)
+    smooth = [sum(w) / len(w) for w in (grid[max(0, i - 3):i + 4] for i in range(n))]
+    bouts, start, last = [], None, 0
+    for i, bpm in enumerate([*smooth, 0.0]):
+        if bpm >= work:
+            start = i if start is None else start
+            last = i
+        elif start is not None and ((i - last) * step > WORK_GAP_S or i == n):
+            bouts.append((start, last + 1))
+            start = None
+    reps = [b for b in bouts if (b[1] - b[0]) * step >= WORK_S[0]]
+    secs = [(b - a) * step for a, b in reps]
+    if len(reps) < MIN_REPS or max(secs) > WORK_S[1] or max(secs) > WORK_RATIO * min(secs):
+        return None
+    settle = SETTLE_S // step
+    rest = [bpm for i, bpm in enumerate(smooth) if not any(a - 12 <= i < b + settle for a, b in reps)]
+    share = sum(bpm <= easy for bpm in rest) / len(rest) if rest else 0.0
+    if share < MIN_EASY:
+        return None
+    beats = [bpm for a, b in reps for bpm in smooth[a:b]]
+    return {"reps": len(reps), "seconds": secs, "avg_hr": round(sum(beats) / len(beats)), "easy_pct": round(share * 100)}
 
 
 def effort(hist: dict[str, float], hr: dict, method: str = DEFAULT_METHOD) -> dict | None:

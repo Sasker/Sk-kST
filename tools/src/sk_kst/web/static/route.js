@@ -122,6 +122,7 @@ const STYLES = {
   easy: [t("Suave", "Easy"), t("corta y cómoda", "short and comfortable")],
   endurance: [t("Fondo", "Endurance"), t("larga y a ritmo cómodo", "long, at a comfortable pace")],
   tempo: [t("Ritmo", "Tempo"), t("exigente pero sostenida", "demanding but steady")],
+  intervals: [t("Series", "Intervals"), t("esfuerzos parecidos y el resto suave", "similar efforts and the rest easy")],
   hard: [t("Intensa", "Hard"), t("mucho rato cerca del umbral o por encima", "long spells near threshold or above")],
 };
 const hm = (s) => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min`; };
@@ -163,7 +164,7 @@ function effortHTML(d, c = null) {
   const e = c ? c.effort : d.effort, title = c && climbTitle(c);
   const head = c ? `<div class="anStyle"><b>${title}</b> <span class="muted">${t("solo este tramo", "this stretch only")}</span></div>` : "";
   if (!e) return `${head}<p class="muted small">${t("Sin pulso: no se pueden calcular las zonas ni la carga.", "No heart rate: zones and load cannot be calculated.")}</p>${powerHTML(d, c)}`;
-  const [name, why] = STYLES[e.style], rows = hrRows(e);
+  const iv = !c && d.intervals, [name, why] = iv ? [STYLES.intervals[0], `${intervalsText(iv)}; ${t(`el resto, ${iv.easy_pct} % suave`, `the rest, ${iv.easy_pct}% easy`)}`] : STYLES[e.style], rows = hrRows(e);
   return `
     ${c ? head : ["strength", "workout"].includes(RT.data.activity.sport) ? "" : // en pesas el pulso no dice cómo de duro fue
       `<div class="anStyle"><b>${name}</b> <span class="muted">${why}</span></div>`}

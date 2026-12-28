@@ -235,6 +235,7 @@ table.evTable td:first-child, table.evTable th:first-child { text-align: left; }
 .tip p { margin: 2px 0 0; font-size: 12.5px; }
 .tip .num { flex: none; background: none; border: 2px solid var(--border); }
 .tip.done .num { background: var(--ok); border-color: var(--ok); color: #fff; }
+.tipAlt { margin-top: 6px; font-size: 12.5px; }
 .tip.skipped { opacity: .55; }
 .tipHabits { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 18px; }
 .tipHabits p { flex: 1 1 320px; margin: 0; }

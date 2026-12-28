@@ -5,7 +5,7 @@ from datetime import timedelta
 import pytest
 from conftest import ROUTE
 
-from sk_kst.analysis import (climb_efforts, climbs, difficulty, effort, find_climbs, hour_power, hr_profile, power_zone, style, training_load,
+from sk_kst.analysis import (climb_efforts, climbs, difficulty, effort, find_climbs, find_intervals, hour_power, hr_profile, power_zone, style, training_load,
                              zone_limits, zone_times)
 from sk_kst.athlete import estimate_power, hr_for_year, power_for_year
 from sk_kst.model import Track, TrackPoint
@@ -43,6 +43,30 @@ def test_long_time_near_the_top_is_hard():
     hist = {"165": 77 * 60.0, "130": 125 * 60.0}
     assert effort(hist, HR)["style"] == "hard"
     assert effort({"165": 30 * 60.0, "140": 170 * 60.0}, HR)["style"] != "hard"
+
+
+def pulse(*blocks):
+    """Pulso con su retardo: bloques (minutos, ppm objetivo), una muestra por segundo."""
+    out, bpm, t = [], 100.0, 0
+    for minutes, target in blocks:
+        for _ in range(int(minutes * 60)):
+            bpm += (target - bpm) / 35
+            out.append((float(t), bpm + (t % 7 - 3) * 0.6))
+            t += 1
+    return out
+
+
+def test_find_intervals():
+    reps = [b for _ in range(4) for b in ((5.5, 167), (4, 125))]
+    found = find_intervals(pulse((35, 135), *reps, (30, 132)), HR)  # llegar suave, 4 × 5:30, volver suave
+    assert found["reps"] == 4 and all(270 <= s <= 360 for s in found["seconds"]) and 158 <= found["avg_hr"] <= 168
+    assert found["easy_pct"] >= 95
+    assert find_intervals(pulse((15, 130), (10, 158), (5, 125), (10, 158), (5, 125), (10, 158), (10, 125)), HR)["reps"] == 3
+    # Las mismas series, pero yendo y volviendo fuerte: no es esa sesión.
+    assert find_intervals(pulse((35, 150), *reps, (30, 148)), HR) is None
+    assert find_intervals(pulse((20, 130), (20, 165), (10, 130), (4, 165), (10, 130), (8, 165), (20, 130)), HR) is None  # subidas dispares
+    assert find_intervals(pulse((30, 130), (6, 165), (4, 125), (6, 165), (30, 130)), HR) is None  # dos no son series
+    assert find_intervals(pulse((90, 135)), HR) is None and find_intervals([], HR) is None
 
 
 def test_find_climbs_forgives_dips_and_ignores_bumps():

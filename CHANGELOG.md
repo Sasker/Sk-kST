@@ -7,7 +7,10 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
 
 ## Sin publicar
 
-Nada todavía.
+- **PC, consejos:** las series son más flexibles (repeticiones de 4 a 8 minutos) y se adaptan a **tus segmentos**
+  («4 × Alto del Pinar»); dice desde qué día llegarás fresco y deja a mano la otra opción.
+- **PC, detecta las series** por el pulso (esfuerzos parecidos y el resto suave) y las enseña en el análisis de la
+  salida. Antes solo miraba la duración y lo fuerte que fue.
 
 ## 0.10.0 · 27 de diciembre de 2026
 

@@ -79,6 +79,7 @@ try { TIPS.open = localStorage.getItem("skkst-tips-open") !== "0"; } catch { /* 
 const REASONS = {
   fresh: t("Llegas descansado: buen momento para apretar en una salida.", "You are rested: a good time to push on one ride."),
   tired: t("Vienes cargado de las últimas salidas: esta semana, con calma.", "You are loaded from your last rides: take it easy this week."),
+  wait: t("Vienes algo cargado de las últimas salidas: descansa los primeros días y llegarás bien a la segunda.", "You are somewhat loaded from your last rides: rest the first days and you will reach the second one in good shape."),
   back: t("Vuelves de un parón: esta semana, sin prisas.", "You are back after a break: take it easy this week."),
 };
 const FOCUS = {
@@ -106,11 +107,16 @@ function sessionText(s, place) {
       hills: t(" En las subidas, desarrollo muy corto; si aun así te pasas, busca un recorrido más llano.", " On climbs, a very low gear; if you still go over, look for a flatter route.") }[place];
     return [t("Suave", "Easy"), t(`${s.minutes[0]}–${s.minutes[1]} minutos sin pasar de <b>${s.top} ${bpm}</b>: tienes que poder hablar todo el rato.`, `${s.minutes[0]}–${s.minutes[1]} minutes without going over <b>${s.top} ${bpm}</b>: you must be able to talk the whole time.`) + where];
   }
-  const where = { any: "", flat: t(" En llano sin cruces o en rodillo.", " On the flat without junctions, or indoors."), hills: t(" En una subida constante; recupera bajando.", " On a steady climb; recover on the way down.") }[place];
-  const o = s.options.map((x) => t(`<b>${x.reps} × ${x.minutes} min</b> a ${x.from}–${x.to} ${bpm}, con ${x.rest} suaves entre ellas`, `<b>${x.reps} × ${x.minutes} min</b> at ${x.from}–${x.to} ${bpm}, with ${x.rest} easy in between`));
-  return [t("Series", "Intervals"), t(`Calienta 15 minutos y haz ${o[0]}; o, si prefieres algo más llevadero, ${o[1]}. El pulso tarda uno o dos minutos en subir: guíate al principio por las sensaciones.`,
-    `Warm up for 15 minutes and do ${o[0]}; or, if you prefer something milder, ${o[1]}. Heart rate takes a minute or two to rise: go by feel at first.`) + where];
+  const l = s.long, day = s.ready && new Date(`${s.ready}T12:00:00`).toLocaleDateString(LOCALE, { weekday: "long" });
+  const climbs = s.climbs.map((c) => `<b>${c.reps} × ${esc(c.name)}</b> (${t(`unos ${fmtTime(Math.round(c.seconds / 15) * 15)} cada una`, `about ${fmtTime(Math.round(c.seconds / 15) * 15)} each`)})`);
+  const what = climbs.length ? t(`Por ejemplo, ${climbs.join(" o ")}; o en otra subida, repeticiones de 4 a 8 minutos`, `For example, ${climbs.join(" or ")}; or on another climb, repeats of 4 to 8 minutes`)
+    : t("Repeticiones de 4 a 8 minutos, las que te cuadren: <b>5 × 4</b>, <b>4 × 5</b> o <b>3 × 7</b>", "Repeats of 4 to 8 minutes, whatever suits you: <b>5 × 4</b>, <b>4 × 5</b> or <b>3 × 7</b>");
+  return [t("Series", "Intervals") + (day ? t(`, desde el ${day}`, `, from ${day}`) : ""), t(`Llega y vuelve suave, <b>sin pasar de ${s.easy_top} ${bpm}</b>, y recupera entre ellas hasta bajar de ahí. ${what}, a <b>${s.from}–${s.to} ${bpm}</b>, hasta sumar unos 20 minutos.
+    Más llevadero: ${l.reps} × ${l.minutes} minutos a ${l.from}–${l.to}. El pulso tarda uno o dos minutos en subir: al principio, guíate por las sensaciones.`,
+    `Ride there and back easy, <b>without going over ${s.easy_top} ${bpm}</b>, and recover in between until you drop below that. ${what}, at <b>${s.from}–${s.to} ${bpm}</b>, up to about 20 minutes in total.
+    Milder: ${l.reps} × ${l.minutes} minutes at ${l.from}–${l.to}. Heart rate takes a minute or two to rise: go by feel at first.`)];
 }
+const intervalsText = (v) => { const m = v.seconds.reduce((a, b) => a + b, 0) / v.reps; return `${v.reps} × ${fmtTime(Math.round(m / 5) * 5)} ${t("a", "at")} ${v.avg_hr} ${t("ppm", "bpm")}`; };
 
 function tipsHTML(a) {
   if (!a) return "";
@@ -130,7 +136,8 @@ function tipsHTML(a) {
     <h3>${t("Esta semana", "This week")} <span class="muted small">${a.complete ? t("· hecha ✔", "· done ✔") : ""}</span></h3>
     <p class="hint">${a.complete ? t("Ya has salido los días que querías: toca recuperar. El lunes, propuesta nueva.", "You have ridden the days you wanted: time to recover. A new proposal on Monday.") : REASONS[a.reason]}</p>
     <div class="tipList">${a.sessions.map((x) => { const [n, d] = sessionText(x, s.place); return `<div class="tip ${x.done ? "done" : a.complete ? "skipped" : ""}">
-      <span class="num">${x.done ? "✔" : ""}</span><div><b>${n}</b><p>${x.done ? `<a href="#ruta/${x.done.id}">${esc(x.done.name)}</a> · ${fmtDate(x.done.day)}` : d}</p></div></div>`; }).join("")}</div>
+      <span class="num">${x.done ? "✔" : ""}</span><div><b>${n}</b><p>${x.done ? `<a href="#ruta/${x.done.id}">${esc(x.done.name)}</a> · ${fmtDate(x.done.day)}${x.done.intervals ? `<br>${intervalsText(x.done.intervals)}` : ""}` : d}</p>
+      ${!x.done && x.alt ? `<details class="tipAlt"><summary>${x.alt.kind === "easy" ? t("O, si prefieres, suave", "Or, if you prefer, easy") : t("O, si te ves bien, series", "Or, if you feel good, intervals")}</summary><p>${sessionText(x.alt, s.place)[1]}</p></details>` : ""}</div></div>`; }).join("")}</div>
     ${a.extra.length ? `<p class="hint">${t("Además hiciste: ", "You also did: ")}${a.extra.map((x) => `<a href="#ruta/${x.id}">${esc(x.name)}</a>${x.strong ? t(" (fuerte)", " (hard)") : ""}`).join(", ")}.</p>` : ""}
     <h3>${t("Cómo vas", "How it is going")}</h3>
     <div class="tipHabits"><div class="tipWeeks" role="img" aria-label="${t("Salidas por semana", "Rides per week")}: ${h.weeks.join(", ")}">${h.weeks.map((n) => `<i style="height:${n ? 8 + (n / max) * 26 : 3}px" class="${n ? "" : "none"}" title="${plural(n, "salida", "salidas", "ride", "rides")}"></i>`).join("")}</div>

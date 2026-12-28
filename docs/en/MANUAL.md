@@ -235,8 +235,15 @@ so a detour or another way home does not spoil the comparison.
 - **Year by year:** hours, load, training and performance. In green, your best year.
 
 - **Tips:** what to do **this week** with the days you have. One ride is always **free**, your usual one; the
-  others are different: easy if you are loaded or back from a break, or intervals if you are rested, with the
-  heart rate to do them at. They are ticked off when you do them. Above, **one single thing to improve**, with
+  second one is **intervals** if, resting, you would be fresh by Thursday or earlier (it says from which day), and
+  **easy** otherwise, or if you are back from a break. The other way stays below, in case you prefer it.
+  - **Intervals:** about 20 minutes of effort in repeats of 4 to 8, and the rest of the ride easy. If you have uphill
+    segments of 3.5 to 9 minutes, it suggests them (“4 × Pine Hill”).
+  - **They are ticked off by themselves:** the program recognises intervals from the heart rate: three or more
+    efforts of similar length and, outside them, at least 85% of the time easy. **Route → Analysis** shows what it
+    found.
+
+  Above, **one single thing to improve**, with
   the figure behind it. Choose how many days you can ride (otherwise, your usual) and where. If you do not want
   to improve, press **Not interested** and it goes away.
 

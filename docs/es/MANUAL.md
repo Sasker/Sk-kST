@@ -235,8 +235,14 @@ otra vuelta a casa no estropean la comparación.
 - **Año a año:** horas, carga, entrenamiento y rendimiento. En verde, tu mejor año.
 
 - **Consejos:** qué hacer **esta semana** con los días que tengas. Una salida es siempre **libre**, la de siempre;
-  las demás son distintas: suaves si vienes cargado o de un parón, o de series si estás descansado, con el pulso
-  al que hacerlas. Se marcan solas cuando las haces. Encima, **una sola cosa que mejorar**, con el dato que lo
+  la segunda es de **series** si descansando llegarías fresco al jueves o antes (te dice desde qué día), y **suave**
+  si no, o si vuelves de un parón. La otra manera queda debajo, por si la prefieres.
+  - **Series:** unos 20 minutos de esfuerzo en repeticiones de 4 a 8, y el resto de la salida suave. Si tienes
+    segmentos en subida de 3,5 a 9 minutos, te los propone («4 × Alto del Pinar»).
+  - **Se marcan solas:** el programa reconoce unas series por el pulso: tres o más esfuerzos de duración parecida y,
+    fuera de ellos, al menos el 85 % del tiempo suave. En **Ruta → Análisis** verás cuáles ha encontrado.
+
+  Encima, **una sola cosa que mejorar**, con el dato que lo
   dice. Elige cuántos días puedes salir (si no, usa lo que sueles) y por dónde. Si no quieres mejorar, pulsa
   **No me interesa** y desaparece.
 

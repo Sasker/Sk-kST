@@ -50,7 +50,7 @@ def moving_time(track: Track) -> float:
     return sum(b - a for a, b, on in zip(t, t[1:], moving_flags(t, track.distances())) if on)
 
 
-def _hr_samples(track: Track) -> list[tuple[float, float]]:
+def hr_samples(track: Track) -> list[tuple[float, float]]:
     """(segundos, ppm) de todas las muestras con pulso, también las que no tienen posición."""
     raw = [(p.time, p.hr) for p in track.points if p.time is not None and p.hr]
     raw += [(t, hr) for t, hr in track.bare if hr]
@@ -117,7 +117,7 @@ def hr_peak(hist: dict[str, float]) -> int | None:
 
 def hr_metrics(track: Track) -> dict | None:
     """Lo que se guarda en metrics.json, o None si la actividad no tiene pulso."""
-    samples = _hr_samples(track)
+    samples = hr_samples(track)
     hist = hr_histogram(samples)
     if not hist:
         return None
