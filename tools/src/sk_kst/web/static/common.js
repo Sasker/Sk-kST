@@ -61,8 +61,8 @@ const rememberFilter = (sel, key) => { try { localStorage.setItem(key, sel.value
 const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 // Tramos de pendiente (los mismos que los campos Perfil y Desnivel del Karoo: RideColors.grade).
-const GRADE_BANDS = [[20, "#7404A8"], [16, "#D7040A"], [13, "#ED6707"], [10, "#FCA40E"], [7, "#F5E313"],
-  [4, "#B2D40F"], [-2, "#5CC066"], [-6, "#3298C4"], [-10, "#1A74B3"], [-Infinity, "#104F89"]];
+const GRADE_BANDS = [[19, "#7404A8"], [16, "#8E0B1E"], [13, "#D7040A"], [10, "#ED6707"], [7, "#FCA40E"],
+  [4, "#F5E313"], [2, "#B2D40F"], [-2, "#5CC066"], [-6, "#3298C4"], [-10, "#1A74B3"], [-Infinity, "#104F89"]];
 const gradeColor = (g) => GRADE_BANDS.find(([min]) => g >= min)[1];
 
 let toastTimer;

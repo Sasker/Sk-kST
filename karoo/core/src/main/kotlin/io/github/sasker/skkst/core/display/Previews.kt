@@ -71,12 +71,12 @@ object Previews {
     private val DEFAULT_HR_ZONES = listOf(120, 140, 155, 170, 190)
 
     /**
-     * Datos de la salida de ejemplo, uno por cada color de la temperatura; el pulso recorre las zonas
+     * Datos de la salida de ejemplo, uno por cada color del desnivel; el pulso recorre las zonas
      * que tenga configuradas el usuario y la marcha pasa por batería bien, baja y crítica.
      */
     fun ride(profile: RideProfile): List<RideData> {
         val p = if (profile.hrZoneMax.isEmpty()) profile.copy(hrZoneMax = DEFAULT_HR_ZONES) else profile
-        val grades = listOf(-12.4, -7.1, -3.2, 1.4, 5.2, 8.3, 11.5, 14.6, 17.8, 21.0)
+        val grades = listOf(-12.4, -7.1, -3.2, 1.4, 3.2, 5.4, 8.3, 11.5, 14.6, 17.8, 21.0)
         val temps = listOf(-7.0, 0.0, 6.0, 12.0, 18.0, 23.0, 28.0, 33.0, 38.0)
         return grades.indices.map { i ->
             RideData(

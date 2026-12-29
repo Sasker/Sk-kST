@@ -1,76 +1,83 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 500" width="720" height="500" font-family="Segoe UI, Helvetica, Arial, sans-serif">
 <title>Colores por pendiente / Colours by grade (%)</title>
 <rect width="720" height="500" rx="8" fill="#ffffff"/>
-<rect x="20" y="20" width="132" height="56" rx="4" fill="#104F89"/>
-<text x="86" y="58" font-size="28" font-weight="600" fill="#fff" text-anchor="middle">−12 %</text>
-<text x="86" y="94" font-size="14" font-weight="400" fill="#333" text-anchor="middle">&lt; −10 %</text>
-<rect x="157" y="20" width="132" height="56" rx="4" fill="#1A74B3"/>
-<text x="223" y="58" font-size="28" font-weight="600" fill="#fff" text-anchor="middle">−7 %</text>
-<text x="223" y="94" font-size="14" font-weight="400" fill="#333" text-anchor="middle">−10 / −6 %</text>
-<rect x="294" y="20" width="132" height="56" rx="4" fill="#3298C4"/>
-<text x="360" y="58" font-size="28" font-weight="600" fill="#fff" text-anchor="middle">−3 %</text>
-<text x="360" y="94" font-size="14" font-weight="400" fill="#333" text-anchor="middle">−6 / −2 %</text>
-<rect x="431" y="20" width="132" height="56" rx="4" fill="#5CC066"/>
-<text x="497" y="58" font-size="28" font-weight="600" fill="#000" text-anchor="middle">1 %</text>
-<text x="497" y="94" font-size="14" font-weight="400" fill="#333" text-anchor="middle">−2 / 4 %</text>
-<rect x="568" y="20" width="132" height="56" rx="4" fill="#B2D40F"/>
-<text x="634" y="58" font-size="28" font-weight="600" fill="#000" text-anchor="middle">5 %</text>
-<text x="634" y="94" font-size="14" font-weight="400" fill="#333" text-anchor="middle">4 / 7 %</text>
-<rect x="20" y="108" width="132" height="56" rx="4" fill="#F5E313"/>
-<text x="86" y="146" font-size="28" font-weight="600" fill="#000" text-anchor="middle">8 %</text>
-<text x="86" y="182" font-size="14" font-weight="400" fill="#333" text-anchor="middle">7 / 10 %</text>
-<rect x="157" y="108" width="132" height="56" rx="4" fill="#FCA40E"/>
-<text x="223" y="146" font-size="28" font-weight="600" fill="#000" text-anchor="middle">11 %</text>
-<text x="223" y="182" font-size="14" font-weight="400" fill="#333" text-anchor="middle">10 / 13 %</text>
-<rect x="294" y="108" width="132" height="56" rx="4" fill="#ED6707"/>
-<text x="360" y="146" font-size="28" font-weight="600" fill="#fff" text-anchor="middle">14 %</text>
+<rect x="20.5" y="20" width="109" height="56" rx="4" fill="#104F89"/>
+<text x="75" y="57" font-size="26" font-weight="600" fill="#fff" text-anchor="middle">−12 %</text>
+<text x="75" y="94" font-size="14" font-weight="400" fill="#333" text-anchor="middle">&lt; −10 %</text>
+<rect x="134.5" y="20" width="109" height="56" rx="4" fill="#1A74B3"/>
+<text x="189" y="57" font-size="26" font-weight="600" fill="#fff" text-anchor="middle">−7 %</text>
+<text x="189" y="94" font-size="14" font-weight="400" fill="#333" text-anchor="middle">−10 / −6 %</text>
+<rect x="248.5" y="20" width="109" height="56" rx="4" fill="#3298C4"/>
+<text x="303" y="57" font-size="26" font-weight="600" fill="#fff" text-anchor="middle">−3 %</text>
+<text x="303" y="94" font-size="14" font-weight="400" fill="#333" text-anchor="middle">−6 / −2 %</text>
+<rect x="362.5" y="20" width="109" height="56" rx="4" fill="#5CC066"/>
+<text x="417" y="57" font-size="26" font-weight="600" fill="#000" text-anchor="middle">1 %</text>
+<text x="417" y="94" font-size="14" font-weight="400" fill="#333" text-anchor="middle">−2 / 2 %</text>
+<rect x="476.5" y="20" width="109" height="56" rx="4" fill="#B2D40F"/>
+<text x="531" y="57" font-size="26" font-weight="600" fill="#000" text-anchor="middle">3 %</text>
+<text x="531" y="94" font-size="14" font-weight="400" fill="#333" text-anchor="middle">2 / 4 %</text>
+<rect x="590.5" y="20" width="109" height="56" rx="4" fill="#F5E313"/>
+<text x="645" y="57" font-size="26" font-weight="600" fill="#000" text-anchor="middle">5 %</text>
+<text x="645" y="94" font-size="14" font-weight="400" fill="#333" text-anchor="middle">4 / 7 %</text>
+<rect x="77.5" y="108" width="109" height="56" rx="4" fill="#FCA40E"/>
+<text x="132" y="145" font-size="26" font-weight="600" fill="#000" text-anchor="middle">8 %</text>
+<text x="132" y="182" font-size="14" font-weight="400" fill="#333" text-anchor="middle">7 / 10 %</text>
+<rect x="191.5" y="108" width="109" height="56" rx="4" fill="#ED6707"/>
+<text x="246" y="145" font-size="26" font-weight="600" fill="#fff" text-anchor="middle">11 %</text>
+<text x="246" y="182" font-size="14" font-weight="400" fill="#333" text-anchor="middle">10 / 13 %</text>
+<rect x="305.5" y="108" width="109" height="56" rx="4" fill="#D7040A"/>
+<text x="360" y="145" font-size="26" font-weight="600" fill="#fff" text-anchor="middle">14 %</text>
 <text x="360" y="182" font-size="14" font-weight="400" fill="#333" text-anchor="middle">13 / 16 %</text>
-<rect x="431" y="108" width="132" height="56" rx="4" fill="#D7040A"/>
-<text x="497" y="146" font-size="28" font-weight="600" fill="#fff" text-anchor="middle">18 %</text>
-<text x="497" y="182" font-size="14" font-weight="400" fill="#333" text-anchor="middle">16 / 20 %</text>
-<rect x="568" y="108" width="132" height="56" rx="4" fill="#7404A8"/>
-<text x="634" y="146" font-size="28" font-weight="600" fill="#fff" text-anchor="middle">21 %</text>
-<text x="634" y="182" font-size="14" font-weight="400" fill="#333" text-anchor="middle">≥ 20 %</text>
-<rect x="20.0" y="206" width="70.6" height="24" fill="#104F89"/>
-<rect x="91.6" y="206" width="70.6" height="24" fill="#1A74B3"/>
-<rect x="163.2" y="206" width="70.6" height="24" fill="#3298C4"/>
-<rect x="234.7" y="206" width="106.4" height="24" fill="#5CC066"/>
-<rect x="342.1" y="206" width="52.7" height="24" fill="#B2D40F"/>
-<rect x="395.8" y="206" width="52.7" height="24" fill="#F5E313"/>
-<rect x="449.5" y="206" width="52.7" height="24" fill="#FCA40E"/>
-<rect x="503.2" y="206" width="52.7" height="24" fill="#ED6707"/>
-<rect x="556.8" y="206" width="70.6" height="24" fill="#D7040A"/>
-<rect x="628.4" y="206" width="70.6" height="24" fill="#7404A8"/>
-<text x="91.6" y="246" font-size="13" font-weight="400" fill="#333" text-anchor="middle">−10</text>
-<text x="163.2" y="246" font-size="13" font-weight="400" fill="#333" text-anchor="middle">−6</text>
-<text x="234.7" y="246" font-size="13" font-weight="400" fill="#333" text-anchor="middle">−2</text>
-<text x="342.1" y="246" font-size="13" font-weight="400" fill="#333" text-anchor="middle">4</text>
-<text x="395.8" y="246" font-size="13" font-weight="400" fill="#333" text-anchor="middle">7</text>
-<text x="449.5" y="246" font-size="13" font-weight="400" fill="#333" text-anchor="middle">10</text>
-<text x="503.2" y="246" font-size="13" font-weight="400" fill="#333" text-anchor="middle">13</text>
-<text x="556.8" y="246" font-size="13" font-weight="400" fill="#333" text-anchor="middle">16</text>
-<text x="628.4" y="246" font-size="13" font-weight="400" fill="#333" text-anchor="middle">20</text>
-<polygon points="20,452.0 76,450.4 76,466 20,466" fill="#5CC066"/>
-<text x="48" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">1 %</text>
-<polygon points="76,450.4 140,441.5 140,466 76,466" fill="#B2D40F"/>
-<text x="108" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">5 %</text>
-<polygon points="140,441.5 204,427.1 204,466 140,466" fill="#F5E313"/>
-<text x="172" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">8 %</text>
-<polygon points="204,427.1 268,407.4 268,466 204,466" fill="#FCA40E"/>
-<text x="236" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">11 %</text>
-<polygon points="268,407.4 328,383.9 328,466 268,466" fill="#ED6707"/>
-<text x="298" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">14 %</text>
-<polygon points="328,383.9 384,355.7 384,466 328,466" fill="#D7040A"/>
-<text x="356" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">18 %</text>
-<polygon points="384,355.7 432,326.1 432,466 384,466" fill="#7404A8"/>
-<text x="408" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">22 %</text>
-<polygon points="432,326.1 492,321.1 492,466 432,466" fill="#5CC066"/>
-<text x="462" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">3 %</text>
-<polygon points="492,321.1 560,328.7 560,466 492,466" fill="#3298C4"/>
-<text x="526" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">−4 %</text>
-<polygon points="560,328.7 630,344.4 630,466 560,466" fill="#1A74B3"/>
-<text x="595" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">−8 %</text>
-<polygon points="630,344.4 700,367.9 700,466 630,466" fill="#104F89"/>
-<text x="665" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">−12 %</text>
-<polyline fill="none" stroke="#222" stroke-width="2.5" stroke-linejoin="round" points="20,452.0 76,450.4 140,441.5 204,427.1 268,407.4 328,383.9 384,355.7 432,326.1 492,321.1 560,328.7 630,344.4 700,367.9"/>
+<rect x="419.5" y="108" width="109" height="56" rx="4" fill="#8E0B1E"/>
+<text x="474" y="145" font-size="26" font-weight="600" fill="#fff" text-anchor="middle">17 %</text>
+<text x="474" y="182" font-size="14" font-weight="400" fill="#333" text-anchor="middle">16 / 19 %</text>
+<rect x="533.5" y="108" width="109" height="56" rx="4" fill="#7404A8"/>
+<text x="588" y="145" font-size="26" font-weight="600" fill="#fff" text-anchor="middle">21 %</text>
+<text x="588" y="182" font-size="14" font-weight="400" fill="#333" text-anchor="middle">≥ 19 %</text>
+<rect x="20.0" y="206" width="72.5" height="24" fill="#104F89"/>
+<rect x="93.5" y="206" width="72.5" height="24" fill="#1A74B3"/>
+<rect x="167.0" y="206" width="72.5" height="24" fill="#3298C4"/>
+<rect x="240.5" y="206" width="72.5" height="24" fill="#5CC066"/>
+<rect x="314.1" y="206" width="35.8" height="24" fill="#B2D40F"/>
+<rect x="350.8" y="206" width="54.1" height="24" fill="#F5E313"/>
+<rect x="405.9" y="206" width="54.1" height="24" fill="#FCA40E"/>
+<rect x="461.1" y="206" width="54.1" height="24" fill="#ED6707"/>
+<rect x="516.2" y="206" width="54.1" height="24" fill="#D7040A"/>
+<rect x="571.4" y="206" width="54.1" height="24" fill="#8E0B1E"/>
+<rect x="626.5" y="206" width="72.5" height="24" fill="#7404A8"/>
+<text x="93.5" y="246" font-size="13" font-weight="400" fill="#333" text-anchor="middle">−10</text>
+<text x="167" y="246" font-size="13" font-weight="400" fill="#333" text-anchor="middle">−6</text>
+<text x="240.5" y="246" font-size="13" font-weight="400" fill="#333" text-anchor="middle">−2</text>
+<text x="314.1" y="246" font-size="13" font-weight="400" fill="#333" text-anchor="middle">2</text>
+<text x="350.8" y="246" font-size="13" font-weight="400" fill="#333" text-anchor="middle">4</text>
+<text x="405.9" y="246" font-size="13" font-weight="400" fill="#333" text-anchor="middle">7</text>
+<text x="461.1" y="246" font-size="13" font-weight="400" fill="#333" text-anchor="middle">10</text>
+<text x="516.2" y="246" font-size="13" font-weight="400" fill="#333" text-anchor="middle">13</text>
+<text x="571.4" y="246" font-size="13" font-weight="400" fill="#333" text-anchor="middle">16</text>
+<text x="626.5" y="246" font-size="13" font-weight="400" fill="#333" text-anchor="middle">19</text>
+<polygon points="20.0,452.0 76.7,449.9 76.7,466 20.0,466" fill="#5CC066"/>
+<text x="48.3" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">1 %</text>
+<polygon points="76.7,449.9 133.3,443.6 133.3,466 76.7,466" fill="#B2D40F"/>
+<text x="105" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">3 %</text>
+<polygon points="133.3,443.6 190.0,433.1 190.0,466 133.3,466" fill="#F5E313"/>
+<text x="161.7" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">5 %</text>
+<polygon points="190.0,433.1 246.7,416.3 246.7,466 190.0,466" fill="#FCA40E"/>
+<text x="218.3" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">8 %</text>
+<polygon points="246.7,416.3 303.3,393.2 303.3,466 246.7,466" fill="#ED6707"/>
+<text x="275" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">11 %</text>
+<polygon points="303.3,393.2 360.0,363.9 360.0,466 303.3,466" fill="#D7040A"/>
+<text x="331.7" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">14 %</text>
+<polygon points="360.0,363.9 416.7,328.2 416.7,466 360.0,466" fill="#8E0B1E"/>
+<text x="388.3" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">17 %</text>
+<polygon points="416.7,328.2 473.3,284.1 473.3,466 416.7,466" fill="#7404A8"/>
+<text x="445" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">21 %</text>
+<polygon points="473.3,284.1 530.0,282.0 530.0,466 473.3,466" fill="#5CC066"/>
+<text x="501.7" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">1 %</text>
+<polygon points="530.0,282.0 586.7,290.4 586.7,466 530.0,466" fill="#3298C4"/>
+<text x="558.3" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">−4 %</text>
+<polygon points="586.7,290.4 643.3,307.2 643.3,466 586.7,466" fill="#1A74B3"/>
+<text x="615" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">−8 %</text>
+<polygon points="643.3,307.2 700.0,332.4 700.0,466 643.3,466" fill="#104F89"/>
+<text x="671.7" y="486" font-size="13" font-weight="400" fill="#333" text-anchor="middle">−12 %</text>
+<polyline fill="none" stroke="#222" stroke-width="2.5" stroke-linejoin="round" points="20.0,452.0 76.7,449.9 133.3,443.6 190.0,433.1 246.7,416.3 303.3,393.2 360.0,363.9 416.7,328.2 473.3,284.1 530.0,282.0 586.7,290.4 643.3,307.2 700.0,332.4"/>
 </svg>

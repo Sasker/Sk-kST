@@ -30,7 +30,7 @@ class RideFieldsTest {
         val five = listOf(120, 140, 155, 170, 190)
         val colors = listOf(100, 120, 121, 150, 165, 180, 205).map { RideColors.heartRate(it, five) }
         assertEquals(listOf(Swatch.GREEN, Swatch.GREEN, Swatch.LIME, Swatch.YELLOW, Swatch.ORANGE, Swatch.RED, Swatch.RED), colors)
-        assertEquals((1..9).map { RideColors.zone(it, 9) }, Swatch.entries.filter { it != Swatch.NAVY && it != Swatch.MUTED })
+        assertEquals((1..9).map { RideColors.zone(it, 9) }, Swatch.entries.filter { it != Swatch.NAVY && it != Swatch.MUTED && it != Swatch.MAROON })
         assertEquals(Swatch.PURPLE, RideColors.zone(6, 6))
         assertEquals(Swatch.RED, RideColors.zone(5, 5))
         assertNull(RideColors.heartRate(150, emptyList()))
@@ -39,9 +39,9 @@ class RideFieldsTest {
     @Test
     fun gradeBands() {
         val expected = mapOf(
-            -10.1 to Swatch.NAVY, -10.0 to Swatch.BLUE, -6.0 to Swatch.AZURE, -2.0 to Swatch.GREEN, 3.9 to Swatch.GREEN,
-            4.0 to Swatch.LIME, 7.0 to Swatch.YELLOW, 10.0 to Swatch.ORANGE, 13.0 to Swatch.RED_ORANGE,
-            15.9 to Swatch.RED_ORANGE, 16.0 to Swatch.RED, 19.9 to Swatch.RED, 20.0 to Swatch.PURPLE,
+            -10.1 to Swatch.NAVY, -10.0 to Swatch.BLUE, -6.0 to Swatch.AZURE, -2.0 to Swatch.GREEN, 1.9 to Swatch.GREEN,
+            2.0 to Swatch.LIME, 3.9 to Swatch.LIME, 4.0 to Swatch.YELLOW, 7.0 to Swatch.ORANGE, 10.0 to Swatch.RED_ORANGE,
+            13.0 to Swatch.RED, 15.9 to Swatch.RED, 16.0 to Swatch.MAROON, 18.9 to Swatch.MAROON, 19.0 to Swatch.PURPLE,
         )
         for ((g, c) in expected) assertEquals(c, RideColors.grade(g), "$g %")
     }
@@ -127,7 +127,7 @@ class RideFieldsTest {
         val samples = Previews.ride(nine)
         assertEquals(9, samples.map { view(FieldId.HEART_RATE, it).swatch }.toSet().size)
         assertEquals(9, samples.map { view(FieldId.TEMPERATURE, it).swatch }.toSet().size)
-        assertEquals(10, samples.map { view(FieldId.GRADE, it).swatch }.toSet().size)
+        assertEquals(11, samples.map { view(FieldId.GRADE, it).swatch }.toSet().size)
         assertEquals(setOf(null, Swatch.ORANGE, Swatch.RED), samples.map { view(FieldId.GEAR, it).swatch }.toSet())
         assertTrue(Previews.ride(RideProfile()).all { view(FieldId.HEART_RATE, it).swatch != null })
     }

@@ -129,24 +129,25 @@ guardado en el historial (PR y Media 6).
 
 ### 7. kST Perfil (gráfico)
 - Perfil de elevación del segmento coloreado por pendiente, con los **mismos tramos que *kST Desnivel*** (y que los
-  perfiles del programa del PC). Colores de Barberfish, tramos propios:
+  perfiles del programa del PC). Colores de Barberfish más un granate, con tramos propios:
 
   ![Tramos de pendiente y perfil de ejemplo](img/pendiente-colores.svg)
 
   | Pendiente | Color | Código |
   |---|---|---|
-  | 20 % o más | Lila | `#7404A8` |
-  | 16 a 20 % | Rojo | `#D7040A` |
-  | 13 a 16 % | Naranja oscuro | `#ED6707` |
-  | 10 a 13 % | Naranja | `#FCA40E` |
-  | 7 a 10 % | Amarillo | `#F5E313` |
-  | 4 a 7 % | Lima | `#B2D40F` |
-  | −2 a 4 % | Verde | `#5CC066` |
+  | 19 % o más | Lila | `#7404A8` |
+  | 16 a 19 % | Granate | `#8E0B1E` |
+  | 13 a 16 % | Rojo | `#D7040A` |
+  | 10 a 13 % | Naranja oscuro | `#ED6707` |
+  | 7 a 10 % | Naranja | `#FCA40E` |
+  | 4 a 7 % | Amarillo | `#F5E313` |
+  | 2 a 4 % | Lima | `#B2D40F` |
+  | −2 a 2 % | Verde | `#5CC066` |
   | −6 a −2 % | Celeste | `#3298C4` |
   | −10 a −6 % | Azul | `#1A74B3` |
   | menos de −10 % | Azul oscuro | `#104F89` |
 
-  Cada tramo incluye su límite inferior: un 4,0 % ya es lima.
+  Cada tramo incluye su límite inferior: un 4,0 % ya es amarillo.
 
 - **Bolita blanca**: tu posición. **Bolita azul**: el fantasma de la referencia (PR o Media 6).
 - **Sin textos encima**: la pendiente y lo que queda están en *kST Desnivel*, *kST Restante* y *kST Segmento + progreso*.

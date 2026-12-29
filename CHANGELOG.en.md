@@ -7,6 +7,10 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
 
 ## Unreleased
 
+- **Grade colours** (Grade, Profile and PC program): they change at 2, 4, 7, 10, 13, 16 and 19%, with a new **maroon**
+  step between red and purple. Ramps are easier to tell apart.
+- **Karoo, all fields:** data showed up to one second later than it should. Now the last value received is always the
+  one drawn.
 - **Karoo, Profile:** no more header with grade and elevation, which was hard to read; the drawing gets taller. It is
   also redrawn far less often (from about 48 to about 14 times a minute), to use less battery.
 - **PC, tips:** intervals are more flexible (repeats of 4 to 8 minutes) and adapt to **your segments** (“4 × Pine

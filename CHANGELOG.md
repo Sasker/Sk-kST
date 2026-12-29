@@ -7,6 +7,10 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
 
 ## Sin publicar
 
+- **Colores de la pendiente** (Desnivel, Perfil y programa del PC): cambian en 2, 4, 7, 10, 13, 16 y 19 %, con un tramo
+  nuevo en **granate** entre el rojo y el lila. Las rampas se distinguen mejor.
+- **Karoo, todos los campos:** los datos salían hasta un segundo más tarde de lo debido. Ahora se dibuja siempre el
+  último dato recibido.
 - **Karoo, Perfil:** sin la cabecera de pendiente y desnivel, que apenas se leía; el dibujo gana altura. Además se
   repinta mucho menos (de unas 48 a unas 14 veces por minuto), para gastar menos batería.
 - **PC, consejos:** las series son más flexibles (repeticiones de 4 a 8 minutos) y se adaptan a **tus segmentos**

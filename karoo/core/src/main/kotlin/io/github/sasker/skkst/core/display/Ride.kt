@@ -15,6 +15,8 @@ enum class Swatch(val argb: Long, val darkText: Boolean) {
     ORANGE(0xFFFCA40E, true),
     RED_ORANGE(0xFFED6707, false),
     RED(0xFFD7040A, false),
+    /** Propio de Sk-kST: entre el rojo y el lila, solo en el desnivel. */
+    MAROON(0xFF8E0B1E, false),
     PURPLE(0xFF7404A8, false),
     /** Dato antiguo (desnivel estando parado). */
     MUTED(0xFF6E6E6E, false),
@@ -95,14 +97,15 @@ object RideColors {
 
     fun heartRate(bpm: Int, zoneMax: List<Int>): Swatch? = hrZone(bpm, zoneMax)?.let { zone(it, zoneMax.size) }
 
-    /** Colores de Barberfish con tramos propios de Sk-kST (verde hasta el 4 % y subidas más espaciadas). */
+    /** Colores de Barberfish más un granate, con tramos propios de Sk-kST (subidas cada 3 % desde el 4 %). */
     fun grade(percent: Double): Swatch = when {
-        percent >= 20 -> Swatch.PURPLE
-        percent >= 16 -> Swatch.RED
-        percent >= 13 -> Swatch.RED_ORANGE
-        percent >= 10 -> Swatch.ORANGE
-        percent >= 7 -> Swatch.YELLOW
-        percent >= 4 -> Swatch.LIME
+        percent >= 19 -> Swatch.PURPLE
+        percent >= 16 -> Swatch.MAROON
+        percent >= 13 -> Swatch.RED
+        percent >= 10 -> Swatch.RED_ORANGE
+        percent >= 7 -> Swatch.ORANGE
+        percent >= 4 -> Swatch.YELLOW
+        percent >= 2 -> Swatch.LIME
         percent >= -2 -> Swatch.GREEN
         percent >= -6 -> Swatch.AZURE
         percent >= -10 -> Swatch.BLUE

@@ -129,7 +129,7 @@ class DisplayTest {
     fun profileHelpers() {
         val seg = Previews.SEGMENT
         assertEquals(seg.elevGainM, Profiles.ascentLeft(seg, 0.0), 0.5)
-        assertEquals(0xFFF5E313, Profiles.gradeColor(9.5))
+        assertEquals(0xFFFCA40E, Profiles.gradeColor(9.5))
         assertEquals(0xFF104F89, Profiles.gradeColor(-20.0))
     }
 
