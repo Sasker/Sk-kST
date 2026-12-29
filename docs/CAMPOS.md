@@ -149,11 +149,12 @@ guardado en el historial (PR y Media 6).
   Cada tramo incluye su límite inferior: un 4,0 % ya es lima.
 
 - **Bolita blanca**: tu posición. **Bolita azul**: el fantasma de la referencia (PR o Media 6).
-- **Cabecera**: pendiente actual y desnivel que queda.
+- **Sin textos encima**: la pendiente y lo que queda están en *kST Desnivel*, *kST Restante* y *kST Segmento + progreso*.
 - **Aproximación**: dibuja ya el perfil del segmento que viene, sin bolitas.
 - **Lejos**: `Sin segmento`.
 - **Parciales**: una línea vertical discontinua (blanca con borde negro) en cada parcial.
-- **Ahorro**: el perfil coloreado se dibuja una sola vez por segmento y se guarda; en cada refresco solo se pintan las bolitas.
+- **Ahorro**: el perfil coloreado se dibuja una sola vez por segmento y se guarda. Solo se vuelve
+  a enviar la imagen cuando una bolita se ha movido 3 píxeles, no cada segundo.
 
 ### 8. kST Media 6 ⭐
 | Momento | Muestra |

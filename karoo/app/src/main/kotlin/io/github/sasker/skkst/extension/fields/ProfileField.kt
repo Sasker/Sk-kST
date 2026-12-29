@@ -44,7 +44,8 @@ import kotlin.math.roundToInt
  * posición (bolita blanca) y el fantasma de la referencia (bolita azul).
  *
  * Ahorro: el perfil coloreado se dibuja una vez por segmento y tamaño; en cada refresco solo se
- * copian las bolitas, y no se redibuja si no se han movido al menos un píxel.
+ * pintan las bolitas, y solo si alguna se ha movido [ProfilePainter.STEP_PX] píxeles. Sin textos
+ * encima: un número que cambia cada segundo obligaría a enviar la imagen entera cada segundo.
  */
 class ProfileField(
     private val runtime: SegmentRuntime,
@@ -93,16 +94,15 @@ class ProfileField(
     }
 }
 
-/** Clave de redibujado: solo cambia si algo visible cambia (posiciones en píxeles, textos). */
-data class ProfileKey(val segmentId: String?, val youPx: Int?, val ghostPx: Int?, val header: String, val view: ProfileView) {
+/** Clave de redibujado: solo cambia si algo visible cambia (posiciones, en saltos de unos píxeles, o el aviso). */
+data class ProfileKey(val segmentId: String?, val youStep: Int?, val ghostStep: Int?, val message: String?, val view: ProfileView) {
     override fun equals(other: Any?) = other is ProfileKey && segmentId == other.segmentId &&
-        youPx == other.youPx && ghostPx == other.ghostPx && header == other.header
-    override fun hashCode() = listOf(segmentId, youPx, ghostPx, header).hashCode()
+        youStep == other.youStep && ghostStep == other.ghostStep && message == other.message
+    override fun hashCode() = listOf(segmentId, youStep, ghostStep, message).hashCode()
 }
 
 class ProfilePainter(private val w: Int, private val h: Int, density: Float) {
     private val pad = 4f * density
-    private val headerH = 15f * density
     private val ball = 6f * density
     private var cacheId: String? = null
     private var cache: Bitmap? = null
@@ -118,18 +118,11 @@ class ProfilePainter(private val w: Int, private val h: Int, density: Float) {
 
     fun key(v: ProfileView, d: Display): ProfileKey {
         val seg = v.segment
-        val header = header(v, d)
-        if (seg == null) return ProfileKey(null, null, null, header, v)
-        return ProfileKey(seg.id, v.youM?.let { x(it, seg.lengthM).roundToInt() },
-            v.ghostM?.let { x(it, seg.lengthM).roundToInt() }, header, v)
-    }
-
-    private fun header(v: ProfileView, d: Display): String {
-        val seg = v.segment ?: return if (d is Display.NotRiding) "Sk-kST" else Texts.of(Lang.current()).noSegment
-        val grade = v.gradePct
-        return if (grade != null) {
-            "%.1f %%  ·  +%d m".format(grade, (v.ascentLeftM ?: 0.0).roundToInt()).replace('.', Texts.of(Lang.current()).decimalSep)
-        } else "${seg.name}  ·  +${seg.elevGainM.roundToInt()} m"
+        if (seg == null) {
+            return ProfileKey(null, null, null, if (d is Display.NotRiding) "Sk-kST" else Texts.of(Lang.current()).noSegment, v)
+        }
+        fun step(m: Double) = (x(m, seg.lengthM) / STEP_PX).roundToInt()
+        return ProfileKey(seg.id, v.youM?.let(::step), v.ghostM?.let(::step), null, v)
     }
 
     fun draw(k: ProfileKey): Bitmap {
@@ -145,7 +138,7 @@ class ProfilePainter(private val w: Int, private val h: Int, density: Float) {
             v.ghostM?.let { drawBall(c, x(it, len), yAt(it) - ball, 0xFF4AA8FF.toInt(), 0xFF0B2A4A.toInt()) }
             v.youM?.let { drawBall(c, x(it, len), yAt(it) - ball, 0xFFFFFFFF.toInt(), 0xFF000000.toInt()) }
         }
-        drawText(c, k.header, pad, headerH - 4f)
+        k.message?.let { drawText(c, it, pad, pad + textPaint.textSize) }
         return out
     }
 
@@ -153,7 +146,7 @@ class ProfilePainter(private val w: Int, private val h: Int, density: Float) {
     private var maxE = 1.0
 
     private fun yOf(seg: io.github.sasker.skkst.core.model.Segment, e: Double): Float {
-        val top = headerH + ball * 2
+        val top = pad + ball * 2 // sitio para la bolita en el punto más alto
         val bottom = h - pad
         return (bottom - (e - minE) / (maxE - minE) * (bottom - top)).toFloat()
     }
@@ -215,5 +208,10 @@ class ProfilePainter(private val w: Int, private val h: Int, density: Float) {
     private fun drawText(c: Canvas, text: String, x: Float, y: Float) {
         c.drawText(text, x, y, textStroke)
         c.drawText(text, x, y, textPaint)
+    }
+
+    companion object {
+        /** Salto mínimo de una bolita para volver a enviar la imagen (la bolita mide más de 20 px). */
+        const val STEP_PX = 3f
     }
 }

@@ -7,6 +7,8 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
 
 ## Sin publicar
 
+- **Karoo, Perfil:** sin la cabecera de pendiente y desnivel, que apenas se leía; el dibujo gana altura. Además se
+  repinta mucho menos (de unas 48 a unas 14 veces por minuto), para gastar menos batería.
 - **PC, consejos:** las series son más flexibles (repeticiones de 4 a 8 minutos) y se adaptan a **tus segmentos**
   («4 × Alto del Pinar»); dice desde qué día llegarás fresco y deja a mano la otra opción.
 - **PC, detecta las series** por el pulso (esfuerzos parecidos y el resto suave) y las enseña en el análisis de la

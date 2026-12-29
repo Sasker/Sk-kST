@@ -7,6 +7,8 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
 
 ## Unreleased
 
+- **Karoo, Profile:** no more header with grade and elevation, which was hard to read; the drawing gets taller. It is
+  also redrawn far less often (from about 48 to about 14 times a minute), to use less battery.
 - **PC, tips:** intervals are more flexible (repeats of 4 to 8 minutes) and adapt to **your segments** (“4 × Pine
   Hill”); it says from which day you will be fresh and keeps the other option at hand.
 - **PC, detects intervals** from the heart rate (similar efforts and the rest easy) and shows them in the ride's
