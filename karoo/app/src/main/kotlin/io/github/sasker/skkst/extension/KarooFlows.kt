@@ -16,8 +16,10 @@ import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transform
 
 internal const val TAG = "SkKst"
 
@@ -57,15 +59,16 @@ fun <T> Emitter<T>.safeNext(value: T): Boolean = try {
     Log.w(TAG, "onNext descartado", e); false
 }
 
-/** Ritmo de refresco de una vista: respeta el mínimo del SDK y el intervalo configurado. */
-class ViewPacer(private val defaultIntervalMs: Long = 1000L) {
-    private var last = 0L
-
-    suspend fun awaitTurn(intervalMs: Long = defaultIntervalMs) {
-        val wait = last + intervalMs.coerceAtLeast(MIN_VIEW_INTERVAL_MS) - System.currentTimeMillis()
-        if (wait > 0) delay(wait)
-        last = System.currentTimeMillis()
-    }
+/**
+ * Ritmo de refresco de una vista: como mucho un valor por intervalo (nunca menos del mínimo del SDK) y
+ * siempre **el último**. La espera va después de enviar: si se esperara con el valor ya en la mano,
+ * llegaría a la pantalla con un segundo de retraso. El intervalo cuenta desde que empieza el envío.
+ */
+fun <T> Flow<T>.pacedLatest(intervalMs: (T) -> Long): Flow<T> = conflate().transform { value ->
+    val start = System.nanoTime()
+    emit(value)
+    val spent = (System.nanoTime() - start) / 1_000_000
+    delay(intervalMs(value).coerceAtLeast(MIN_VIEW_INTERVAL_MS) - spent)
 }
 
 fun ViewEmitter.safeUpdate(views: RemoteViews): Boolean = try {

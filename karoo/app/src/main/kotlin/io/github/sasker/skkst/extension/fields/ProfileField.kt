@@ -14,8 +14,8 @@ import io.github.sasker.skkst.core.display.Display
 import io.github.sasker.skkst.core.display.Previews
 import io.github.sasker.skkst.core.display.ProfileView
 import io.github.sasker.skkst.core.display.Profiles
-import io.github.sasker.skkst.extension.ViewPacer
 import io.github.sasker.skkst.extension.isVisibleFlow
+import io.github.sasker.skkst.extension.pacedLatest
 import io.github.sasker.skkst.extension.safeNext
 import io.github.sasker.skkst.extension.safeUpdate
 import io.github.sasker.skkst.runtime.SegmentRuntime
@@ -30,7 +30,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.onStart
@@ -71,18 +70,14 @@ class ProfileField(
             return
         }
 
-        val pacer = ViewPacer()
         scope.launch {
             combine(runtime.display, runtime.settings, karoo.isVisibleFlow(dataTypeId).onStart { emit(true) }) { d, s, visible ->
                 if (visible) Pair(painter.key(Profiles.of(d), d), s.refreshS) else null
             }
                 .filterNotNull()
                 .distinctUntilChanged { a, b -> a.first == b.first }
-                .conflate()
-                .collect { (key, refreshS) ->
-                    pacer.awaitTurn(refreshS * 1000L)
-                    emitter.safeUpdate(render(context, painter.draw(key)))
-                }
+                .pacedLatest { it.second * 1000L }
+                .collect { emitter.safeUpdate(render(context, painter.draw(it.first))) }
         }
     }
 

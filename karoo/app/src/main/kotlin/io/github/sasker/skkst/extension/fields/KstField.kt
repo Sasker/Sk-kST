@@ -23,8 +23,8 @@ import io.github.sasker.skkst.core.display.RideData
 import io.github.sasker.skkst.core.display.Swatch
 import io.github.sasker.skkst.core.display.Texts
 import io.github.sasker.skkst.core.display.forCell
-import io.github.sasker.skkst.extension.ViewPacer
 import io.github.sasker.skkst.extension.isVisibleFlow
+import io.github.sasker.skkst.extension.pacedLatest
 import io.github.sasker.skkst.extension.safeNext
 import io.github.sasker.skkst.extension.safeUpdate
 import io.github.sasker.skkst.runtime.SegmentRuntime
@@ -41,7 +41,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -129,7 +128,6 @@ class KstField private constructor(
             return
         }
 
-        val pacer = ViewPacer()
         scope.launch {
             // Sensores que piden las casillas ahora mismo (cambian si se cambian los ajustes).
             val ride = runtime.settings
@@ -143,11 +141,8 @@ class KstField private constructor(
                     else combine(runtime.display, runtime.settings, runtime.metric, ride) { d, s, metric, r -> Pair(views(d, s, metric, r), s) }
                 }
                 .distinctUntilChanged { a, b -> a.first == b.first }
-                .conflate()
-                .collect { (v: Frame, s: Settings) ->
-                    pacer.awaitTurn(s.refreshS * 1000L)
-                    emitter.safeUpdate(draw(context, v, config))
-                }
+                .pacedLatest { it.second.refreshS * 1000L }
+                .collect { emitter.safeUpdate(draw(context, it.first, config)) }
         }
     }
 }

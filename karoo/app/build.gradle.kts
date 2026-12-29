@@ -164,4 +164,6 @@ dependencies {
     implementation(libs.hammerhead.karoo.ext)
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
+    testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.junit)
 }

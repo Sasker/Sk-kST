@@ -14,8 +14,8 @@ import io.github.sasker.skkst.core.display.Previews
 import io.github.sasker.skkst.core.display.Progress
 import io.github.sasker.skkst.core.display.ProgressView
 import io.github.sasker.skkst.core.display.Tone
-import io.github.sasker.skkst.extension.ViewPacer
 import io.github.sasker.skkst.extension.isVisibleFlow
+import io.github.sasker.skkst.extension.pacedLatest
 import io.github.sasker.skkst.extension.safeNext
 import io.github.sasker.skkst.extension.safeUpdate
 import io.github.sasker.skkst.runtime.SegmentRuntime
@@ -30,7 +30,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.onStart
@@ -65,7 +64,6 @@ class ProgressField(
             return
         }
 
-        val pacer = ViewPacer()
         scope.launch {
             combine(runtime.display, runtime.settings, runtime.metric, karoo.isVisibleFlow(dataTypeId).onStart { emit(true) }) { d, s, metric, visible ->
                 if (visible) Pair(Progress.render(d, s.display(metric)), s.refreshS) else null
@@ -73,11 +71,8 @@ class ProgressField(
                 .filterNotNull()
                 // La barra solo se redibuja si se mueve al menos un 0,5 % (≈ 2 px en una fila completa).
                 .distinctUntilChanged { a, b -> with(ProgressRenderer) { a.first.quantized() == b.first.quantized() } }
-                .conflate()
-                .collect { (v, refreshS) ->
-                    pacer.awaitTurn(refreshS * 1000L)
-                    emitter.safeUpdate(ProgressRenderer.render(context, v, config))
-                }
+                .pacedLatest { it.second * 1000L }
+                .collect { emitter.safeUpdate(ProgressRenderer.render(context, it.first, config)) }
         }
     }
 
