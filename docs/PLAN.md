@@ -186,6 +186,9 @@ Con **capturas** de la web y del Karoo, y las mismas en el `manifest.json` (`scr
 - **v0.10.0 (2026-12-27):** Karoo: datos de la salida en los campos, Segmento + HUD 3/4/6, compuestos libres y
   avisos con un significado por color. PC: análisis deportivo con el pulso (cada salida, evolución en segmentos,
   comparar salidas, pestaña Forma con consejos, dificultad), tipo de actividad y perfil deportivo.
+- **v0.10.1 (2026-12-29):** Karoo: los campos dibujan siempre el último dato (iban un segundo tarde) y el Perfil, sin
+  cabecera, se repinta mucho menos. Colores de la pendiente en 2, 4, 7, 10, 13, 16 y 19 %, con granate. PC: series más
+  flexibles y detectadas por el pulso. Pospuesto: *Perfil zoom* (alternar el perfil entero con los próximos metros).
 
 ### Orden propuesto
 

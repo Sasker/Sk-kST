@@ -207,6 +207,7 @@ pararla y descartarla (vuelve).
 |---|---|---|
 | Herramienta del PC | `.\.venv\Scripts\python -m pytest` | `tools\` |
 | Motor, presentación y servidor WiFi (Kotlin) | `.\gradlew.bat :core:test` | `karoo\` |
+| Ritmo de refresco de los campos (Kotlin) | `.\gradlew.bat :app:testStableDebugUnitTest` | `karoo\` |
 
 - Kotlin: paridad con Python (los mismos tiempos en los escenarios), textos y colores de los campos,
   sentido de la marcha, fusión y sustitución de récords, y el servidor WiFi por HTTP.

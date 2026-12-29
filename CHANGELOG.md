@@ -7,6 +7,10 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
 
 ## Sin publicar
 
+Nada todavía.
+
+## 0.10.1 · 29 de diciembre de 2026
+
 - **Colores de la pendiente** (Desnivel, Perfil y programa del PC): cambian en 2, 4, 7, 10, 13, 16 y 19 %, con un tramo
   nuevo en **granate** entre el rojo y el lila. Las rampas se distinguen mejor.
 - **Karoo, todos los campos:** los datos salían hasta un segundo más tarde de lo debido. Ahora se dibuja siempre el

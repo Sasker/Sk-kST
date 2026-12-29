@@ -7,6 +7,10 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.10.1 · 29 December 2026
+
 - **Grade colours** (Grade, Profile and PC program): they change at 2, 4, 7, 10, 13, 16 and 19%, with a new **maroon**
   step between red and purple. Ramps are easier to tell apart.
 - **Karoo, all fields:** data showed up to one second later than it should. Now the last value received is always the

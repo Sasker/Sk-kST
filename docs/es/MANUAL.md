@@ -71,11 +71,11 @@ navegador. Para cerrarlo, botón **Salir** arriba a la derecha.
 **Si prefieres Python** (3.11 o posterior), con [pipx](https://pipx.pypa.io):
 
 ```
-pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.10.0#subdirectory=tools"
+pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.10.1#subdirectory=tools"
 sk-kst
 ```
 
-(Cambia `v0.10.0` por la última versión.)
+(Cambia `v0.10.1` por la última versión.)
 
 ## 4. Primeros pasos
 
@@ -177,7 +177,8 @@ del **Análisis**; si cambias algo, se nota al momento, también en las salidas 
 
 **Análisis de una salida.** En **Ruta**, al final del panel, despliega **Análisis**:
 
-- **Estilo:** recuperación, suave, fondo, ritmo o intensa, según los puntos por hora. También
+- **Estilo:** recuperación, suave, fondo, ritmo o intensa, según los puntos por hora, o **series** si el pulso
+  las delata (esfuerzos parecidos y el resto suave; te dice cuántas y de cuánto). También
   es intensa si pasas más de 70 minutos en Z4 o Z5, aunque las bajadas rebajen la media.
 - **Carga:** cuánto te exigió. **100 puntos equivalen a una hora a tu umbral**, así que se puede comparar
   una salida larga y suave con una corta e intensa.
@@ -289,16 +290,16 @@ estado y sus colores.
 | **Segmento** | Nombre del próximo segmento o del actual, y el resultado al terminar |
 | **Tiempo** | Tiempo dentro del segmento |
 | **PR** · **Media 6** | Tu mejor tiempo · la media de tus 6 últimas pasadas |
-| **Δ PR** · **Δ Media 6** | Diferencia con el PR · con tu media, **en el mismo punto** del segmento (verde: vas mejor; rojo: peor; gris: casi igual) |
+| **Δ PR** · **Δ Media 6** | Diferencia con el PR · con tu media, **en el mismo punto** del segmento (![verde](../img/color/aviso-verde.svg) vas mejor; ![rojo](../img/color/aviso-rojo.svg) peor; ![gris](../img/color/aviso-gris.svg) casi igual) |
 | **Proyección** | Tiempo final estimado si sigues a tu ritmo: lo que le queda al PR, más rápido o más lento según cómo vayas frente a él |
 | **Restante** | Distancia hasta la meta (antes de empezar, hasta el inicio). En km: `0,25` son 250 m |
 | **Perfil** | Perfil del segmento coloreado por pendiente, con tu posición (blanco) y la de tu fantasma (azul). Los parciales, como líneas discontinuas |
 | **Parcial** | Antes del primer parcial, lo que falta hasta él. Después, tu diferencia con el PR **en el último parcial** (con color), fija hasta el siguiente, y lo que falta para el próximo |
-| **Pulso** | Tu pulso, con el color de tu zona (según las zonas configuradas en el Karoo) |
-| **Desnivel** | Pendiente actual suavizada, con color. En gris si estás parado |
+| **Pulso** | Tu pulso, con el color de tu zona (según las zonas configuradas en el Karoo). Con 5 zonas: ![verde](../img/color/verde.svg) ![lima](../img/color/lima.svg) ![amarillo](../img/color/amarillo.svg) ![naranja](../img/color/naranja.svg) ![rojo](../img/color/rojo.svg) |
+| **Desnivel** | Pendiente actual suavizada, con los colores de aquí abajo. En gris si estás parado |
 | **Velocidad** · **Ascenso** | Velocidad suavizada (media de 3 s) · ascenso acumulado de la salida |
-| **Temperatura** | Con color, del morado (−5 °C o menos) al rojo (más de 35 °C) |
-| **Marcha** | Marcha del cambio electrónico. Fondo naranja con batería baja y rojo si es crítica |
+| **Temperatura** | Con color, de −5 °C o menos a más de 35 °C: ![lila](../img/color/lila.svg) ![azul](../img/color/azul.svg) ![celeste](../img/color/celeste.svg) ![verde](../img/color/verde.svg) ![lima](../img/color/lima.svg) ![amarillo](../img/color/amarillo.svg) ![naranja](../img/color/naranja.svg) ![naranja oscuro](../img/color/naranja-oscuro.svg) ![rojo](../img/color/rojo.svg) |
+| **Marcha** | Marcha del cambio electrónico. Fondo ![naranja](../img/color/naranja.svg) naranja con batería baja y ![rojo](../img/color/rojo.svg) rojo si es crítica |
 | **Compuestos** | Varios datos en un hueco: PR \| AVG, Δ PR \| Δ AVG, Triple, HUD, Panel, **Libre 3, 4 y 6**, Segmento + progreso y **Segmento + HUD3, HUD4 y HUD6** (progreso arriba y casillas debajo). En los configurables eliges el dato de cada casilla en la app Sk-kST |
 
 Colores de la pendiente, los mismos en **Desnivel**, en **Perfil** y en los perfiles del programa del PC:
@@ -327,8 +328,16 @@ La bolita blanca eres tú y la azul, tu fantasma: si va detrás, le estás ganan
 | Terminas | Dos notas cortas, tu tiempo y si vas mejor o peor que **tu media** (verde, gris o rojo); si es PR, melodía y «★ ¡NUEVO PR!» en dorado |
 | Te sales del trazado o te saltas un tramo | El intento se anula (pitido grave y aviso morado) |
 
-Los colores significan siempre lo mismo, en los avisos y en los campos: **azul** información, **verde**
-mejor, **gris** casi igual, **rojo** peor, **dorado** nuevo PR y **morado** anulado.
+Los colores significan siempre lo mismo, en los avisos y en los campos:
+
+| Color | Significado |
+|---|---|
+| ![azul](../img/color/aviso-azul.svg) Azul | Información: se acerca, empieza o es tu primera pasada |
+| ![verde](../img/color/aviso-verde.svg) Verde | Mejor |
+| ![gris](../img/color/aviso-gris.svg) Gris | Casi igual |
+| ![rojo](../img/color/aviso-rojo.svg) Rojo | Peor |
+| ![dorado](../img/color/aviso-dorado.svg) Dorado | Nuevo PR |
+| ![morado](../img/color/aviso-morado.svg) Morado | Anulado, o fuera del trazado |
 
 ![Avisos: a 100 m del inicio, parcial, nuevo PR, final mejor y peor que tu media, y anulado](../img/karoo-avisos.png)
 

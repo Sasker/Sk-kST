@@ -15,11 +15,12 @@ actualizada con los cambios probados en el Karoo (2026-11-27).
 
   | Color | Cuándo |
   |---|---|
-  | Verde | Vas más de 5 s por delante |
-  | Gris | Dentro de ±5 s |
-  | Rojo | Vas más de 5 s por detrás |
+  | ![verde](img/color/aviso-verde.svg) Verde | Vas más de 5 s por delante |
+  | ![gris](img/color/aviso-gris.svg) Gris | Dentro de ±5 s |
+  | ![rojo](img/color/aviso-rojo.svg) Rojo | Vas más de 5 s por detrás |
 
 - **Refresco**: el configurado (1, 2, 3 o 5 s), y nunca a menos de 950 ms entre actualizaciones (límite del SDK).
+  Se dibuja siempre **el último dato** recibido.
 - **Ahorro**: solo se dibuja si el campo está en la página visible y hay una actividad grabándose.
 - **Editor de páginas**: valores de ejemplo que van cambiando cada 2 s, para que se vean todos los colores y estados.
 
@@ -133,19 +134,19 @@ guardado en el historial (PR y Media 6).
 
   ![Tramos de pendiente y perfil de ejemplo](img/pendiente-colores.svg)
 
-  | Pendiente | Color | Código |
-  |---|---|---|
-  | 19 % o más | Lila | `#7404A8` |
-  | 16 a 19 % | Granate | `#8E0B1E` |
-  | 13 a 16 % | Rojo | `#D7040A` |
-  | 10 a 13 % | Naranja oscuro | `#ED6707` |
-  | 7 a 10 % | Naranja | `#FCA40E` |
-  | 4 a 7 % | Amarillo | `#F5E313` |
-  | 2 a 4 % | Lima | `#B2D40F` |
-  | −2 a 2 % | Verde | `#5CC066` |
-  | −6 a −2 % | Celeste | `#3298C4` |
-  | −10 a −6 % | Azul | `#1A74B3` |
-  | menos de −10 % | Azul oscuro | `#104F89` |
+  | Pendiente | Color |
+  |---|---|
+  | 19 % o más | ![lila](img/color/lila.svg) Lila |
+  | 16 a 19 % | ![granate](img/color/granate.svg) Granate |
+  | 13 a 16 % | ![rojo](img/color/rojo.svg) Rojo |
+  | 10 a 13 % | ![naranja oscuro](img/color/naranja-oscuro.svg) Naranja oscuro |
+  | 7 a 10 % | ![naranja](img/color/naranja.svg) Naranja |
+  | 4 a 7 % | ![amarillo](img/color/amarillo.svg) Amarillo |
+  | 2 a 4 % | ![lima](img/color/lima.svg) Lima |
+  | −2 a 2 % | ![verde](img/color/verde.svg) Verde |
+  | −6 a −2 % | ![celeste](img/color/celeste.svg) Celeste |
+  | −10 a −6 % | ![azul](img/color/azul.svg) Azul |
+  | menos de −10 % | ![azul oscuro](img/color/azul-oscuro.svg) Azul oscuro |
 
   Cada tramo incluye su límite inferior: un 4,0 % ya es amarillo.
 
@@ -199,17 +200,17 @@ casillas de los compuestos configurables. Sin dato, `--`. El texto va en negro o
 | **kST Velocidad** | Media de 3 s del Karoo (`24,6`) | — |
 | **kST Ascenso** | Ascenso acumulado (`842`) | — |
 | **kST Temperatura** | Temperatura (`18°`) | Nueve tramos |
-| **kST Marcha** | Piñón (`9`), o plato y piñón con más de un plato (`2-9`) | Ninguno con la batería bien, `#FCA40E` baja, `#D7040A` crítica |
+| **kST Marcha** | Piñón (`9`), o plato y piñón con más de un plato (`2-9`) | Ninguno con la batería bien, ![naranja](img/color/naranja.svg) naranja si es baja, ![rojo](img/color/rojo.svg) rojo si es crítica |
 
 **Zonas de pulso** (paleta Barberfish). El color depende de cuántas zonas tengas:
 
 | Zonas | Colores, de la primera a la última |
 |---|---|
-| 5 | `#5CC066` `#B2D40F` `#F5E313` `#FCA40E` `#D7040A` |
-| 6 | los de 5 y `#7404A8` |
-| 7 | `#5CC066` `#B2D40F` `#F5E313` `#FCA40E` `#ED6707` `#D7040A` `#7404A8` |
-| 8 | `#3298C4` y los de 7 |
-| 9 | `#1A74B3` `#3298C4` y los de 7 |
+| 5 | ![verde](img/color/verde.svg) ![lima](img/color/lima.svg) ![amarillo](img/color/amarillo.svg) ![naranja](img/color/naranja.svg) ![rojo](img/color/rojo.svg) |
+| 6 | ![verde](img/color/verde.svg) ![lima](img/color/lima.svg) ![amarillo](img/color/amarillo.svg) ![naranja](img/color/naranja.svg) ![rojo](img/color/rojo.svg) ![lila](img/color/lila.svg) |
+| 7 | ![verde](img/color/verde.svg) ![lima](img/color/lima.svg) ![amarillo](img/color/amarillo.svg) ![naranja](img/color/naranja.svg) ![naranja oscuro](img/color/naranja-oscuro.svg) ![rojo](img/color/rojo.svg) ![lila](img/color/lila.svg) |
+| 8 | ![celeste](img/color/celeste.svg) ![verde](img/color/verde.svg) ![lima](img/color/lima.svg) ![amarillo](img/color/amarillo.svg) ![naranja](img/color/naranja.svg) ![naranja oscuro](img/color/naranja-oscuro.svg) ![rojo](img/color/rojo.svg) ![lila](img/color/lila.svg) |
+| 9 | ![azul](img/color/azul.svg) ![celeste](img/color/celeste.svg) ![verde](img/color/verde.svg) ![lima](img/color/lima.svg) ![amarillo](img/color/amarillo.svg) ![naranja](img/color/naranja.svg) ![naranja oscuro](img/color/naranja-oscuro.svg) ![rojo](img/color/rojo.svg) ![lila](img/color/lila.svg) |
 
 **Desnivel**. Recta de mínimos cuadrados sobre los últimos 30 m: hasta recorrerlos no hay valor. El suavizado se conserva 1 minuto al cambiar de página.
 
@@ -219,7 +220,7 @@ Tramos y colores: los de *kST Perfil* (ver la gráfica y la tabla de ese campo).
 
 | Hasta | −5 | 2 | 9 | 14 | 20 | 25 | 30 | 35 | más |
 |---|---|---|---|---|---|---|---|---|---|
-| Color | `#7404A8` | `#1A74B3` | `#3298C4` | `#5CC066` | `#B2D40F` | `#F5E313` | `#FCA40E` | `#ED6707` | `#D7040A` |
+| Color | ![lila](img/color/lila.svg) | ![azul](img/color/azul.svg) | ![celeste](img/color/celeste.svg) | ![verde](img/color/verde.svg) | ![lima](img/color/lima.svg) | ![amarillo](img/color/amarillo.svg) | ![naranja](img/color/naranja.svg) | ![naranja oscuro](img/color/naranja-oscuro.svg) | ![rojo](img/color/rojo.svg) |
 
 **Batería del cambio.** El Karoo da un estado, no un porcentaje: 0 nueva, 1 buena, 2 ok, 3 baja, 4 crítica
 (orden de `BatteryStatus` en karoo-ext, como en su ejemplo oficial). Con dos cambios cuenta el peor. El
@@ -314,14 +315,14 @@ Todos se pueden desactivar en los ajustes.
 
 Cada color significa **una sola cosa**, la misma en avisos y campos:
 
-| Color | Código | Significado |
-|---|---|---|
-| Azul | `#1A5A96` | Información: se acerca, empieza o es tu primera pasada |
-| Verde | `#1F6B2E` | Mejor |
-| Gris | `#3A3A3A` | Casi igual (dentro del umbral de color de los ajustes) |
-| Rojo | `#8A1F1F` | Peor |
-| Dorado | `#8A6A00` | Nuevo PR |
-| Morado | `#5B2A86` | Anulado, o fuera del trazado y a punto de anularse |
+| Color | Significado |
+|---|---|
+| ![azul](img/color/aviso-azul.svg) Azul | Información: se acerca, empieza o es tu primera pasada |
+| ![verde](img/color/aviso-verde.svg) Verde | Mejor |
+| ![gris](img/color/aviso-gris.svg) Gris | Casi igual (dentro del umbral de color de los ajustes) |
+| ![rojo](img/color/aviso-rojo.svg) Rojo | Peor |
+| ![dorado](img/color/aviso-dorado.svg) Dorado | Nuevo PR |
+| ![morado](img/color/aviso-morado.svg) Morado | Anulado, o fuera del trazado y a punto de anularse |
 
 | Evento | Pitido | Aviso en pantalla (`InRideAlert`) | Color |
 |---|---|---|---|

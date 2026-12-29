@@ -72,11 +72,11 @@ browser. To close it, use the **Quit** button at the top right.
 **If you prefer Python** (3.11 or later), with [pipx](https://pipx.pypa.io):
 
 ```
-pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.10.0#subdirectory=tools"
+pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.10.1#subdirectory=tools"
 sk-kst
 ```
 
-(Replace `v0.10.0` with the latest version.)
+(Replace `v0.10.1` with the latest version.)
 
 ## 4. First steps
 
@@ -177,7 +177,8 @@ come from here; if you change something you see it at once, also in old rides:
 
 **Ride analysis.** In **Route**, at the end of the panel, open **Analysis**:
 
-- **Style:** recovery, easy, endurance, tempo or hard, from the points per hour. It is also hard
+- **Style:** recovery, easy, endurance, tempo or hard, from the points per hour, or **intervals** if the heart
+  rate gives them away (similar efforts and the rest easy; it says how many and how long). It is also hard
   if you spend over 70 minutes in Z4 or Z5, even if the descents lower the average.
 - **Load:** how demanding it was. **100 points equal one hour at your threshold**, so a long easy ride can be
   compared with a short hard one.
@@ -289,16 +290,16 @@ colours.
 | **Segment** | Name of the next or current segment, and the result when you finish |
 | **Time** | Time inside the segment |
 | **PR** · **AVG 6** | Your best time · the average of your last 6 efforts |
-| **Δ PR** · **Δ AVG 6** | Gap to your PR · to your average, **at the same point** of the segment (green: faster; red: slower; grey: about the same) |
+| **Δ PR** · **Δ AVG 6** | Gap to your PR · to your average, **at the same point** of the segment (![green](../img/color/aviso-verde.svg) faster; ![red](../img/color/aviso-rojo.svg) slower; ![grey](../img/color/aviso-gris.svg) about the same) |
 | **Projection** | Estimated finish time if you keep your pace: what the PR has left, faster or slower depending on how you are doing against it |
 | **Remaining** | Distance to the finish (before starting, to the start). In km: `0.25` is 250 m |
 | **Profile** | Segment profile coloured by grade, with your position (white) and your ghost's (blue). Splits are dashed lines |
 | **Split** | Before the first split, the distance to it. Afterwards, your gap to the PR **at the last split** (coloured), held until the next one, and the distance to the next |
-| **Heart rate** | Your heart rate, in your zone's colour (using the zones set up on the Karoo) |
-| **Grade** | Smoothed current grade, coloured. Grey when stopped |
+| **Heart rate** | Your heart rate, in your zone's colour (using the zones set up on the Karoo). With 5 zones: ![green](../img/color/verde.svg) ![lime](../img/color/lima.svg) ![yellow](../img/color/amarillo.svg) ![orange](../img/color/naranja.svg) ![red](../img/color/rojo.svg) |
+| **Grade** | Smoothed current grade, in the colours shown below. Grey when stopped |
 | **Speed** · **Ascent** | Smoothed speed (3 s average) · total ascent of the ride |
-| **Temperature** | Coloured, from purple (−5 °C or below) to red (above 35 °C) |
-| **Gear** | Electronic shifting gear. Orange background on low battery, red when critical |
+| **Temperature** | Coloured, from −5 °C or below to above 35 °C: ![purple](../img/color/lila.svg) ![blue](../img/color/azul.svg) ![light blue](../img/color/celeste.svg) ![green](../img/color/verde.svg) ![lime](../img/color/lima.svg) ![yellow](../img/color/amarillo.svg) ![orange](../img/color/naranja.svg) ![dark orange](../img/color/naranja-oscuro.svg) ![red](../img/color/rojo.svg) |
+| **Gear** | Electronic shifting gear. ![orange](../img/color/naranja.svg) orange background on low battery, ![red](../img/color/rojo.svg) red when critical |
 | **Composite** | Several values in one slot: PR \| AVG 6, Δ PR \| Δ AVG 6, Triple, HUD, Panel, **Free 3, 4 and 6**, Segment + progress and **Segment + HUD3, HUD4 and HUD6** (progress on top, cells below). In the configurable ones you choose the value of each cell in the Sk-kST app |
 
 Grade colours, the same in **Grade**, in **Profile** and in the PC program's profiles:
@@ -327,8 +328,16 @@ The white dot is you and the blue one, your ghost: if it is behind, you are beat
 | You finish | Two short notes, your time and whether you beat **your average** (green, grey or red); if it is a PR, a tune and “★ NEW PR!” in gold |
 | You leave the course or skip a stretch | The attempt is voided (low beep and purple alert) |
 
-Colours always mean the same, in alerts and fields: **blue** information, **green** better, **grey** about
-the same, **red** worse, **gold** new PR and **purple** voided.
+Colours always mean the same, in alerts and fields:
+
+| Colour | Meaning |
+|---|---|
+| ![blue](../img/color/aviso-azul.svg) Blue | Information: coming up, starting or your first effort |
+| ![green](../img/color/aviso-verde.svg) Green | Better |
+| ![grey](../img/color/aviso-gris.svg) Grey | About the same |
+| ![red](../img/color/aviso-rojo.svg) Red | Worse |
+| ![gold](../img/color/aviso-dorado.svg) Gold | New PR |
+| ![purple](../img/color/aviso-morado.svg) Purple | Voided, or off the course |
 
 ![Alerts: 100 m before the start, split, new PR, finish better and worse than your average, and voided](../img/karoo-avisos.png)
 
