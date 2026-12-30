@@ -405,8 +405,9 @@ const App = {
 };
 
 function route() {
-  const [name, arg] = decodeURIComponent(location.hash.slice(1) || "crear").split("/");
-  const tab = App.tabs[name] ? name : "crear";
+  let [name, arg] = decodeURIComponent(location.hash.slice(1) || "inicio").split("/");
+  if (name === "resumen" || name === "forma") name = "seguimiento"; // las pestañas de antes de la 0.11
+  const tab = App.tabs[name] ? name : "inicio";
   for (const el of document.querySelectorAll("main.tab")) el.hidden = el.id !== `tab-${tab}`;
   for (const a of document.querySelectorAll("#tabs a")) a.classList.toggle("active", a.dataset.tab === tab);
   App.current = tab;
@@ -478,6 +479,15 @@ window.addEventListener("load", async () => {
   } catch (e) { toast(t("No se pudo conectar con el servidor: ", "Could not connect to the server: ") + e.message, true); }
   route();
 });
+
+// Tema claro, oscuro o automático. Las gráficas pintadas toman los colores al dibujarse: un «resize» las repinta.
+$("themeSel").value = themeChoice();
+const changeTheme = () => { applyTheme(); window.dispatchEvent(new Event("resize")); };
+$("themeSel").addEventListener("change", () => {
+  try { localStorage.setItem("skkst-theme", $("themeSel").value); } catch { /* sin almacenamiento: vale hasta recargar */ }
+  changeTheme();
+});
+darkSystem.addEventListener("change", changeTheme);
 
 // Botón «Salir»: cierra el programa del PC (el servidor local) y lo dice en la página.
 $("quitBtn").addEventListener("click", async () => {

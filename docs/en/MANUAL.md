@@ -126,8 +126,10 @@ progress). On your next ride you will see your segments on the Karoo.
 ## 5. After every ride
 
 1. At home, with the Karoo on (WiFi) or connected by cable.
-2. On the PC, **⇅ Sync with the Karoo**. It downloads the ride, computes your times and leaves your
-   PRs and averages up to date on the Karoo.
+2. On the PC, **⇅ Sync with the Karoo** (in **Home** or **Export to Karoo**). It downloads the ride, computes your
+   times and leaves your PRs and averages up to date on the Karoo.
+3. When it finishes you will see **what has changed**: on each segment, your time, whether it is a PR, its rank and how much
+   your AVG 6 goes down or up. The technical figures are in *Sync details*.
 
 If you also download your rides from Strava to a folder, **Activities → Update my folders**: they
 are not duplicated.
@@ -136,19 +138,21 @@ are not duplicated.
 
 | Tab | What it has |
 |---|---|
+| **Home** | Your last ride and **what it changed** on your segments (PR, rank among all your efforts and AVG 6), how you are, the week, and the month and year against last year's up to the same date. You can sync from here too |
 | **Create segments** | Open a route, mark start and finish, name and save. **＋ New segment** starts another one on the same route; the list below lets you edit an existing one |
 | **My segments** | All your segments on the map. When you pick one: only that stretch, coloured by grade, with its direction marked; its profile; **PR**, **AVG** (last 6) and the **trend**; its **splits**; and **all your efforts**, most recent on top, with their gap to the PR and to the AVG, their sector times and **View route** |
 | **Activities** | Your ride folders and the list of all your activities (distance, duration, average speed, heart rate, elevation and efforts on segments). One click shows its route on the map below so you can recognise it; double-click or **View route** opens it in **Route**. The filter also searches the names you give them, and you can show just one **type** |
-| **Summary** | Totals and averages by year and month, with average and maximum heart rate, for everything or for a single activity **type**. At the bottom, the **athlete profile** |
-| **Fitness** | How fast you are (performance) and how much you train (training, fatigue and freshness), hours by effort and a yearly summary |
+| **Tracking** | How you are today, your totals and performance by **years, months and rides**, the tips for the week, the charts and the **athlete profile** |
 | **Route** | A whole ride: map, profile coloured by grade, figures and the segments it goes through. You can give it your own **name or description** (file names are usually “Ride” or the device's) |
 | **Export to Karoo** | Sync, pair over WiFi and Karoo status (USB / WiFi) |
+
+At the top right you choose the **theme**: light, dark or automatic (your browser's). It is remembered.
+
+![Home: the last ride, how you are, the week and the year](../img/web-inicio.png)
 
 ![My segments](../img/web-segmentos.png)
 
 ![Route](../img/web-ruta.png)
-
-![Summary](../img/web-resumen.png)
 
 **Activity type.** Each one is classified automatically (ride, indoor ride, walk or hike, run, swim,
 weights, workout) from what the file says or, if it says nothing, by speed. If it is wrong, change it in
@@ -163,7 +167,7 @@ does not know whether the terrain is technical.
 
 In **Activities**, click a column header to sort by it; click again to reverse.
 
-**Athlete profile** (at the very bottom of **Summary**, collapsed). The zones, load and watts of the **Analysis**
+**Athlete profile** (**⚙ Athlete profile** button, at the top of **Tracking**). The zones, load and watts of the **Analysis**
 come from here; if you change something you see it at once, also in old rides:
 
 - **Weight:** one row each time it changes. It holds from that month until the next one.
@@ -223,7 +227,8 @@ so a detour or another way home does not spoil the comparison.
 
 ![Compare: where you gained (green) and lost (red) time against another ride](../img/web-comparar.png)
 
-**The Fitness tab.** It answers two different questions:
+**The Tracking tab.** On top, how you are today; below, the **Year by year** table, the tips and the charts. It answers
+two different questions:
 
 - **Performance, how fast are you?** Your speed **at the same heart rate** on your segments, all together. 100
   is your all-time average. On top, that of the last 3 months and what percentage it is of your best quarter.
@@ -233,7 +238,16 @@ so a detour or another way home does not spoil the comparison.
 - **Fatigue:** the load of the last week.
 - **Freshness:** training minus fatigue. Negative, you are loading more than usual; positive, you have rested.
 - **Hours per week or month**, split into easy, medium and hard effort.
-- **Year by year:** hours, load, training and performance. In green, your best year.
+
+**The Year by year table.** Click a year for its months, a month for its rides and a ride to open it. Each row reads in
+three blocks: **what you did** (rides, km, moving time and elevation), **how you did it** (average and maximum heart
+rate, effort and load) and **how it went** (average and top training, and performance).
+
+- Three views: **Totals**, **Average per ride** and **Versus last year**. The last one compares the current year and month
+  up to the same date.
+- A **dash in Performance** means that period has few efforts with heart rate on your segments (3 are needed in a month
+  and 5 in a year); hover over it to see how many. If you create segments on old routes, it fills in by itself.
+- The **type** filter changes the first two blocks; training always counts all your activities.
 
 - **Tips:** what to do **this week** with the days you have. One ride is always **free**, your usual one; the
   second one is **intervals** if, resting, you would be fresh by Thursday or earlier (it says from which day), and
@@ -248,7 +262,7 @@ so a detour or another way home does not spoil the comparison.
   the figure behind it. Choose how many days you can ride (otherwise, your usual) and where. If you do not want
   to improve, press **Not interested** and it goes away.
 
-![Fitness: performance, training, tips for the week and charts](../img/web-forma.png)
+![Tracking: today's status, table by years and months, and tips](../img/web-seguimiento.png)
 
 Choose from 3 months to your whole history at the top. Hover to see each day and click to open its ride. It is
 a guide, not medical advice: if you feel unwell, rest even if the chart says otherwise.

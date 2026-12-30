@@ -22,7 +22,7 @@ El programa del PC también **analiza cómo entrenas**, solo con tu pulso y sin 
 de cada salida, subidas con vatios estimados, si subes más rápido con el mismo pulso, comparación con otras
 veces que hiciste la misma ruta, y consejos para la semana según los días que puedas salir.
 
-![Forma: rendimiento, entrenamiento, consejos de la semana y gráficas](docs/img/web-forma.png)
+![Seguimiento: estado de hoy, tabla por años y meses, y consejos](docs/img/web-seguimiento.png)
 
 En el Karoo, los mismos campos en cada momento del segmento. La bolita blanca eres tú y la azul, tu
 «fantasma» (*Segmento + HUD3*, *Panel* y *Perfil*):

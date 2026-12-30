@@ -126,8 +126,10 @@ actividad en curso). En la próxima salida verás tus segmentos en el Karoo.
 ## 5. Después de cada salida
 
 1. En casa, con el Karoo encendido (WiFi) o conectado por cable.
-2. En el PC, **⇅ Sincronizar con el Karoo**. Baja la salida, calcula tus tiempos y deja en el Karoo
-   tus PR y medias al día.
+2. En el PC, **⇅ Sincronizar con el Karoo** (en **Inicio** o en **Exportar al Karoo**). Baja la salida, calcula tus
+   tiempos y deja en el Karoo tus PR y medias al día.
+3. Al acabar verás **qué ha cambiado**: en cada segmento, tu tiempo, si es PR, qué puesto ocupa y cuánto baja o sube
+   tu Media 6. Los datos técnicos quedan en *Detalles de la sincronización*.
 
 Si además descargas tus salidas de Strava a una carpeta, **Actividades → Actualizar mis carpetas**:
 no se duplican.
@@ -136,19 +138,21 @@ no se duplican.
 
 | Pestaña | Qué tiene |
 |---|---|
+| **Inicio** | Tu última salida y **qué cambió** en tus segmentos (PR, puesto entre todas tus pasadas y Media 6), cómo estás, la semana, y el mes y el año frente a los del año pasado a la misma fecha. Desde aquí también se sincroniza |
 | **Crear segmentos** | Abrir una ruta, marcar inicio y final, nombrar y guardar. **＋ Nuevo segmento** empieza otro sobre la misma ruta; la lista de abajo sirve para editar uno existente |
 | **Mis segmentos** | Todos tus segmentos en el mapa. Al elegir uno: solo ese tramo, coloreado por pendiente, con el sentido marcado; su perfil; **PR**, **AVG** (Media 6) y la **tendencia**; sus **parciales**; y **todas tus pasadas**, las más recientes arriba, con su diferencia frente al PR y a la AVG, sus tiempos por tramo y **Ver ruta** |
 | **Actividades** | Tus carpetas de salidas y la lista de todas tus actividades (distancia, duración, velocidad media, pulso, desnivel y pasadas por segmentos). Un clic muestra su ruta en el mapa de abajo, para reconocerla; doble clic o **Ver ruta** la abre en **Ruta**. El filtro busca también en el nombre que les pongas, y puedes ver solo un **tipo** |
-| **Resumen** | Totales y medias por años y meses, con el pulso medio y el máximo, de todo o de un solo **tipo** de actividad. Abajo, el **perfil deportivo** |
-| **Forma** | Lo rápido que vas (rendimiento) y cuánto entrenas (entrenamiento, fatiga y frescura), horas por esfuerzo y resumen por años |
+| **Seguimiento** | Cómo estás hoy, tus totales y tu rendimiento por **años, meses y salidas**, los consejos de la semana, las gráficas y el **perfil deportivo** |
 | **Ruta** | Una salida completa: mapa, perfil coloreado por pendiente, datos y los segmentos por los que pasa. Puedes ponerle un **nombre o descripción** propios (los de los ficheros suelen ser «Salida» o el del aparato) |
 | **Exportar al Karoo** | Sincronizar, emparejar por WiFi y estado del Karoo (cable / WiFi) |
+
+Arriba a la derecha eliges el **tema**: claro, oscuro o automático (el de tu navegador). Se recuerda.
+
+![Inicio: la última salida, cómo estás, la semana y el año](../img/web-inicio.png)
 
 ![Mis segmentos](../img/web-segmentos.png)
 
 ![Ruta](../img/web-ruta.png)
-
-![Resumen](../img/web-resumen.png)
 
 **Tipo de actividad.** Cada una se clasifica sola (bici, rodillo, caminata o senderismo, correr, natación,
 pesas, entrenamiento) con lo que dice el fichero o, si no dice nada, por la velocidad. Si se equivoca,
@@ -163,7 +167,7 @@ no sabe si el terreno es técnico.
 
 En **Actividades**, haz clic en una cabecera para ordenar por ella; otro clic, al revés.
 
-**Perfil deportivo** (abajo del todo en **Resumen**, plegado). De aquí salen las zonas, la carga y los vatios
+**Perfil deportivo** (botón **⚙ Perfil deportivo**, arriba en **Seguimiento**). De aquí salen las zonas, la carga y los vatios
 del **Análisis**; si cambias algo, se nota al momento, también en las salidas antiguas:
 
 - **Peso:** una fila cada vez que cambie. Vale desde ese mes hasta el siguiente.
@@ -223,7 +227,8 @@ otra vuelta a casa no estropean la comparación.
 
 ![Comparar: dónde ganaste (verde) y perdiste (rojo) tiempo frente a otra salida](../img/web-comparar.png)
 
-**La pestaña Forma.** Responde a dos preguntas distintas:
+**La pestaña Seguimiento.** Arriba, cómo estás hoy; debajo, la tabla **Año a año**, los consejos y las gráficas.
+Responde a dos preguntas distintas:
 
 - **Rendimiento, ¿cómo de rápido vas?** Tu velocidad **con el mismo pulso** en tus segmentos, juntando todos.
   100 es tu media de siempre. Arriba, el de los últimos 3 meses y qué porcentaje es de tu mejor trimestre. Es
@@ -233,7 +238,16 @@ otra vuelta a casa no estropean la comparación.
 - **Fatiga:** la carga de la última semana.
 - **Frescura:** entrenamiento menos fatiga. Negativa, estás cargando más de lo habitual; positiva, has descansado.
 - **Horas por semana o por mes**, repartidas en esfuerzo suave, medio y fuerte.
-- **Año a año:** horas, carga, entrenamiento y rendimiento. En verde, tu mejor año.
+
+**La tabla Año a año.** Haz clic en un año para ver sus meses, en un mes para ver sus salidas y en una salida para
+abrirla. Cada fila se lee en tres bloques: **lo que hiciste** (salidas, km, tiempo en movimiento y desnivel), **cómo lo
+hiciste** (pulso medio y máximo, esfuerzo y carga) y **cómo te fue** (entrenamiento medio y máximo, y rendimiento).
+
+- Tres vistas: **Totales**, **Media por salida** y **Frente al año anterior**. Esta última compara el año y el mes en
+  curso hasta la misma fecha.
+- Un **guion en Rendimiento** quiere decir que ese periodo tiene pocas pasadas con pulso por tus segmentos (hacen falta
+  3 en un mes y 5 en un año); al pasar el ratón dice cuántas hay. Si creas segmentos en rutas antiguas, se rellena solo.
+- El filtro por **tipo** cambia los dos primeros bloques; el entrenamiento cuenta siempre todas tus actividades.
 
 - **Consejos:** qué hacer **esta semana** con los días que tengas. Una salida es siempre **libre**, la de siempre;
   la segunda es de **series** si descansando llegarías fresco al jueves o antes (te dice desde qué día), y **suave**
@@ -247,9 +261,9 @@ otra vuelta a casa no estropean la comparación.
   dice. Elige cuántos días puedes salir (si no, usa lo que sueles) y por dónde. Si no quieres mejorar, pulsa
   **No me interesa** y desaparece.
 
-![Forma: rendimiento, entrenamiento, consejos de la semana y gráficas](../img/web-forma.png)
+![Seguimiento: estado de hoy, tabla por años y meses, y consejos](../img/web-seguimiento.png)
 
-Elige arriba de 3 meses a todo el historial. Pasa el ratón para ver cada día y haz clic para abrir su salida.
+En **Gráficas**, elige de 3 meses a todo el historial. Pasa el ratón para ver cada día y haz clic para abrir su salida.
 Es una orientación, no un consejo médico: si te encuentras mal, descansa aunque la gráfica diga otra cosa.
 
 El **umbral** es el pulso más alto que podrías aguantar alrededor de una hora.

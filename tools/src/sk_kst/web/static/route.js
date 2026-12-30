@@ -173,7 +173,8 @@ function effortHTML(d, c = null) {
       <div class="stat"><b>${e.load_per_hour}</b><span>${t("puntos por hora", "points per hour")}</span></div>
       ${c && c.avg_hr ? `<div class="stat"><b>${c.avg_hr}</b><span>${t("pulso medio", "average HR")}</span></div>` : ""}
     </div>
-    ${zoneBar(rows, ZONE_COLORS)}${zoneTable(rows, ZONE_COLORS, t("ppm", "bpm"))}${powerHTML(d, c)}`;
+    ${zoneBar(rows, ZONE_COLORS)}${zoneTable(rows, ZONE_COLORS, t("ppm", "bpm"))}
+    ${c ? "" : `<p class="hint"><a href="#seguimiento/perfil">${t("Cambiar mis zonas", "Change my zones")}</a></p>`}${powerHTML(d, c)}`;
 }
 
 function powerHTML(d, c) {

@@ -9,6 +9,14 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
 
 - **Karoo, campo nuevo *Perfil zoom*:** alterna el perfil entero con **lo que viene, ampliado** (de 400 m a 1,5 km, según
   tu velocidad). Se puede dejar siempre con zoom.
+- **PC, pantalla de *Inicio*:** tu última salida y **qué cambió** en tus segmentos, cómo estás, la semana y cómo va el año.
+  Es lo primero que se ve al abrir el programa, y desde ahí también se sincroniza.
+- **PC, tema claro u oscuro:** un selector arriba, junto al idioma. En automático sigue al del navegador, como hasta ahora.
+- **PC, al sincronizar** dice qué ha cambiado («Mejoras tu PR en 0:12 · Media 6: 5:13, baja 0:14») en lugar de solo
+  cuántos ficheros ha bajado.
+- **PC, pestaña *Seguimiento*:** une Resumen y Forma. Una sola tabla por **años, meses y salidas** con lo que hiciste, cómo
+  y cómo te fue, y tres vistas: totales, media por salida y **frente al año anterior** a la misma fecha. El perfil
+  deportivo está ahora en un botón, arriba.
 
 ## 0.10.1 · 29 de diciembre de 2026
 

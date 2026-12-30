@@ -82,7 +82,7 @@ def test_index_served(client):
     c, _ = client
     r = c.get("/")
     assert r.status_code == 200 and "Sk-kST" in r.text
-    for js in ("common", "create", "segments", "activities", "route", "export", "summary"):
+    for js in ("common", "create", "segments", "activities", "route", "export", "track", "athlete", "fitness", "compare", "home"):
         assert c.get(f"/static/{js}.js").status_code == 200
 
 
@@ -408,6 +408,7 @@ def test_karoo_sync_endpoint(client, monkeypatch):
     out = c.get(f"/api/karoo/sync/{r.json()['job']}").json()
     assert out["fits_on_device"] == 3 and out["pushed"] and calls["push_after"] is True
     assert "Paquete forzado enviado" in out["text"]
+    assert out["rides"] == []  # ninguna salida nueva guardada
 
 
 def test_tiny_activities_are_not_saved(tmp_path):

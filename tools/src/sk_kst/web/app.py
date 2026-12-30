@@ -27,6 +27,7 @@ from ..advice import MAX_DAYS, PLACES, advice
 from ..athlete import Athlete, AthleteError, estimate_hr, estimate_power, hr_for_year, power_for_year
 from ..evolution import evolution
 from ..fitness import fill_missing, performance, series, summary
+from ..recap import recap
 from ..history import seed_reference
 from ..i18n import set_lang, tr
 from ..io import SUPPORTED, is_supported, iter_activity_files, read_track
@@ -42,6 +43,7 @@ from ..splits import SplitError, contained_in, fit_splits, normalize_splits, sec
 
 STATIC = Path(__file__).parent / "static"
 MAX_GRADE_WINDOW_M = 100.0
+SYNC_RECAPS = 5  # salidas nuevas de las que se cuenta qué cambió al sincronizar
 CONTEXT_M = 250.0  # trozo de ruta antes y después del segmento, para ver el sentido
 
 
@@ -506,6 +508,15 @@ def create_app(library: Library) -> FastAPI:
             ],
         }
 
+    def recap_of(act_id: str) -> list[dict]:
+        out = [(s, recap(library.passes(s["id"], s["version"]), act_id)) for s in library.segments()]
+        return [{"id": s["id"], "name": s["name"], **r} for s, r in out if r]
+
+    @app.get("/api/activities/{act_id}/recap")
+    def activity_recap(act_id: str):
+        """Lo que cambió esa salida en tus segmentos: PR, Media 6 y puesto."""
+        return {"segments": recap_of(act_id)}
+
     @app.get("/api/activities")
     def list_activities():
         counts = library.activity_pass_counts()
@@ -679,7 +690,7 @@ def create_app(library: Library) -> FastAPI:
     interval_cache: dict[tuple, dict | None] = {}
 
     def intervals_of(act_id: str, hr: dict | None, track: Track | None = None) -> dict | None:
-        """¿Fue una sesión de series? Se recuerda: la pestaña Forma lo pregunta cada vez que se abre."""
+        """¿Fue una sesión de series? Se recuerda: la pestaña Seguimiento lo pregunta cada vez que se abre."""
         if hr is None:
             return None
         key = (act_id, hr["max"], hr["rest"])
@@ -689,6 +700,17 @@ def create_app(library: Library) -> FastAPI:
             except Exception:  # fichero dañado: no es motivo para dejar la página sin consejos
                 return None
         return interval_cache[key]
+
+    @app.get("/api/intervals/{month}")
+    def month_intervals(month: str):
+        """Las series detectadas en las salidas de un mes (aaaa-mm). Aparte de /api/fitness porque hay que leer
+        cada fichero: se pide solo al desplegar el mes."""
+        doc, est, out = athlete.load(), estimated_hr(), {}
+        for a in store.all():
+            hr = hr_for_year(a["started_at"][:4], doc["hr"], est)
+            if local_day(a["started_at"])[:7] == month and a.get("avg_hr") and hr and (iv := intervals_of(a["id"], hr)):
+                out[a["id"]] = iv
+        return out
 
     @app.get("/api/fitness")
     def fitness():
@@ -704,12 +726,12 @@ def create_app(library: Library) -> FastAPI:
                          "hours": round((a.get("moving_s") or a["elapsed_s"]) / 3600, 2), "load": e["load"] if e else None,
                          "style": e["style"] if e else None, "zones_s": [z[0] + z[1] + z[2], z[3], z[4] + z[5]] if z else None})
         if not any(r["load"] is not None for r in rows):
-            return {"today": None, "days": [], "activities": [], "quarters": [], "advice": None}  # sin pulso no hay nada que medir
+            return {"today": None, "days": [], "activities": [], "quarters": [], "efforts": [], "advice": None}  # sin pulso no hay nada que medir
         rows = fill_missing(rows)
         days = series(rows, date.today())
         evs = [evolution(library.passes(s["id"], s["version"]), s, lambda y: hr.get(y) or hr_for_year(y, doc["hr"], est), lambda d: None)
                for s in library.segments()]
-        quarters, perf_years, perf_now = performance([e for e in evs if e], date.today())
+        quarters, efforts, perf_now = performance([e for e in evs if e], date.today())
         now = date.today()
         now_hr = hr_for_year(str(now.year), doc["hr"], est)
         monday = (now - timedelta(days=now.weekday())).isoformat()
@@ -719,12 +741,12 @@ def create_app(library: Library) -> FastAPI:
         repeat = [{"id": s["id"], "name": s["name"], "grade": seg_stats(s)["avg_grade"],
                    "times": [p["time_s"] for p in library.passes(s["id"], s["version"])[-6:]]} for s in library.segments()]
         tips = advice(rows, days, now_hr, doc["plan"], now, repeat)
-        return {"advice": tips, "today": summary(days, rows, perf_years, perf_now), "activities": rows, "quarters": quarters,
+        return {"advice": tips, "today": summary(days, perf_now), "activities": rows, "quarters": quarters, "efforts": efforts,
                 "days": [[d["day"], d["load"], d["fitness"], d["fatigue"], d["form"]] for d in days]}
 
     @app.put("/api/plan")
     def put_plan(req: PlanRequest):
-        """Ajustes de los consejos de la pestaña Forma."""
+        """Ajustes de los consejos de la pestaña Seguimiento."""
         if req.place not in PLACES:
             raise HTTPException(400, tr(f"Sitio desconocido: {req.place}", f"Unknown place: {req.place}"))
         athlete.save_plan(req.model_dump())
@@ -962,7 +984,10 @@ def create_app(library: Library) -> FastAPI:
         if r is None:
             raise HTTPException(404, tr("Sin resultado todavía", "No result yet"))
         imp = r.imported
+        counts = library.activity_pass_counts()
+        fresh = sorted(imp.added if imp else [], key=lambda a: a["started_at"], reverse=True)[:SYNC_RECAPS]
         return {
+            "rides": [{"activity": activity_view(a, counts), "segments": recap_of(a["id"])} for a in fresh],
             "text": sync_summary(r), "fits_on_device": r.fits_on_device, "downloaded": r.downloaded,
             "added": len(imp.added) if imp else 0, "simulated": [{"file": f, "why": w} for f, w in (imp.simulated if imp else [])],
             "passes_added": imp.passes_added if imp else 0, "checked": r.checked,

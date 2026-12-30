@@ -1,23 +1,24 @@
 :root {
+  color-scheme: light;
   --bg: #f4f5f7; --panel: #ffffff; --text: #1d2026; --muted: #6b7280; --border: #e2e5ea;
   --accent: #e8542f; --accent-text: #ffffff; --ok: #1f8a3e; --bad: #c0392b; --neutral: #6b7280;
   --track: #2f6fdb; --hover: #f0f2f5; --warn-bg: #fff6e0; --warn-text: #7a5300;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #14161a; --panel: #1c1f25; --text: #e7e9ee; --muted: #9aa1ad; --border: #2c3038;
-    --hover: #252930; --track: #5b93f0; --warn-bg: #3a2f12; --warn-text: #f3d48a;
-  }
+/* data-theme lo pone el script de la cabecera de index.html: lo elegido o, en automático, el del sistema. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #14161a; --panel: #1c1f25; --text: #e7e9ee; --muted: #9aa1ad; --border: #2c3038;
+  --ok: #43b866; --bad: #ef7364; --hover: #252930; --track: #5b93f0; --warn-bg: #3a2f12; --warn-text: #f3d48a;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-#libinfo { font-size: 12px; min-width: 0; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; }
+#libinfo { flex: 0 1000 auto; font-size: 12px; min-width: 0; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; }
 html, body { height: 100%; margin: 0; }
 body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text);
   display: flex; flex-direction: column; }
 header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 16px;
   background: var(--panel); border-bottom: 1px solid var(--border); }
-.brand { font-weight: 600; font-size: 16px; }
+.brand { flex: none; white-space: nowrap; font-weight: 600; font-size: 16px; }
 .brand small { font-weight: 400; color: var(--muted); margin-left: 6px; font-size: 13px; }
 .logo { background: var(--accent); color: var(--accent-text); border-radius: 4px; padding: 0 5px; }
 main { flex: 1; display: flex; min-height: 0; }
@@ -72,10 +73,10 @@ table { width: 100%; border-collapse: collapse; margin-top: 8px; }
 td, th { padding: 4px 4px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
 th { color: var(--muted); font-weight: 500; }
 td.t { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.prtag { background: var(--ok); color: #fff; border-radius: 4px; padding: 0 4px; font-size: 11px; margin-left: 4px; }
+.prtag { background: #1f8a3e; color: #fff; border-radius: 4px; padding: 0 4px; font-size: 11px; margin-left: 4px; }
 .ab { color: var(--bad); }
 /* pestañas */
-nav#tabs { display: flex; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; }
+nav#tabs { display: flex; gap: 2px; flex: 1 1 auto; min-width: 0; overflow-x: auto; }
 nav#tabs a { padding: 6px 12px; border-radius: 6px; color: var(--muted); text-decoration: none; white-space: nowrap; font-weight: 500; }
 nav#tabs a:hover { background: var(--hover); color: var(--text); }
 nav#tabs a.active { background: var(--accent); color: var(--accent-text); }
@@ -143,8 +144,8 @@ label.button.disabled { opacity: .5; pointer-events: none; }
 .saveProgress { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: var(--hover); }
 #saveBar { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
 #saveBar.indeterminate { width: 35% !important; animation: indet 1.2s ease-in-out infinite; }
-#syncBar { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
-#syncBar.indeterminate { width: 35% !important; animation: indet 1.2s ease-in-out infinite; }
+#syncBar, .syncBar { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+#syncBar.indeterminate, .syncBar.indeterminate { width: 35% !important; animation: indet 1.2s ease-in-out infinite; }
 .card + .card { margin-top: 16px; }
 .gradeLegend { position: absolute; top: 6px; right: 12px; display: flex; align-items: center; gap: 3px;
   background: color-mix(in srgb, var(--panel) 85%, transparent); padding: 2px 6px; border-radius: 4px;
@@ -166,14 +167,14 @@ table.summary .caret { display: inline-block; width: 12px; color: var(--muted); 
 .update { background: var(--ok); color: #fff; border-radius: 6px; padding: 3px 10px; font-size: 12.5px; text-decoration: none; white-space: nowrap; }
 .closed { margin: 20vh auto; text-align: center; }
 #quitBtn { flex: none; }
-#langSel { flex: none; width: auto; padding: 3px 6px; font-size: 12px; }
+select.lang { flex: none; width: auto; padding: 3px 6px; font-size: 12px; }
 
 /* Tipo de actividad y perfil deportivo */
 select.filterSel, select.sportSel { width: auto; margin: 0; padding: 4px 6px; font-size: 12.5px; }
 .sportTag { background: var(--hover); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; font-size: 11px; color: var(--muted); }
 .sportRow { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
 .sportRow select { flex: 1; }
-.athlete { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin-top: 16px; }
+.athlete { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin: 8px 0 12px; }
 .athlete .cols { display: flex; flex-wrap: wrap; gap: 8px 40px; margin-top: 8px; }
 .athlete section { flex: 1 1 340px; max-width: 520px; padding: 0; border: 0; }
 .athlete input { margin: 0; }
@@ -218,7 +219,47 @@ table.evTable td:first-child, table.evTable th:first-child { text-align: left; }
 .fitCursor { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
 .fitCursor[hidden] { display: none; }
 .fitRef { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
-.fitYears tbody tr { cursor: default !important; }
+main p:not(.homeTitle) a, main li a, .empty a { color: #2563c9; }
+:root[data-theme="dark"] :is(main p:not(.homeTitle) a, main li a, .empty a) { color: #7db0ff; }
+.tableHead .push { margin-left: auto; }
+.home { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr); gap: 12px; align-items: start; }
+.home .fitPanel { margin: 0; }
+.home .side { display: grid; gap: 12px; }
+.home .stats { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
+.home h3 .muted { font-weight: 400; }
+.homeTitle { font-size: 19px; font-weight: 700; margin: 0 0 2px; }
+main .homeTitle a { color: inherit; text-decoration: none; }
+.homeTitle a:hover { text-decoration: underline; }
+.recap { border-top: 1px solid var(--border); padding: 9px 0; cursor: pointer; }
+.recap:hover { background: var(--hover); }
+.recap .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.recap .top b:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.recap p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+.homeWeek { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.homeWeek .tick { display: inline-block; width: 20px; }
+.homeCmp { width: 100%; font-variant-numeric: tabular-nums; }
+.homeCmp td, .homeCmp th { padding: 5px 4px; }
+@media (max-width: 860px) { .home { grid-template-columns: minmax(0, 1fr); } }
+.tableHead.charts { position: static; }
+.trackHead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
+.trackHead h3 { margin: 0; }
+.trackHead .filterSel { margin: 0; }
+.scrollX { overflow-x: auto; }
+table.track { min-width: 980px; font-variant-numeric: tabular-nums; border-radius: 0; }
+table.track td, table.track th { white-space: nowrap; }
+table.track .groups th { text-align: center; color: var(--text); }
+table.track .gl { border-left: 1px solid var(--border); }
+table.track th small { font-weight: 400; }
+table.track tr.month { cursor: pointer; }
+table.track tr.month td:first-child { padding-left: 24px; }
+table.track tr.ride { font-size: 12.5px; background: var(--bg); }
+table.track tr.ride td:first-child { padding-left: 52px; max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
+table.track tr.total { cursor: default; }
+.effBar { display: inline-flex; width: 104px; height: 11px; border-radius: 3px; overflow: hidden; vertical-align: middle; }
+.perfBar { position: relative; display: inline-block; width: 52px; height: 8px; margin-right: 8px; border-radius: 3px; background: var(--hover); vertical-align: middle; }
+.perfBar i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--ok); }
+.perfBar i.low { background: var(--bad); }
+#trackNote .fitLegend { display: inline-flex; margin-right: 14px; }
 
 /* Consejos */
 .tips > summary { font-size: 14px; font-weight: 600; color: var(--text); }

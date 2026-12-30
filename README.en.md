@@ -23,7 +23,7 @@ The PC program also **analyses how you train**, with just your heart rate and no
 zones of each ride, climbs with estimated watts, whether you climb faster at the same heart rate, comparison
 with other times you rode the same route, and tips for the week depending on the days you can ride.
 
-![Fitness: performance, training, tips for the week and charts](docs/img/web-forma.png)
+![Tracking: today's status, table by years and months, and tips](docs/img/web-seguimiento.png)
 
 On the Karoo, the same fields at each moment of the segment. The white dot is you and the blue one, your
 “ghost” (*Segment + HUD3*, *Panel* and *Profile*):

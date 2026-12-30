@@ -52,10 +52,10 @@ def ev(*points):
 def test_performance_measures_each_segment_against_itself():
     short = ev(*[(f"2025-02-{d:02d}", 300) for d in range(1, 7)], *[(f"2026-02-{d:02d}", 250) for d in range(1, 6)])
     long = ev(*[(f"2025-03-{d:02d}", 1200) for d in range(1, 7)], *[(f"2026-03-{d:02d}", 1000) for d in range(1, 6)])
-    quarters, years, _ = performance([short, long, ev(("2025-01-01", 1))], START)  # el último tiene muy pocas pasadas
+    quarters, efforts, _ = performance([short, long, ev(("2025-01-01", 1))], START)  # el último tiene muy pocas pasadas
     assert [q["quarter"] for q in quarters] == ["2025-Q1", "2026-Q1"]
-    assert years["2025"] == {"index": 100, "passes": 12} and years["2026"] == {"index": 120, "passes": 10}
-    assert performance([ev(*[(f"2025-01-0{d}", None) for d in range(1, 8)])], START) == ([], {}, None)
+    assert len(efforts) == 22 and efforts[0] == ["2025-02-01", 100.0] and efforts[-1] == ["2026-03-05", 120.0]
+    assert performance([ev(*[(f"2025-01-0{d}", None) for d in range(1, 8)])], START) == ([], [], None)
 
 
 def test_performance_now_against_the_best_quarter():
@@ -71,13 +71,10 @@ def test_performance_now_against_the_best_quarter():
 
 def test_summary():
     acts = [a | {"estimated": False} for a in [act(n, 50) for n in range(200)]]
-    s = summary(series(acts, START + timedelta(days=380)), acts, {"2025": {"index": 101, "passes": 9}})
+    s = summary(series(acts, START + timedelta(days=380)))
     assert s["state"] == "idle" or s["fitness"] <= 1  # medio año parado
     assert s["peak_pct"] <= 2 and s["performance"] is None
     assert s["peak"] == 50 and s["peak_day"].startswith("2025-07")
-    y25, y26 = s["years"]
-    assert y25["activities"] == 200 and y25["hours"] == 200 and y25["performance"]["index"] == 101
-    assert y26["activities"] == 0 and y26["performance"] is None
 
 
 def test_endpoint(tmp_path):
@@ -96,4 +93,22 @@ def test_endpoint(tmp_path):
     c.put("/api/athlete", json={"weights": [], "hr": {"2026": HR}})
     f = c.get("/api/fitness").json()
     assert [round(a["load"]) for a in f["activities"]] == [100, 100, 100] and f["activities"][0]["zones_s"][2] > 3500
-    assert f["days"][2][1] == 100 and f["today"]["years"][0]["load"] == 300 and f["quarters"] == []
+    assert f["days"][2][1] == 100 and f["quarters"] == [] and f["efforts"] == []
+
+
+def test_intervals_of_a_month(tmp_path, monkeypatch):
+    from test_analysis import HR
+    from test_sports_athlete import tcx
+    from test_web import run_job
+
+    import sk_kst.web.app as web
+    from sk_kst.synth import DEFAULT_START
+
+    monkeypatch.setattr(web, "find_intervals", lambda samples, hr: {"reps": 4, "max": hr["max"]})
+    c = TestClient(web.create_app(Library(tmp_path / "lib")))
+    run_job(c, c.post("/api/activities/import-files", files=[("files", ("a.tcx", tcx("Biking", 3600, 150, DEFAULT_START), "text/xml"))]))
+    month = c.get("/api/activities").json()["activities"][0]["started_at"][:7]
+    assert c.get(f"/api/intervals/{month}").json() == {}  # sin pulso máximo no se puede saber
+    c.put("/api/athlete", json={"weights": [], "hr": {month[:4]: HR}})
+    assert [v["reps"] for v in c.get(f"/api/intervals/{month}").json().values()] == [4]
+    assert c.get("/api/intervals/1999-01").json() == {}

@@ -9,6 +9,14 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
 
 - **Karoo, new *Profile zoom* field:** switches between the whole profile and **what is coming, enlarged** (400 m to
   1.5 km, depending on your speed). It can also stay always zoomed.
+- **PC, *Home* screen:** your last ride and **what it changed** on your segments, how you are, the week and how the year is
+  going. It is the first thing you see when you open the program, and you can sync from there too.
+- **PC, light or dark theme:** a selector at the top, next to the language. On automatic it follows the browser's, as before.
+- **PC, when syncing** it tells what has changed (“You beat your PR by 0:12 · AVG 6: 5:13, down 0:14”) instead of only how
+  many files it downloaded.
+- **PC, *Tracking* tab:** it joins Summary and Fitness. A single table by **years, months and rides** with what you did, how
+  and how it went, and three views: totals, average per ride and **versus last year** up to the same date. The athlete
+  profile is now a button at the top.
 
 ## 0.10.1 · 29 December 2026
 

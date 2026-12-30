@@ -1,5 +1,6 @@
 "use strict";
-// Pestaña Forma: rendimiento en los segmentos (lo rápido que vas) y entrenamiento, fatiga y frescura (cuánto entrenas).
+// Pestaña Seguimiento: rendimiento en los segmentos (lo rápido que vas), entrenamiento, fatiga y frescura (cuánto
+// entrenas), consejos y gráficas. La tabla por años y meses está en track.js.
 
 const FT = { data: null, months: 12, hover: null };
 try { const m = localStorage.getItem("skkst-fit-range"); if (m != null) FT.months = Number(m); } catch { /* sin almacenamiento */ }
@@ -22,23 +23,25 @@ const quarterText = (q) => { // «oct–dic 2026»
 const signed = (v) => (v > 0 ? "+" : "") + v;
 
 async function loadFitness() {
-  if (!FT.data) $("fitBody").innerHTML = `<p class="muted">${t("Calculando…", "Calculating…")}</p>`;
-  try { FT.data = await api("GET", "/api/fitness"); }
-  catch (e) { $("fitBody").innerHTML = `<p class="ab">${esc(e.message)}</p>`; return; }
+  if (!FT.data) $("fitCards").innerHTML = `<p class="muted">${t("Calculando…", "Calculating…")}</p>`;
+  let acts;
+  try { [FT.data, { activities: acts }] = await Promise.all([api("GET", "/api/fitness"), api("GET", "/api/activities")]); }
+  catch (e) { $("fitCards").innerHTML = `<p class="ab">${esc(e.message)}</p>`; return; }
+  renderTrack(acts);
   renderFitness();
 }
 
 function renderFitness() {
-  $("fitRange").innerHTML = RANGES.map(([m, l]) => `<button data-months="${m}" aria-pressed="${m === FT.months}">${l}</button>`).join("");
   const n = FT.data.today;
   if (!n) {
-    $("fitBody").innerHTML = `<p class="muted empty">${t('Hacen falta actividades con pulso. Añádelas en <a href="#actividades">Actividades</a>.',
-      'Activities with heart rate are needed. Add them in <a href="#actividades">Activities</a>.')}</p>`;
+    $("fitCards").innerHTML = "";
+    $("fitBody").innerHTML = !TR.acts.length ? "" : `<p class="muted empty">${t('Para el entrenamiento, el rendimiento y los consejos hacen falta actividades con pulso. Añádelas en <a href="#actividades">Actividades</a>.',
+      'Training, performance and tips need activities with heart rate. Add them in <a href="#actividades">Activities</a>.')}</p>`;
     return;
   }
   const [name, why] = STATE_TEXT[n.state], perf = n.performance;
   const card = (label, value, text, cls = "") => `<div class="fitCard"><span>${label}</span><b class="${cls}">${value}</b><small>${text}</small></div>`;
-  $("fitBody").innerHTML = `
+  $("fitCards").innerHTML = `
     <div class="fitCards">
       ${perf ? card(t("Rendimiento", "Performance"), perf.index, `${perf.pct >= 100 ? t("<b>tu mejor momento</b>", "<b>your best moment</b>")
         : t(`<b>${perf.pct} %</b> de tu mejor trimestre (${quarterText(perf.best_quarter)}: ${perf.best})`, `<b>${perf.pct}%</b> of your best quarter (${quarterText(perf.best_quarter)}: ${perf.best})`)}.<br>${t("Lo rápido que vas con el mismo pulso; 100 es tu media", "How fast you go at the same heart rate; 100 is your average")}`)
@@ -46,8 +49,10 @@ function renderFitness() {
       ${card(t("Entrenamiento", "Training"), n.fitness, `${t(`<b>${n.peak_pct} %</b> de tu máximo (${fmtDate(n.peak_day)}: ${n.peak})`, `<b>${n.peak_pct}%</b> of your top (${fmtDate(n.peak_day)}: ${n.peak})`)}.<br>${t(`Cuánto entrenas; ${signed(n.fitness_4w)} en 4 semanas`, `How much you train; ${signed(n.fitness_4w)} in 4 weeks`)}`)}
       ${card(t("Fatiga", "Fatigue"), n.fatigue, t("carga de la última semana", "load of the last week"))}
       ${card(t("Frescura", "Freshness"), signed(n.form), `<b>${name}</b>: ${why}`)}
-    </div>
+    </div>`;
+  $("fitBody").innerHTML = `
     ${tipsHTML(FT.data.advice)}
+    <div class="tableHead charts"><h2>${t("Gráficas", "Charts")}</h2><span id="fitRange" class="segmented">${RANGES.map(([m, l]) => `<button data-months="${m}" aria-pressed="${m === FT.months}">${l}</button>`).join("")}</span></div>
     ${FT.data.quarters.length > 1 ? `<section class="fitPanel">
       <h3>${t("Rendimiento en tus segmentos", "Performance on your segments")}</h3>
       <p class="hint">${t("Por trimestres: lo rápido que vas con el mismo pulso, juntando todos tus segmentos. 100 es tu media de siempre; 110, un 10 % más rápido. No depende de cuánto entrenas: es el resultado.",
@@ -64,12 +69,8 @@ function renderFitness() {
       <div class="fitLegend">${EFFORTS.map(([c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join("")}<span><i style="background:#b8bcc4"></i>${t("Sin pulso", "No heart rate")}</span></div>
       <div class="fitChart" id="fitLoad"></div>
     </section>
-    <section class="fitPanel">
-      <h3>${t("Año a año", "Year by year")}</h3>
-      ${yearsTable(n)}
-      <p class="hint">${t("El entrenamiento mide cuánto entrenas, no lo rápido que vas: una pausa lo baja aunque sigas rindiendo. Lo rápido que vas es el rendimiento. 100 puntos de carga son una hora a tu umbral. Las actividades sin pulso cuentan con lo normal de su tipo. Es una orientación, no un consejo médico.",
-        "Training measures how much you train, not how fast you are: a break lowers it even if you still perform. How fast you are is the performance. 100 load points are one hour at your threshold. Activities without heart rate count as usual for their type. It is a guide, not medical advice.")}</p>
-    </section>`;
+    <p class="hint">${t("El entrenamiento mide cuánto entrenas, no lo rápido que vas: una pausa lo baja aunque sigas rindiendo. Lo rápido que vas es el rendimiento. 100 puntos de carga son una hora a tu umbral. Las actividades sin pulso cuentan con lo normal de su tipo. Es una orientación, no un consejo médico.",
+      "Training measures how much you train, not how fast you are: a break lowers it even if you still perform. How fast you are is the performance. 100 load points are one hour at your threshold. Activities without heart rate count as usual for their type. It is a guide, not medical advice.")}</p>`;
   drawFitness();
 }
 
@@ -165,17 +166,6 @@ $("fitBody").addEventListener("toggle", (e) => {
   TIPS.open = e.target.open;
   try { localStorage.setItem("skkst-tips-open", TIPS.open ? "1" : "0"); } catch { /* sin almacenamiento */ }
 }, true); // «toggle» no burbujea
-
-function yearsTable(n) {
-  const best = Math.max(...n.years.map((y) => y.avg_fitness)), top = Math.max(...n.years.map((y) => (y.performance ? y.performance.index : 0)));
-  const mark = (v, m) => (v === m ? `<b class="better">${v}</b>` : v);
-  return `<table class="acts summary fitYears"><thead><tr><th>${t("Año", "Year")}</th><th class="n">${t("Actividades", "Activities")}</th><th class="n">${t("Horas", "Hours")}</th>
-      <th class="n">${t("Carga", "Load")}</th><th class="n">${t("Entrenamiento medio", "Average training")}</th><th class="n">${t("Entrenamiento máx.", "Top training")}</th><th class="n">${t("Rendimiento", "Performance")}</th></tr></thead><tbody>` +
-    [...n.years].reverse().map((y) => `<tr><td><b>${y.year}</b></td><td class="n">${y.activities}</td><td class="n">${Math.round(y.hours)}</td>
-      <td class="n">${y.load.toLocaleString(LOCALE)}</td><td class="n">${mark(y.avg_fitness, best)}</td>
-      <td class="n">${y.max_fitness} <span class="muted small">${new Date(dayMs(y.max_day)).toLocaleDateString(LOCALE, { month: "short" })}</span></td>
-      <td class="n">${y.performance ? mark(y.performance.index, top) : '<span class="muted">--</span>'}</td></tr>`).join("") + "</tbody></table>";
-}
 
 // ---------- gráficas ---------------------------------------------------------------------------
 const FM = { l: 40, r: 12, t: 10, b: 22 };
@@ -304,12 +294,13 @@ function drawPerf() {
   });
 }
 
-$("fitRange").addEventListener("click", (e) => {
+$("fitBody").addEventListener("click", (e) => {
   const b = e.target.closest("[data-months]"); if (!b) return;
   FT.months = Number(b.dataset.months);
   try { localStorage.setItem("skkst-fit-range", FT.months); } catch { /* sin almacenamiento */ }
   for (const x of $("fitRange").children) x.setAttribute("aria-pressed", String(x === b));
   drawFitness();
 });
-window.addEventListener("resize", () => { if (App.current === "forma") drawFitness(); });
-App.tabs.forma = { show() { loadFitness(); }, refresh() { loadFitness(); } };
+window.addEventListener("resize", () => { if (App.current === "seguimiento") drawFitness(); });
+// #seguimiento/perfil abre el perfil deportivo.
+App.tabs.seguimiento = { async show(arg) { if (arg === "perfil") openAthlete(true); await loadFitness(); }, refresh() { loadFitness(); } };

@@ -1,5 +1,5 @@
 "use strict";
-// Perfil deportivo (dentro de Resumen, plegado): peso por periodos y pulso por años.
+// Perfil deportivo (dentro de Seguimiento, plegado): peso por periodos y pulso por años.
 
 const AT = { data: null, weights: [] };
 const HR_FIELDS = [["max", t("Máximo", "Maximum")], ["threshold", t("Umbral", "Threshold")], ["rest", t("Reposo", "Resting")]];
@@ -71,6 +71,12 @@ $("athleteSave").addEventListener("click", async () => {
     AT.weights = AT.data.weights.map((w) => ({ ...w }));
     renderWeights(); renderHr();
     toast(t("Perfil guardado", "Profile saved"));
+    loadFitness(); // zonas, carga y rendimiento dependen de él
   } catch (e) { toast(e.message, true); }
 });
-$("athleteBox").addEventListener("toggle", () => { if ($("athleteBox").open) loadAthlete(); });
+function openAthlete(open) {
+  $("athleteBox").hidden = !open;
+  $("athleteOpen").setAttribute("aria-expanded", String(open));
+  if (open) loadAthlete();
+}
+$("athleteOpen").addEventListener("click", () => openAthlete($("athleteBox").hidden));

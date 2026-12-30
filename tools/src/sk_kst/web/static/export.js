@@ -35,28 +35,29 @@ $("pushBtn").addEventListener("click", async () => {
 });
 
 // ---------- sincronizar ----------------------------------------------------------------------------
-$("syncBtn").addEventListener("click", async () => {
-  const b = $("syncBtn");
+// La misma en Inicio y en Exportar: `b` es el botón y box, bar y text, donde se cuenta cómo va. Devuelve si ha ido bien.
+async function syncKaroo(b, box, bar, text) {
   b.disabled = true;
-  $("syncBox").hidden = false;
-  $("syncBar").classList.add("indeterminate"); $("syncBar").style.width = "";
-  $("syncText").textContent = t("Conectando con el Karoo…", "Connecting to the Karoo…");
+  box.hidden = false;
+  bar.classList.add("indeterminate"); bar.style.width = "";
+  text.textContent = t("Conectando con el Karoo…", "Connecting to the Karoo…");
   try {
     const { job } = await api("POST", "/api/karoo/sync");
     await pollJob(job, (st) => {
       const importing = st.files && st.done;
-      $("syncBar").classList.toggle("indeterminate", !importing);
-      if (importing) $("syncBar").style.width = `${Math.round((st.done / st.files) * 100)}%`;
-      $("syncText").innerHTML = esc(st.current || (importing ? t(`Analizando ${st.done} de ${st.files}`, `Analysing ${st.done} of ${st.files}`) : t("Trabajando…", "Working…")));
+      bar.classList.toggle("indeterminate", !importing);
+      if (importing) bar.style.width = `${Math.round((st.done / st.files) * 100)}%`;
+      text.innerHTML = esc(st.current || (importing ? t(`Analizando ${st.done} de ${st.files}`, `Analysing ${st.done} of ${st.files}`) : t("Trabajando…", "Working…")));
     });
     const r = await api("GET", `/api/karoo/sync/${job}`);
-    $("syncBar").classList.remove("indeterminate"); $("syncBar").style.width = "100%";
+    bar.classList.remove("indeterminate"); bar.style.width = "100%";
     const sims = r.simulated.map((s) => `<li>${esc(s.file)}: ${esc(s.why)}</li>`).join("");
     const diffs = r.differ.map((c) => `<li class="ab">${esc(c.segment)} ${fmtDateTime(c.started_at)}: Karoo ${fmtTime(c.karoo_s)} · PC ${fmtTime(c.pc_s)}</li>`).join("");
     const only = r.only_karoo.map((c) => `<li>${esc(c.segment)} ${fmtDateTime(c.started_at)}: ${fmtTime(c.karoo_s)} (${t("solo en el Karoo, añadida", "only on the Karoo, added")})</li>`).join("");
     const gone = r.discarded.map((c) => `<li>${esc(c.segment)} ${fmtDateTime(c.started_at)}: ${fmtTime(c.karoo_s)}</li>`).join("");
     const ok = r.checked - r.differ.length - r.only_karoo.length - r.discarded.length;
-    $("syncText").innerHTML = `<b>${t("✔ Sincronizado", "✔ Synced")}</b><br>
+    text.innerHTML = `<b>${t("✔ Sincronizado", "✔ Synced")}</b>${ridesHTML(r.rides)}
+      <details ${r.rides.length && !(sims || gone || diffs || only) ? "" : "open"}><summary>${t("Detalles de la sincronización", "Sync details")}</summary>
       ${t(`${r.fits_on_device} actividades en el Karoo · ${r.downloaded} nuevas bajadas · ${r.added} guardadas · `,
         `${r.fits_on_device} activities on the Karoo · ${r.downloaded} new downloaded · ${r.added} saved · `)}
       ${plural(r.passes_added, "pasada nueva", "pasadas nuevas", "new effort", "new efforts")}<br>
@@ -67,16 +68,19 @@ $("syncBtn").addEventListener("click", async () => {
       ${sims ? `<details open><summary>${t("Salidas simuladas descartadas", "Simulated rides discarded")}</summary><ul>${sims}</ul></details>` : ""}
       ${gone ? `<details open><summary>${t("Pasadas de salidas simuladas, descartadas", "Efforts from simulated rides, discarded")}</summary><ul>${gone}</ul></details>` : ""}
       ${diffs ? `<details open><summary>${t("No cuadran", "Do not match")}</summary><ul>${diffs}</ul></details>` : ""}
-      ${only ? `<details open><summary>${t("Solo las tenía el Karoo", "Only the Karoo had them")}</summary><ul>${only}</ul></details>` : ""}`;
+      ${only ? `<details open><summary>${t("Solo las tenía el Karoo", "Only the Karoo had them")}</summary><ul>${only}</ul></details>` : ""}</details>`;
     await App.loadSegments();
     refreshKarooLink();
     toast(t("Sincronizado con el Karoo", "Synced with the Karoo"));
   } catch (e) {
-    $("syncBar").classList.remove("indeterminate"); $("syncBar").style.width = "0%";
-    $("syncText").innerHTML = `<span class="ab">${esc(e.message)}</span>`;
+    bar.classList.remove("indeterminate"); bar.style.width = "0%";
+    text.innerHTML = `<span class="ab">${esc(e.message)}</span>`;
     toast(e.message, true);
+    return false;
   } finally { b.disabled = false; }
-});
+  return true;
+}
+$("syncBtn").addEventListener("click", () => syncKaroo($("syncBtn"), $("syncBox"), $("syncBar"), $("syncText")));
 
 // ---------- cómo se llega al Karoo (cable / WiFi) y emparejar ----------------------------------------
 async function refreshKarooLink() {
