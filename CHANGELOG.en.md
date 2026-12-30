@@ -7,7 +7,8 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
 
 ## Unreleased
 
-Nothing yet.
+- **PC, *Climbs you repeat*** (in Create segments): it finds in your rides the climbs you do again and again that are not a
+  segment yet. One click opens them already marked, ready to save.
 
 ## 0.11.0 · 30 December 2026
 

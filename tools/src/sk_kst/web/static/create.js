@@ -517,13 +517,14 @@ function startEdit(seg, fit, src) {
 }
 
 // Una actividad guardada (desde la pestaña Ruta), abierta como ruta para marcar un segmento.
-async function openActivity(actId) {
+async function openActivity(actId, hint = true) {
   $("trackInfo").textContent = t("Abriendo la actividad…", "Opening the activity…");
   try {
     showTrack(await api("POST", `/api/activities/${actId}/open`));
     resetSelection(); // deja el hash en #crear
-    toast(t("Marca el inicio y el final del segmento en la ruta", "Mark the start and finish of the segment on the route"));
-  } catch (e) { $("trackInfo").textContent = ""; toast(e.message, true); }
+    if (hint) toast(t("Marca el inicio y el final del segmento en la ruta", "Mark the start and finish of the segment on the route"));
+    return true;
+  } catch (e) { $("trackInfo").textContent = ""; toast(e.message, true); return false; }
 }
 
 // ---------- pestaña ----------------------------------------------------------------------------
@@ -532,7 +533,8 @@ let createFirstShow = true;
 App.tabs.crear = {
   show(segId) {
     map.invalidateSize(); drawProfile();
-    if (segId && segId.startsWith("act:")) openActivity(segId.slice(4));
+    if (segId === "subidas") $("climbBox").open = true; // #crear/subidas
+    else if (segId && segId.startsWith("act:")) openActivity(segId.slice(4));
     else if (segId && !(S.editing && S.editing.id === segId)) editSegment(segId);
     else if (!segId && createFirstShow && !S.track && savedLayers.getLayers().length) {
       map.fitBounds(L.featureGroup(savedLayers.getLayers()).getBounds(), { padding: [40, 40] });

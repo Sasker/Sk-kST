@@ -149,7 +149,7 @@ def effort(hist: dict[str, float], hr: dict, method: str = DEFAULT_METHOD) -> di
 
 
 # --- subidas ------------------------------------------------------------------------------------
-def _elevation_grid(track: Track) -> list[float] | None:
+def elevation_grid(track: Track) -> list[float] | None:
     """Altitud suavizada cada 25 m."""
     dist = track.distances()
     known = [(d, p.ele) for d, p in zip(dist, track.points) if p.ele is not None]
@@ -162,7 +162,7 @@ def _elevation_grid(track: Track) -> list[float] | None:
 
 def difficulty(track: Track) -> int | None:
     """Índice de dificultad: distancia más lo que pesan las subidas. No sabe nada de lo técnico del terreno."""
-    elev = _elevation_grid(track)
+    elev = elevation_grid(track)
     if elev is None:
         return None
     climbing = 0.0
@@ -242,7 +242,7 @@ def climbs(track: Track, weight_kg: float | None = None, segments: list[dict] | 
     si es bastante más amplia o más corta, salen los dos y la subida dice con cuál coincide."""
     if not track.points or not track.has_time:
         return []
-    elev = _elevation_grid(track)
+    elev = elevation_grid(track)
     if elev is None:
         return []
     dist, t0 = track.distances(), track.points[0].time

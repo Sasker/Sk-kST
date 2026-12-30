@@ -116,6 +116,16 @@ En la pestaña **Actividades**, escribe la ruta de la carpeta donde guardas tus 
 3. Ponle **nombre** y pulsa **Guardar segmento**. Debajo verás cómo busca tus pasadas en todas tus
    actividades y, al acabar, tu PR y tu media.
 
+**¿No sabes por cuál empezar?** Despliega **Subidas que repites**, en la misma pestaña, y pulsa **Buscar subidas**.
+Encuentra las que has hecho al menos 3 días y aún no son segmento, primero las más repetidas y con más desnivel.
+Haz clic en una y se abre con el inicio y el final puestos: ajústalos si quieres, ponle nombre y guarda.
+
+- Cuenta las salidas que recorren **ese mismo camino, entero y en el mismo sentido**.
+- La primera vez lee todas tus salidas y puede tardar unos minutos si tienes cientos. Después solo lee las nuevas.
+- **Si la partes**, y guardas solo el principio o el final, te propone **lo que queda** para hacer la otra parte.
+- Con la **✕** dejas de ver una; abajo puedes recuperarlas. Las que contienen un segmento tuyo por en medio salen al
+  final.
+
 ### 4.4 Sincroniza
 
 ![Exportar al Karoo](../img/web-exportar.png)
@@ -246,7 +256,8 @@ hiciste** (pulso medio y máximo, esfuerzo y carga) y **cómo te fue** (entrenam
 - Tres vistas: **Totales**, **Media por salida** y **Frente al año anterior**. Esta última compara el año y el mes en
   curso hasta la misma fecha.
 - Un **guion en Rendimiento** quiere decir que ese periodo tiene pocas pasadas con pulso por tus segmentos (hacen falta
-  3 en un mes y 5 en un año); al pasar el ratón dice cuántas hay. Si creas segmentos en rutas antiguas, se rellena solo.
+  3 en un mes y 5 en un año); al pasar el ratón dice cuántas hay. Si creas segmentos en rutas antiguas, se rellena solo:
+  busca candidatas en **Crear segmentos → Subidas que repites**.
 - El filtro por **tipo** cambia los dos primeros bloques; el entrenamiento cuenta siempre todas tus actividades.
 
 - **Consejos:** qué hacer **esta semana** con los días que tengas. Una salida es siempre **libre**, la de siempre;

@@ -38,8 +38,8 @@ function drawAll(segs) {
 function renderBrowse(segs) {
   const el = $("segBrowse");
   if (!segs.length) {
-    el.innerHTML = `<div class="muted small">${t('Todavía no hay segmentos. Créalos en <a href="#crear">Crear segmentos</a>.',
-      'No segments yet. Create them in <a href="#crear">Create segments</a>.')}</div>`;
+    el.innerHTML = `<div class="muted small">${t('Todavía no hay segmentos. Créalos en <a href="#crear">Crear segmentos</a>, o empieza por las <a href="#crear/subidas">subidas que repites</a>.',
+      'No segments yet. Create them in <a href="#crear">Create segments</a>, or start with the <a href="#crear/subidas">climbs you repeat</a>.')}</div>`;
     return;
   }
   el.innerHTML = segs.map((s) => `

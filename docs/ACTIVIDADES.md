@@ -15,10 +15,13 @@ ningún servicio de terceros.
 ├─ index.json            qué hay guardado, de dónde vino y qué ficheros se descartaron
 ├─ metrics.json          pulso de cada actividad, para las zonas y la carga
 ├─ route_cells.json      por dónde pasa cada una, para encontrar salidas parecidas
-└─ climb_efforts.json    esfuerzos en subidas, para los vatios estimados
+├─ climb_efforts.json    esfuerzos en subidas, para los vatios estimados
+├─ climb_paths.json.gz   recorrido de cada salida, para encontrar las subidas que repites
+└─ climb_suggestions.json  las encontradas y las que has descartado
 ```
 
-Los tres últimos se recalculan solos si hace falta.
+De `metrics.json` en adelante, todo se vuelve a calcular si hace falta; lo único que se perdería al borrarlos son las
+subidas descartadas.
 
 ## De dónde vienen
 

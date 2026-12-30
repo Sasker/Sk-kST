@@ -39,6 +39,7 @@ from ..package import build_package
 from ..segments import SegmentError, SegmentOptions, build_segment, checkpoint_policy
 from ..sports import SEGMENT_SPORTS, SPORTS, sport_of
 from ..similar import ALMOST_SAME, compare
+from ..suggest import against_segments, same_climb
 from ..splits import SplitError, contained_in, fit_splits, normalize_splits, sectors, split_times
 
 STATIC = Path(__file__).parent / "static"
@@ -96,6 +97,10 @@ class SegmentRequest(BaseModel):
 
 class ScanPathRequest(BaseModel):
     path: str
+
+
+class HideClimbRequest(BaseModel):
+    ends: list[list[float]] | None = None  # inicio y final de la descartada; None: volver a proponerlas todas
 
 
 def create_app(library: Library) -> FastAPI:
@@ -588,6 +593,26 @@ def create_app(library: Library) -> FastAPI:
     def rescan_all():
         """Busca otra vez las pasadas de todos los segmentos en todas las actividades guardadas."""
         return start_job([], label="todos los segmentos", kind="rescan", run=lambda r: store.rescan_all(r))
+
+    # --- subidas que repites y aún no son segmento ---------------------------------------------
+    @app.get("/api/climbs")
+    def climb_list():
+        """`climbs`: None si nunca se ha buscado. `pending`: salidas nuevas desde la última búsqueda."""
+        doc = store.climb_suggestions()
+        found = doc["climbs"]
+        if found is not None:
+            # Las descartadas se miran al final: también se puede descartar lo que queda de una subida partida.
+            found = [c for c in against_segments(found, library.segments()) if not any(same_climb(c, h) for h in doc["hidden"])]
+        return {"climbs": found, "hidden": len(doc["hidden"]), "pending": store.pending_climbs()}
+
+    @app.post("/api/climbs/search")
+    def climb_search():
+        return start_job([], label="climbs", kind="climbs", run=store.search_climbs)
+
+    @app.post("/api/climbs/hide")
+    def climb_hide(req: HideClimbRequest):
+        store.hide_climb(req.ends)
+        return climb_list()
 
     @app.post("/api/activities/{act_id}/open")
     def open_activity_as_track(act_id: str):

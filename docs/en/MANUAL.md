@@ -116,6 +116,15 @@ In the **Activities** tab, type the path of the folder where you keep your rides
 3. Give it a **name** and press **Save segment**. Below you will see it looking for your efforts in
    all your activities and, when done, your PR and your average.
 
+**Not sure where to start?** Open **Climbs you repeat**, on the same tab, and press **Find climbs**. It finds the ones
+you have done on at least 3 days that are not a segment yet, the most repeated and with most elevation first. Click one
+and it opens with the start and finish already set: adjust them if you like, name it and save.
+
+- It counts the rides that go over **that same path, whole and in the same direction**.
+- The first time it reads all your rides, which can take a few minutes if you have hundreds. After that, only the new ones.
+- **If you split it** and save only the beginning or the end, it suggests **what is left** so you can make the other part.
+- With **✕** you stop seeing one; you can bring them back below. Those with one of your segments in the middle come last.
+
 ### 4.4 Sync
 
 ![Export to Karoo](../img/web-exportar.png)
@@ -246,7 +255,8 @@ rate, effort and load) and **how it went** (average and top training, and perfor
 - Three views: **Totals**, **Average per ride** and **Versus last year**. The last one compares the current year and month
   up to the same date.
 - A **dash in Performance** means that period has few efforts with heart rate on your segments (3 are needed in a month
-  and 5 in a year); hover over it to see how many. If you create segments on old routes, it fills in by itself.
+  and 5 in a year); hover over it to see how many. If you create segments on old routes, it fills in by itself:
+  find candidates in **Create segments → Climbs you repeat**.
 - The **type** filter changes the first two blocks; training always counts all your activities.
 
 - **Tips:** what to do **this week** with the days you have. One ride is always **free**, your usual one; the

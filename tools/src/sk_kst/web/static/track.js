@@ -138,6 +138,7 @@ function drawTrack() {
   for (const m of months) if (TR.open.has(m) && TR.open.has(m.slice(0, 4))) loadIntervals(m);
   $("trackNote").innerHTML = `<span class="fitLegend">${EFFORTS.map(([c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join("")}</span>` +
     t("Rendimiento: lo rápido que vas en tus segmentos con el mismo pulso; 100 es tu media de siempre.", "Performance: how fast you go on your segments at the same heart rate; 100 is your all-time average.") +
+    ` ${t('¿Muchos guiones? Crea segmentos en las <a href="#crear/subidas">subidas que repites</a>.', 'Many dashes? Create segments on the <a href="#crear/subidas">climbs you repeat</a>.')}` +
     (TR.view === "diff" ? ` ${t("El año y el mes en curso se comparan hasta la misma fecha.", "The current year and month are compared up to the same date.")}` : "") +
     (sport ? ` ${t("El entrenamiento y el rendimiento no cambian con el filtro: cuentan todas tus actividades y tus segmentos.", "Training and performance do not change with the filter: they count all your activities and your segments.")}` : "");
 }

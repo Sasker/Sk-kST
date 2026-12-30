@@ -7,7 +7,8 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
 
 ## Sin publicar
 
-Nada todavía.
+- **PC, *Subidas que repites*** (en Crear segmentos): encuentra en tus salidas las subidas que haces una y otra vez y aún no
+  son segmento. Con un clic se abren ya marcadas para guardarlas.
 
 ## 0.11.0 · 30 de diciembre de 2026
 

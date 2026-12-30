@@ -64,6 +64,16 @@
       <div id="trackInfo" class="muted small"></div>
     </section>
 
+    <section>
+      <details id="climbBox"><summary data-en="Climbs you repeat">Subidas que repites</summary>
+        <p class="hint" data-en="It looks in your rides for the climbs you do again and again that are not a segment yet. Click one to open it already marked.">Busca en tus salidas las subidas que haces una y otra vez y aún no son segmento. Haz clic en una para abrirla ya marcada.</p>
+        <div class="buttons"><button id="climbSearch"></button><button id="climbFit" hidden data-en="See them on the map">Verlas en el mapa</button></div>
+        <div id="climbProgress" class="saveProgress" hidden><div class="progress"><div class="syncBar"></div></div><div class="syncText small"></div></div>
+        <div id="climbList" class="list"></div>
+        <p id="climbHidden" class="small" hidden></p>
+      </details>
+    </section>
+
     <section id="segSection" class="disabled">
       <h2><span class="num">2</span> <span id="segTitle" data-en="New segment">Nuevo segmento</span>
         <button id="newSegBtn" class="icon push" hidden title="Empezar otro segmento sobre la misma ruta"
@@ -365,6 +375,7 @@
 <script src="/static/i18n.js"></script>
 <script src="/static/common.js"></script>
 <script src="/static/create.js"></script>
+<script src="/static/climbs.js"></script>
 <script src="/static/segments.js"></script>
 <script src="/static/activities.js"></script>
 <script src="/static/route.js"></script>

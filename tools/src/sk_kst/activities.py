@@ -10,6 +10,7 @@ hora de inicio (±60 s) y la distancia, y se guarda una sola copia, con preferen
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
 import re
@@ -26,6 +27,7 @@ from .metrics import STATS_VERSION, average_hr, hr_metrics, ride_stats
 from .model import Track
 from .analysis import climb_efforts, difficulty
 from .similar import RouteShape, route_cells, similarity
+from .suggest import find, measure_files
 from .sports import SEGMENT_SPORTS, SPORTS, detect, sport_of
 
 SAME_START_S = 60.0
@@ -104,6 +106,8 @@ class ActivityStore:
         self.metrics_path = self.root / "metrics.json"
         self.cells_path = self.root / "route_cells.json"
         self.climbs_path = self.root / "climb_efforts.json"
+        self.paths_path = self.root / "climb_paths.json.gz"
+        self.suggestions_path = self.root / "climb_suggestions.json"
 
     # --- índice ------------------------------------------------------------------------------
     # index.json: {"format": 1, "activities": [...], "skipped": {huella: motivo}, "folders": [...],
@@ -163,6 +167,72 @@ class ActivityStore:
             tmp = path.with_suffix(".json.tmp")
             tmp.write_text(json.dumps({"format": 1, "activities": out}, separators=(",", ":")), encoding="utf-8")
             tmp.replace(path)
+
+    # --- subidas que repites (suggest.py) ------------------------------------------------------
+    # climb_paths.json.gz guarda el recorrido de cada salida: leerlas todas lleva minutos y solo se hace una vez.
+    @_locked
+    def _climb_paths(self) -> dict[str, dict | None]:
+        if not self.paths_path.exists():
+            return {}
+        return json.loads(gzip.decompress(self.paths_path.read_bytes()))["activities"]
+
+    @_locked
+    def _save_climb_paths(self, paths: dict[str, dict | None]) -> None:
+        self.root.mkdir(parents=True, exist_ok=True)
+        tmp = self.paths_path.with_suffix(".tmp")
+        tmp.write_bytes(gzip.compress(json.dumps({"format": 1, "activities": paths}, separators=(",", ":")).encode(), 6))
+        tmp.replace(self.paths_path)
+
+    def _bike_rides(self) -> list[dict]:
+        return [a for a in self.all() if a["bbox"] is not None and sport_of(a) in SEGMENT_SPORTS]
+
+    @_locked
+    def climb_suggestions(self) -> dict:
+        """{"climbs": [...] o None si nunca se ha buscado, "hidden": extremos de las descartadas, "seen": actividades}."""
+        if not self.suggestions_path.exists():
+            return {"climbs": None, "hidden": [], "seen": []}
+        return json.loads(self.suggestions_path.read_text(encoding="utf-8"))
+
+    @_locked
+    def _write_suggestions(self, doc: dict) -> None:
+        self.root.mkdir(parents=True, exist_ok=True)
+        tmp = self.suggestions_path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(doc, separators=(",", ":")), encoding="utf-8")
+        tmp.replace(self.suggestions_path)
+
+    def hide_climb(self, ends: list[list[float]] | None) -> None:
+        """Deja de proponer esa subida; None: vuelve a proponerlas todas."""
+        doc = self.climb_suggestions()
+        self._write_suggestions(doc | {"hidden": [] if ends is None else [*doc["hidden"], ends]})
+
+    def pending_climbs(self) -> int:
+        """Salidas que no entraron en la última búsqueda."""
+        seen = set(self.climb_suggestions()["seen"])
+        return sum(a["id"] not in seen for a in self._bike_rides())
+
+    def search_climbs(self, res: ImportResult | None = None) -> ImportResult:
+        """Busca las subidas repetidas. Lee solo las salidas que no conocía; progreso en `res`."""
+        res = res or ImportResult()
+        rides = self._bike_rides()
+        known = {a["id"] for a in rides}
+        paths = {i: p for i, p in self._climb_paths().items() if i in known}
+        todo = [a for a in rides if a["id"] not in paths]
+        res.files = len(todo)
+        for n, (a, measured) in enumerate(zip(todo, measure_files([str(self.path(a)) for a in todo])), start=1):
+            res.current, res.done = a.get("title") or a["name"], n
+            paths[a["id"]] = measured
+            if n % 100 == 0:  # si se cierra el programa, no se empieza de cero
+                self._save_climb_paths(paths)
+        self._save_climb_paths(paths)
+
+        def tick(done: int, total: int) -> None:
+            res.done, res.files = done, total
+
+        res.current = tr("Comparando las subidas…", "Comparing the climbs…")
+        found = find({i: p for i, p in paths.items() if p}, {a["id"]: a["started_at"][:10] for a in rides}, tick)
+        res.done = res.files
+        self._write_suggestions(self.climb_suggestions() | {"climbs": found, "seen": sorted(known)})
+        return res
 
     def similar(self, act_id: str) -> list[tuple[dict, float]]:
         """Actividades del mismo tipo que pasan casi por el mismo sitio, de más a menos parecida."""
