@@ -260,6 +260,18 @@ hiciste** (pulso medio y máximo, esfuerzo y carga) y **cómo te fue** (entrenam
   busca candidatas en **Crear segmentos → Subidas que repites**.
 - El filtro por **tipo** cambia los dos primeros bloques; el entrenamiento cuenta siempre todas tus actividades.
 
+**Progresión del año.** Debajo de la tabla, lo que llevas acumulado día a día, con cada año en una línea: el actual en
+naranja y el anterior en azul. Elige kilómetros, desnivel, tiempo o salidas; pasa el ratón para comparar una fecha.
+
+- **Objetivo:** escribe cuánto quieres hacer este año o el que viene. Sale como una recta, y arriba te dice si vas por
+  delante o por detrás, cuánto te falta por semana y dónde acabarías con lo que haces ahora. Puedes tener uno por medida
+  y por tipo de actividad (el del filtro de la tabla). Déjalo vacío para quitarlo.
+- **Últimos 30 días:** si estás subiendo o bajando el volumen, sin empezar de cero cada enero.
+
+Tus objetivos salen también en **Inicio**, con una marca donde tocaría ir hoy.
+
+![Progresión del año: kilómetros acumulados, cada año una línea, y el objetivo](../img/web-progresion.png)
+
 - **Consejos:** qué hacer **esta semana** con los días que tengas. Una salida es siempre **libre**, la de siempre;
   la segunda es de **series** si descansando llegarías fresco al jueves o antes (te dice desde qué día), y **suave**
   si no, o si vuelves de un parón. La otra manera queda debajo, por si la prefieres.

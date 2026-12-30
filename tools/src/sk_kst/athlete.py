@@ -2,7 +2,8 @@
 
     <library>/athlete.json
       {"format": 1, "weights": [{"from": "2017-08", "kg": 80.0}], "hr": {"2021": {"max": 188, "threshold": 168}},
-       "zones": "karvonen", "plan": {"improve": true, "days": 2, "place": "any"}}
+       "zones": "karvonen", "plan": {"improve": true, "days": 2, "place": "any"},
+       "goals": {"2027": {"all": {"km": 2500, "gain": 35000}, "bike": {"hours": 150}}}}
 
 Cada peso vale desde su mes hasta el siguiente (el primero, también para lo anterior). El pulso que no se
 escribe se estima con las salidas de ese año, así que el perfil funciona sin rellenar nada.
@@ -16,8 +17,10 @@ import re
 from .analysis import DEFAULT_METHOD, ZONE_METHODS, hour_power
 from .i18n import tr
 from .library import Library, _locked, _write_json
+from .sports import SPORTS
 
 HR_KEYS = ("max", "threshold", "rest")
+GOAL_METRICS = ("km", "gain", "hours", "rides")
 DEFAULT_REST = 60
 MIN_CLIMBING_RIDES = 4  # salidas con alguna subida larga para estimar el umbral de potencia de un año
 MIN_RIDES = 8  # con menos salidas con pulso en un año no se estima: se toma el año más cercano
@@ -46,14 +49,14 @@ class Athlete:
     def load(self) -> dict:
         doc = json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
         return {"format": 1, "weights": doc.get("weights", []), "hr": doc.get("hr", {}),
-                "zones": doc.get("zones", DEFAULT_METHOD), "plan": doc.get("plan", {})}
+                "zones": doc.get("zones", DEFAULT_METHOD), "plan": doc.get("plan", {}), "goals": doc.get("goals", {})}
 
     @_locked
     def save(self, weights: list[dict], hr: dict[str, dict], zones: str | None = None) -> dict:
         zones = zones or self.load()["zones"]
         if zones not in ZONE_METHODS:
             raise AthleteError(tr(f"Método de zonas desconocido: {zones}", f"Unknown zone method: {zones}"))
-        doc = {"format": 1, "weights": _check_weights(weights), "hr": _check_hr(hr), "zones": zones, "plan": self.load()["plan"]}
+        doc = self.load() | {"weights": _check_weights(weights), "hr": _check_hr(hr), "zones": zones}  # lo demás no se toca
         _write_json(self.path, doc)
         return doc
 
@@ -61,6 +64,22 @@ class Athlete:
     def save_plan(self, plan: dict) -> None:
         """Ajustes de los consejos: {improve, days (None: lo que sueles hacer), place}."""
         _write_json(self.path, self.load() | {"plan": plan})
+
+    @_locked
+    def save_goal(self, year: str, sport: str, metric: str, value: float | None) -> dict:
+        """Objetivo de un año para un tipo de actividad («all»: todos). None o 0 lo quita. Devuelve todos."""
+        if not re.match(r"^20\d\d$", year) or metric not in GOAL_METRICS or (sport != "all" and sport not in SPORTS):
+            raise AthleteError(tr("Objetivo no válido", "Invalid goal"))
+        doc = self.load()
+        goals = doc["goals"]
+        mine = goals.setdefault(year, {}).setdefault(sport, {})
+        if value:
+            mine[metric] = value
+        else:
+            mine.pop(metric, None)
+        doc["goals"] = {y: kept for y, s in sorted(goals.items()) if (kept := {k: m for k, m in s.items() if m})}
+        _write_json(self.path, doc)
+        return doc["goals"]
 
     def weight_at(self, day: str) -> float | None:
         """Peso en una fecha ISO («2021-05-30…»)."""

@@ -96,7 +96,17 @@ function compareHTML() {
   return `<section class="fitPanel"><h3>${t("Este año", "This year")}</h3><table class="homeCmp">
     <tr><th></th><th class="n">${MONTHS[Number(today.slice(5, 7)) - 1]}</th><th class="n">${y}</th></tr>
     ${row(t("Salidas", "Rides"), (p) => p.n, num)}${row("Km", (p) => p.dist / 1000, num)}${row(t("Desnivel", "Elevation"), (p) => p.gain, (v) => `${num(v)} m`)}${row(t("Tiempo", "Time"), (p) => p.time, hhmm)}</table>
-    <p class="hint">${t(`Debajo, la diferencia con ${y - 1} hasta esta misma fecha.`, `Below, the difference with ${y - 1} up to this same date.`)}</p></section>`;
+    <p class="hint">${t(`Debajo, la diferencia con ${y - 1} hasta esta misma fecha.`, `Below, the difference with ${y - 1} up to this same date.`)}</p>${goalsHTML(String(y))}</section>`;
+}
+
+// Los objetivos del año, cada uno con su barra y una marca donde tocaría ir hoy.
+function goalsHTML(y) {
+  const rows = Object.entries((FT.data.goals || {})[y] || {}).flatMap(([sport, goals]) => Object.keys(YM).filter((m) => goals[m]).map((m) => {
+    const g = goalState(sport === "all" ? TR.acts : TR.acts.filter((a) => a.sport === sport), m, goals[m]);
+    return `<div class="goal"><div class="top"><span>${YM[m].name}${sport === "all" ? "" : ` · ${SPORTS[sport]}`}</span><span><b>${YM[m].show(g.done)}</b> <span class="muted">${t("de", "of")} ${YM[m].show(g.goal)}</span></span></div>
+      <div class="goalBar" role="img" aria-label="${num(g.pct)} %" title="${t("La marca es donde tocaría ir hoy", "The mark is where you should be today")}"><i style="width:${Math.min(100, g.pct)}%"></i><u style="left:${Math.min(100, (g.pace / g.goal) * 100)}%"></u></div></div>`;
+  }));
+  return `<h3 class="goalsTitle">${t("Objetivos", "Goals")}</h3>${rows.join("") || `<p class="small"><a href="#seguimiento">${t("Ponte un objetivo para el año", "Set yourself a goal for the year")}</a></p>`}`;
 }
 
 for (const id of ["homeBody", "homeSyncBox", "syncBox"]) $(id).addEventListener("click", (e) => {

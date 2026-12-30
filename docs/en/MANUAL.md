@@ -259,6 +259,18 @@ rate, effort and load) and **how it went** (average and top training, and perfor
   find candidates in **Create segments → Climbs you repeat**.
 - The **type** filter changes the first two blocks; training always counts all your activities.
 
+**Progress of the year.** Below the table, what you have accumulated day by day, one line per year: the current one in
+orange and the previous one in blue. Choose distance, elevation, time or rides; hover to compare a date.
+
+- **Goal:** type how much you want to do this year or the next. It shows as a straight line, and above it tells you whether
+  you are ahead or behind, how much you need per week and where you would end at your current pace. You can have one per
+  measure and per activity type (the table's filter). Leave it empty to remove it.
+- **Last 30 days:** whether your volume is going up or down, without starting from zero every January.
+
+Your goals also show in **Home**, with a mark where you should be today.
+
+![Progress of the year: accumulated distance, one line per year, and the goal](../img/web-progresion.png)
+
 - **Tips:** what to do **this week** with the days you have. One ride is always **free**, your usual one; the
   second one is **intervals** if, resting, you would be fresh by Thursday or earlier (it says from which day), and
   **easy** otherwise, or if you are back from a break. The other way stays below, in case you prefer it.

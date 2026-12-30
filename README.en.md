@@ -92,7 +92,7 @@ command again with `--force`.
 
 ## Acknowledgements
 
-Sk-kST has learned a lot from other extensions in the Karoo community:
+Sk-kST has learned a lot from other open projects, most of them extensions from the Karoo community:
 
 - [Barberfish](https://github.com/jpweytjens/Barberfish): the zone and grade colours and the grade smoothing, which
   we use adapted.
@@ -100,6 +100,8 @@ Sk-kST has learned a lot from other extensions in the Karoo community:
   field.
 - [Headwind](https://github.com/timklge/karoo-headwind): an example of how to draw only what is on screen and how to
   publish an extension with updates.
+- [Elevate](https://github.com/thomaschampagne/elevate): the idea of the year's progress against other years and a goal, in
+  the PC program.
 - [karoo-ride-replay](https://github.com/lgangitano/karoo-ride-replay): we use it to test the segments without leaving home.
 
 They are independent projects: they are not related to Sk-kST and do not endorse it.

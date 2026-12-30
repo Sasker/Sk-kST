@@ -90,7 +90,7 @@ orden con `--force`.
 
 ## Agradecimientos
 
-Sk-kST ha aprendido mucho de otras extensiones de la comunidad del Karoo:
+Sk-kST ha aprendido mucho de otros proyectos abiertos, casi todos extensiones de la comunidad del Karoo:
 
 - [Barberfish](https://github.com/jpweytjens/Barberfish): los colores de zonas y pendiente y el suavizado del
   desnivel, que usamos adaptados.
@@ -98,6 +98,8 @@ Sk-kST ha aprendido mucho de otras extensiones de la comunidad del Karoo:
   campo.
 - [Headwind](https://github.com/timklge/karoo-headwind): ejemplo de cómo dibujar solo lo que está a la vista y de cómo
   publicar una extensión con actualizaciones.
+- [Elevate](https://github.com/thomaschampagne/elevate): la idea de la progresión del año frente a otros años y a un
+  objetivo, en el programa del PC.
 - [karoo-ride-replay](https://github.com/lgangitano/karoo-ride-replay): con ella probamos los segmentos sin salir de casa.
 
 Son proyectos independientes: no tienen relación con Sk-kST ni lo respaldan.

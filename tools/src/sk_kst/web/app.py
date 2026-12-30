@@ -68,6 +68,13 @@ class PlanRequest(BaseModel):
     place: str = "any"
 
 
+class GoalRequest(BaseModel):
+    year: str
+    sport: str = "all"
+    metric: str  # km, gain, hours o rides
+    value: float | None = Field(default=None, ge=0, le=1_000_000)  # None: quitarlo
+
+
 class PairRequest(BaseModel):
     # A nivel de módulo: definido dentro de create_app, FastAPI no lo resuelve (por las anotaciones
     # diferidas) y lo toma como parámetro de la URL → 422.
@@ -753,7 +760,7 @@ def create_app(library: Library) -> FastAPI:
                          "hours": round((a.get("moving_s") or a["elapsed_s"]) / 3600, 2), "load": e["load"] if e else None,
                          "style": e["style"] if e else None, "zones_s": [z[0] + z[1] + z[2], z[3], z[4] + z[5]] if z else None})
         if not any(r["load"] is not None for r in rows):
-            return {"today": None, "days": [], "activities": [], "quarters": [], "efforts": [], "advice": None}  # sin pulso no hay nada que medir
+            return {"today": None, "days": [], "activities": [], "quarters": [], "efforts": [], "advice": None, "goals": doc["goals"]}  # sin pulso no hay nada que medir
         rows = fill_missing(rows)
         days = series(rows, date.today())
         evs = [evolution(library.passes(s["id"], s["version"]), s, lambda y: hr.get(y) or hr_for_year(y, doc["hr"], est), lambda d: None)
@@ -768,7 +775,7 @@ def create_app(library: Library) -> FastAPI:
         repeat = [{"id": s["id"], "name": s["name"], "grade": seg_stats(s)["avg_grade"],
                    "times": [p["time_s"] for p in library.passes(s["id"], s["version"])[-6:]]} for s in library.segments()]
         tips = advice(rows, days, now_hr, doc["plan"], now, repeat)
-        return {"advice": tips, "today": summary(days, perf_now), "activities": rows, "quarters": quarters, "efforts": efforts,
+        return {"advice": tips, "today": summary(days, perf_now), "activities": rows, "quarters": quarters, "efforts": efforts, "goals": doc["goals"],
                 "days": [[d["day"], d["load"], d["fitness"], d["fatigue"], d["form"]] for d in days]}
 
     @app.put("/api/plan")
@@ -778,6 +785,13 @@ def create_app(library: Library) -> FastAPI:
             raise HTTPException(400, tr(f"Sitio desconocido: {req.place}", f"Unknown place: {req.place}"))
         athlete.save_plan(req.model_dump())
         return {"ok": True}
+
+    @app.put("/api/goals")
+    def put_goal(req: GoalRequest):
+        try:
+            return athlete.save_goal(req.year, req.sport, req.metric, req.value)
+        except AthleteError as exc:
+            raise HTTPException(400, str(exc)) from exc
 
     @app.get("/api/athlete")
     def get_athlete():

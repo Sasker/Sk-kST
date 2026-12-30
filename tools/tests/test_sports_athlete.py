@@ -185,3 +185,27 @@ def test_gpx_type_outside_the_standard_place(tmp_path):
                  '<trkpt lat="41" lon="2"><time>2022-01-01T10:00:00Z</time></trkpt></trkseg></trk>'
                  "<type><![CDATA[walk]]></type></gpx>", encoding="utf-8")
     assert read_track(f).sport == "walk"
+
+
+def test_goals(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from sk_kst.web.app import create_app
+
+    c = TestClient(create_app(Library(tmp_path / "lib")))
+    put = lambda **k: c.put("/api/goals", json={"year": "2027", "metric": "km", **k})  # noqa: E731
+    assert c.get("/api/fitness").json()["goals"] == {}  # también sin pulso ni actividades
+    assert put(value=2500).json() == {"2027": {"all": {"km": 2500}}}
+    assert put(sport="bike", metric="hours", value=150).json() == {"2027": {"all": {"km": 2500}, "bike": {"hours": 150}}}
+    # Guardar el perfil o los consejos no los borra, ni al revés.
+    c.put("/api/plan", json={"improve": True, "days": 3, "place": "any"})
+    c.put("/api/athlete", json={"weights": [{"from": "2020-01", "kg": 80}], "hr": {}})
+    goals = put(metric="gain", value=30000).json()
+    assert goals["2027"]["all"] == {"km": 2500, "gain": 30000}
+    assert c.get("/api/athlete").json()["weights"] == [{"from": "2020-01", "kg": 80}]
+    # Sin valor o con cero se quita, sin dejar huecos vacíos.
+    put(value=None), put(metric="gain", value=0)
+    assert put(sport="bike", metric="hours").json() == {} == c.get("/api/fitness").json()["goals"]
+    for bad in ({"year": "27", "value": 1}, {"metric": "x", "value": 1}, {"sport": "x", "value": 1}):
+        assert put(**bad).status_code == 400
+    assert put(value=-5).status_code == 422

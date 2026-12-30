@@ -363,3 +363,12 @@ table.passSplits tbody th { text-align: left; color: var(--muted); font-weight: 
 .climbShape polygon { fill: var(--accent); opacity: .35; }
 .climbPin { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
 .pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.goalSet { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 12.5px; color: var(--muted); }
+.goalSet input { width: 108px; margin: 0; padding: 4px 6px; font-size: 12.5px; }
+.goalLine { stroke: var(--text); stroke-width: 1.4; stroke-dasharray: 7 5; }
+.goalsTitle { margin: 12px 0 4px !important; }
+.goal { margin-top: 7px; font-size: 13px; }
+.goal .top { display: flex; justify-content: space-between; gap: 8px; }
+.goalBar { position: relative; height: 9px; margin-top: 3px; border-radius: 5px; background: var(--hover); }
+.goalBar i { display: block; height: 100%; border-radius: 5px; background: var(--accent); }
+.goalBar u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); }

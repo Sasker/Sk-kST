@@ -7,6 +7,8 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
 
 ## Unreleased
 
+- **PC, progress of the year and goals** (in Tracking): distance, elevation, time or rides accumulated against other years
+  and your goal, and the last 30 days. Goals also show in Home.
 - **PC, *Climbs you repeat*** (in Create segments): it finds in your rides the climbs you do again and again that are not a
   segment yet. One click opens them already marked, ready to save.
 

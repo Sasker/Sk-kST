@@ -28,6 +28,7 @@ async function loadFitness() {
   try { [FT.data, { activities: acts }] = await Promise.all([api("GET", "/api/fitness"), api("GET", "/api/activities")]); }
   catch (e) { $("fitCards").innerHTML = `<p class="ab">${esc(e.message)}</p>`; return; }
   renderTrack(acts);
+  renderYear();
   renderFitness();
 }
 
