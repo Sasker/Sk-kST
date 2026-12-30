@@ -28,6 +28,7 @@ from ..athlete import Athlete, AthleteError, estimate_hr, estimate_power, hr_for
 from ..evolution import evolution
 from ..fitness import fill_missing, performance, series, summary
 from ..recap import recap
+from ..repeats import compare as compare_repeats, other_days
 from ..history import seed_reference
 from ..i18n import set_lang, tr
 from ..io import SUPPORTED, is_supported, iter_activity_files, read_track
@@ -805,6 +806,20 @@ def create_app(library: Library) -> FastAPI:
             raise HTTPException(400, str(exc)) from exc
         return athlete_view()
 
+    def repeats_of(act: dict, t: Track) -> list[dict]:
+        """Los segmentos por los que esta salida pasa dos veces o más, con sus pasadas comparadas."""
+        t0, out = t.points[0].time, []
+        hr = [((p.time - t0).total_seconds(), p.hr) for p in t.points if p.hr]
+        for s in library.segments() if sport_of(act) in SEGMENT_SPORTS else []:
+            if not near_start(act["bbox"], s):
+                continue
+            done = [e for e in find_efforts(t, s) if e.status == "completed"]
+            if len(done) > 1:
+                mine = [{"start_s": (e.started_at - t0).total_seconds(), "time_s": round(e.elapsed_s, 1), "profile": e.time_profile} for e in done]
+                out.append({"segment_id": s["id"], "name": s["name"], "length_m": s["length_m"], **compare_repeats(mine, hr),
+                            "others": other_days(library.passes(s["id"], s["version"]), act["id"])})
+        return sorted(out, key=lambda r: len(r["reps"]), reverse=True)
+
     def activity_efforts(act: dict, t: Track) -> list[dict]:
         """Pasadas completas de la salida por tus segmentos, en orden, con su sitio en la ruta."""
         cum, t0 = t.distances(), t.points[0].time
@@ -935,10 +950,11 @@ def create_app(library: Library) -> FastAPI:
         except Exception as exc:
             raise HTTPException(400, tr(f"No se pudo leer la actividad: {exc}", f"Could not read the activity: {exc}")) from exc
         if act["bbox"] is None:  # sin GPS: ni mapa ni segmentos
-            return {"activity": activity_view(act, {}), "track": None, "efforts": []}
+            return {"activity": activity_view(act, {}), "track": None, "efforts": [], "repeats": []}
         efforts = activity_efforts(act, t)
         return {"activity": activity_view(act, library.activity_pass_counts()),
-                "track": track_payload(act_id, t, act["original_name"]), "efforts": efforts}
+                "track": track_payload(act_id, t, act["original_name"]), "efforts": efforts,
+                "repeats": repeats_of(act, t) if len({e["segment_id"] for e in efforts}) < len(efforts) else []}
 
     # --- paquete -------------------------------------------------------------------------------
     package_dir = library.root / "package"

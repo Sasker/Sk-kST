@@ -209,6 +209,17 @@ come from here; if you change something you see it at once, also in old rides:
 
 ![Analysis: heart-rate and power zones of a segment, with the map and the profile zoomed in](../img/web-analisis.png)
 
+**Repeats.** If you ride the same segment twice or more in one ride, **Route** shows a card that compares them:
+
+- The time of each one against the best, average and maximum heart rate, how long you rested before it and how low your heart
+  rate went.
+- Whether you were **even**, built up or faded. A fade of up to 8 % is the normal fatigue of intervals; with two efforts it
+  only tells the difference.
+- A chart of **where you lose time** along the segment, against the best one of that day.
+- **Other days here:** the average of that ride against other days you repeated it.
+
+Each segment's page has the list **Days with repeats**.
+
 **Progress on a segment.** In **My segments**, open **Progress** on its page. One day's time depends on how
 hard you went; to see your **fitness**, each effort is converted to the time you would have done **at your
 usual heart rate there** (for example, “5:50 at 160 bpm”). If that time drops, you climb faster with the same

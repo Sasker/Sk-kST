@@ -210,6 +210,16 @@ del **Análisis**; si cambias algo, se nota al momento, también en las salidas 
 
 ![Análisis: zonas de pulso y de potencia de un segmento, con el mapa y el perfil ampliados](../img/web-analisis.png)
 
+**Repeticiones.** Si en una salida pasas dos veces o más por el mismo segmento, en **Ruta** sale una tarjeta que las compara:
+
+- El tiempo de cada una frente a la mejor, el pulso medio y máximo, lo que descansaste antes y hasta dónde bajó el pulso.
+- Si fuiste **regular**, de menos a más o te fuiste apagando. Una caída de hasta un 8 % es el cansancio normal de unas
+  series; con dos pasadas solo dice la diferencia.
+- Una gráfica con **dónde se te va el tiempo** a lo largo del segmento, frente a la mejor de ese día.
+- **Otros días aquí:** la media de esa salida frente a la de otros días en que lo repetiste.
+
+En la ficha de cada segmento tienes la lista **Días con repeticiones**.
+
 **Evolución en un segmento.** En **Mis segmentos**, despliega **Evolución** en la ficha. El tiempo de un día
 depende de lo fuerte que fuiste; para ver tu **forma**, cada pasada se convierte al tiempo que habrías hecho
 **con tu pulso habitual ahí** (por ejemplo, «5:50 a 160 ppm»). Si ese tiempo baja, subes más rápido con el

@@ -7,6 +7,8 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
 
 ## Sin publicar
 
+- **PC, repeticiones:** si pasas varias veces por un segmento en la misma salida, la ruta las compara: tiempos, pulso,
+  descansos, dónde se te va el tiempo y cómo quedan frente a otros días.
 - **PC, progresión del año y objetivos** (en Seguimiento): kilómetros, desnivel, tiempo o salidas acumulados frente a otros
   años y a tu objetivo, y los últimos 30 días. Los objetivos salen también en Inicio.
 - **PC, *Subidas que repites*** (en Crear segmentos): encuentra en tus salidas las subidas que haces una y otra vez y aún no

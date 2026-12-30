@@ -296,6 +296,7 @@ function renderDetail(d) {
       </div>
     </section>
     ${splitsHTML(d)}
+    ${repeatDaysHTML(passes)}
     ${passes.length > 1 ? `<section><details id="evBox" ${EV.open ? "open" : ""}><summary>${t("Evolución", "Progress")}</summary>
       <div id="evBody"></div></details></section>` : ""}
     <section>

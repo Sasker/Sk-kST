@@ -101,9 +101,11 @@ function renderRouteSide(d) {
           "Click one to see it on the map. Double-click to open its page.")}</p><div class="list">${effs}</div>`
         : `<p class="muted small">${t("No pasa por ninguno de tus segmentos.", "It does not go through any of your segments.")}</p>`}
     </section>
+    ${repeatsHTML(d.repeats)}
     <section>
       <details id="anBox" ${AN.open ? "open" : ""}><summary>${t("Análisis", "Analysis")}</summary><div id="anBody"></div></details>
     </section>`;
+  drawRepeats(d.repeats);
   $("anBox").addEventListener("toggle", () => {
     AN.open = $("anBox").open;
     try { localStorage.setItem("skkst-analysis-open", AN.open ? "1" : ""); } catch { /* sin almacenamiento */ }

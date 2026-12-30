@@ -372,3 +372,10 @@ table.passSplits tbody th { text-align: left; color: var(--muted); font-weight: 
 .goalBar { position: relative; height: 9px; margin-top: 3px; border-radius: 5px; background: var(--hover); }
 .goalBar i { display: block; height: 100%; border-radius: 5px; background: var(--accent); }
 .goalBar u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); }
+.repeats h2 a { color: inherit; }
+table.reps { font-variant-numeric: tabular-nums; }
+table.reps th, table.reps td { padding: 4px 4px; white-space: nowrap; }
+.repDot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+.repeats h3 { font-size: 13px; margin: 10px 0 2px; }
+.repDays { margin: 0; padding: 0; list-style: none; font-size: 12.5px; }
+.repDays li { padding: 3px 0; }

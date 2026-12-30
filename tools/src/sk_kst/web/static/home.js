@@ -20,17 +20,17 @@ function recapText(s) {
   }
   return bits.join(" · ");
 }
-function recapHTML(segs) {
+function recapHTML(segs, ride) {
   if (!segs.length) return `<p class="muted small">${t("No pasa por ninguno de tus segmentos.", "It does not go through any of your segments.")}</p>`;
   return [...segs].sort((a, b) => b.is_pr - a.is_pr || b.times_s.length - a.times_s.length).map((s) => `<div class="recap" data-go="segmentos/${s.id}">
     <div class="top"><b>${esc(s.name)}</b><b>${fmtTime(s.best_s)}${s.is_pr ? '<span class="prtag">PR</span>' : ""}</b></div>
-    ${s.times_s.length > 1 ? `<p>${t(`${s.times_s.length} pasadas`, `${s.times_s.length} efforts`)}: ${s.times_s.map((x) => fmtTime(x)).join(" · ")}</p>` : ""}
+    ${s.times_s.length > 1 ? `<p>${t(`${s.times_s.length} pasadas`, `${s.times_s.length} efforts`)}: ${s.times_s.map((x) => fmtTime(x)).join(" · ")} · <a href="#ruta/${ride}">${t("Compararlas", "Compare them")}</a></p>` : ""}
     <p>${recapText(s)}</p></div>`).join("");
 }
 // Las salidas nuevas al sincronizar, cada una con lo que cambió.
 function ridesHTML(rides) {
   return rides.map(({ activity: a, segments }) => `<div class="newRide"><p><b><a href="#ruta/${a.id}">${esc(a.title || a.name)}</a></b>
-    <span class="muted">${fmtDate(a.started_at)} · ${fmtKm(a.distance_m)}</span></p>${recapHTML(segments)}</div>`).join("");
+    <span class="muted">${fmtDate(a.started_at)} · ${fmtKm(a.distance_m)}</span></p>${recapHTML(segments, a.id)}</div>`).join("");
 }
 
 // ---------- la página ---------------------------------------------------------------------------
@@ -65,7 +65,7 @@ function lastRideHTML(a, segments, iv) {
     ${style ? `<p class="small"><b>${STYLES[style][0]}</b> <span class="muted">${iv ? intervalsText(iv) : STYLES[style][1]}</span></p>` : ""}
     <div class="stats">${stats.map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("")}</div>
     ${r.zones_s && r.zones_s.some(Boolean) ? `<p class="small muted">${t("Esfuerzo", "Effort")} ${effortBar(r.zones_s)}</p>` : ""}
-    ${a.gps ? `<h3>${t("En tus segmentos", "On your segments")}</h3>${recapHTML(segments)}` : ""}</section>`;
+    ${a.gps ? `<h3>${t("En tus segmentos", "On your segments")}</h3>${recapHTML(segments, a.id)}` : ""}</section>`;
 }
 
 function stateHTML() {
