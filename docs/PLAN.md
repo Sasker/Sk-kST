@@ -6,8 +6,7 @@ Estado a 2026-11-29.
 (opción A); la sincronización por WiFi se lanza **solo con el botón** (nada automático); el
 repositorio será **público**; se empieza por la **fase 5**.
  Fases 1–3 hechas y probadas en salida real. La importación de actividades queda
-como está: carpetas que se actualizan solas (incluido el export manual de Strava) y `karoo sync` por
-cable. **Sin API de Strava.**
+como está: carpetas que se actualizan solas y `karoo sync` por cable. **Sin conectarse a servicios de terceros.**
 
 ## Fase 4: sincronización PC ↔ Karoo por WiFi
 
@@ -42,7 +41,7 @@ El Karoo tiene **Android 12**. Leer `/sdcard/FitFiles` desde la app exige el per
   si el Karoo no muestra esa pantalla, se concede con un comando adb (una sola vez). Con él, el sync
   por WiFi es completo.
 - **B**: sin permiso. Por WiFi solo viajan las pasadas medidas por el Karoo y el paquete; los FIT
-  llegan por cable o por tu carpeta de Strava, y el PC recalcula cuando lleguen.
+  llegan por cable o por tu carpeta de actividades, y el PC recalcula cuando lleguen.
 
 ### Pasos
 

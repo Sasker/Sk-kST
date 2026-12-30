@@ -37,8 +37,8 @@ Tiene dos partes que trabajan juntas:
 - Un **Hammerhead Karoo** con un sistema reciente (Karoo OS 1.634 o posterior). Probado en el Karoo 3.
 - Un **PC con Windows o Linux**.
 - El Karoo y el PC en la **misma red WiFi** (la de casa) para sincronizar sin cable. Opcional: cable USB.
-- Tus salidas en ficheros **FIT, GPX o TCX** (las del propio Karoo valen; también el archivo que
-  descargas de Strava).
+- Tus salidas en ficheros **FIT, GPX o TCX** (las del propio Karoo valen; también las que
+  descargues de otros servicios o aparatos).
 
 ## 2. Instalar en el Karoo
 
@@ -84,10 +84,10 @@ sk-kst
 ![Actividades](../img/web-actividades.png)
 
 En la pestaña **Actividades**, escribe la ruta de la carpeta donde guardas tus salidas (por ejemplo
-`D:\Actividades`, o la carpeta donde descomprimiste el archivo de Strava) y pulsa **Añadir**.
+`D:\Actividades`, o la carpeta donde descomprimiste tu historial descargado de otro servicio) y pulsa **Añadir**.
 
 - Se guarda una **copia** de cada salida en tu carpeta de Sk-kST, sin duplicados: la misma salida
-  llegada por dos caminos (Strava y el Karoo) se guarda una vez.
+  llegada por dos caminos (del Karoo y de otra copia) se guarda una vez.
 - La primera vez tarda unos minutos si tienes cientos de salidas; verás el progreso. Después,
   **Actualizar mis carpetas** solo lee las nuevas.
 - Las rutas planificadas (sin hora en cada punto) no se guardan como actividades.
@@ -131,7 +131,7 @@ actividad en curso). En la próxima salida verás tus segmentos en el Karoo.
 3. Al acabar verás **qué ha cambiado**: en cada segmento, tu tiempo, si es PR, qué puesto ocupa y cuánto baja o sube
    tu Media 6. Los datos técnicos quedan en *Detalles de la sincronización*.
 
-Si además descargas tus salidas de Strava a una carpeta, **Actividades → Actualizar mis carpetas**:
+Si además guardas salidas de otros aparatos en una carpeta, **Actividades → Actualizar mis carpetas**:
 no se duplican.
 
 ## 6. El programa del PC

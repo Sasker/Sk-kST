@@ -59,8 +59,8 @@ La primera vez que abras el programa del PC, recalculará tus actividades: unos 
 
 ### PC: lo demás
 
-- **Velocidad media corregida:** en los ficheros del Polar (y de otros que no cambian la posición cada
-  segundo) el tiempo en movimiento salía a la mitad y la velocidad media, casi al doble. También era algo
+- **Velocidad media corregida:** en los ficheros de algunos aparatos (los que no cambian la posición
+  cada segundo) el tiempo en movimiento salía a la mitad y la velocidad media, casi al doble. También era algo
   corto en el Karoo. Al abrir la versión nueva, tus actividades se recalculan solas una vez.
 - **Tipo de actividad:** bici, rodillo, caminata, pesas… se detecta solo y se puede cambiar a mano.
   Actividades y Resumen se pueden filtrar por tipo, y se guardan también las que no tienen GPS.

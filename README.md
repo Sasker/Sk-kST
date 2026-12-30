@@ -85,5 +85,19 @@ orden con `--force`.
 
 ## Licencia
 
-[MIT](LICENSE). Colores y suavizado del desnivel adaptados de Barberfish (Apache 2.0):
+[MIT](LICENSE). Incluye código y colores adaptados de Barberfish (Apache 2.0):
 [avisos de terceros](karoo/app/src/main/assets/THIRD_PARTY_NOTICES.txt).
+
+## Agradecimientos
+
+Sk-kST ha aprendido mucho de otras extensiones de la comunidad del Karoo:
+
+- [Barberfish](https://github.com/jpweytjens/Barberfish): los colores de zonas y pendiente y el suavizado del
+  desnivel, que usamos adaptados.
+- [KDoubleType](https://github.com/lockevod/Karoo-KDoubleType) y VinHKE: la idea de juntar varios datos en un mismo
+  campo.
+- [Headwind](https://github.com/timklge/karoo-headwind): ejemplo de cómo dibujar solo lo que está a la vista y de cómo
+  publicar una extensión con actualizaciones.
+- [karoo-ride-replay](https://github.com/lgangitano/karoo-ride-replay): con ella probamos los segmentos sin salir de casa.
+
+Son proyectos independientes: no tienen relación con Sk-kST ni lo respaldan.

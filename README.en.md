@@ -87,5 +87,19 @@ command again with `--force`.
 
 ## Licence
 
-[MIT](LICENSE). Colours and grade smoothing adapted from Barberfish (Apache 2.0):
+[MIT](LICENSE). It includes code and colours adapted from Barberfish (Apache 2.0):
 [third-party notices](karoo/app/src/main/assets/THIRD_PARTY_NOTICES.txt).
+
+## Acknowledgements
+
+Sk-kST has learned a lot from other extensions in the Karoo community:
+
+- [Barberfish](https://github.com/jpweytjens/Barberfish): the zone and grade colours and the grade smoothing, which
+  we use adapted.
+- [KDoubleType](https://github.com/lockevod/Karoo-KDoubleType) and VinHKE: the idea of putting several values in one
+  field.
+- [Headwind](https://github.com/timklge/karoo-headwind): an example of how to draw only what is on screen and how to
+  publish an extension with updates.
+- [karoo-ride-replay](https://github.com/lgangitano/karoo-ride-replay): we use it to test the segments without leaving home.
+
+They are independent projects: they are not related to Sk-kST and do not endorse it.

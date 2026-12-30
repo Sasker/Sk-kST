@@ -59,7 +59,7 @@ The first time you open the PC program it will recalculate your activities: a fe
 
 ### PC: everything else
 
-- **Average speed fixed:** in Polar files (and others that do not update the position every second) the
+- **Average speed fixed:** in files from some devices (those that do not update the position every second) the
   moving time came out halved and the average speed almost doubled. It was also slightly short on the
   Karoo. When you open the new version, your activities are recalculated once, automatically.
 - **Activity type:** ride, indoor ride, walk, weights… detected automatically, and you can change it.

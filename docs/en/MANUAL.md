@@ -39,8 +39,8 @@ It has two parts that work together:
 - A **PC with Windows or Linux**.
 - The Karoo and the PC on the **same WiFi network** (your home one) to sync without a cable.
   Optional: a USB cable.
-- Your rides as **FIT, GPX or TCX** files (the Karoo's own ones work; so does the archive you
-  download from Strava).
+- Your rides as **FIT, GPX or TCX** files (the Karoo's own ones work; so do those you
+  download from other services or devices).
 
 ## 2. Install on the Karoo
 
@@ -85,10 +85,10 @@ sk-kst
 ![Activities](../img/web-actividades.png)
 
 In the **Activities** tab, type the path of the folder where you keep your rides (for example
-`D:\Activities`, or the folder where you unzipped your Strava archive) and press **Add**.
+`D:\Activities`, or the folder where you unzipped your history from another service) and press **Add**.
 
 - A **copy** of every ride is kept in your Sk-kST folder, without duplicates: the same ride arriving
-  two ways (Strava and the Karoo) is stored once.
+  two ways (from the Karoo and from another copy) is stored once.
 - The first time takes a few minutes if you have hundreds of rides; you will see the progress. After
   that, **Update my folders** only reads the new ones.
 - Planned routes (without a time on every point) are not stored as activities.
@@ -131,7 +131,7 @@ progress). On your next ride you will see your segments on the Karoo.
 3. When it finishes you will see **what has changed**: on each segment, your time, whether it is a PR, its rank and how much
    your AVG 6 goes down or up. The technical figures are in *Sync details*.
 
-If you also download your rides from Strava to a folder, **Activities → Update my folders**: they
+If you also keep rides from other devices in a folder, **Activities → Update my folders**: they
 are not duplicated.
 
 ## 6. The PC program
