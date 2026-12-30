@@ -158,6 +158,21 @@ guardado en el historial (PR y Media 6).
 - **Ahorro**: el perfil coloreado se dibuja una sola vez por segmento y se guarda. Solo se vuelve
   a enviar la imagen cuando una bolita se ha movido 3 píxeles, no cada segundo.
 
+### 7 bis. kST Perfil zoom (gráfico)
+Alterna el **perfil entero**, idéntico a *kST Perfil*, con **lo que viene ampliado**.
+
+- **Qué trozo**: 100 m por detrás de ti y, por delante, lo que recorres en unos **3 minutos** a tu velocidad de los
+  últimos 30 s: de 400 m a 1,5 km, de 100 en 100. La escala solo cambia si la diferencia pasa del 35 %, para que no
+  baile. Al principio y al final del segmento, el trozo se queda quieto y eres tú quien avanza.
+- **Sin textos encima**: la pendiente la dice el color.
+- **Bolita azul**: si el fantasma queda fuera del trozo, una **flecha azul** en el borde dice por qué lado va.
+- **Reparto** (ajuste): 10 s de zoom y 10 s entero, 12 y 6, o siempre zoom.
+- **Siempre entero** en la aproximación, en el resultado y en segmentos de menos de unos 750 m, donde ampliar no aporta.
+- **Detalle real**: el de los datos del segmento, un punto cada 25 m.
+- **Ahorro**: con zoom, la imagen avanza a saltos de 25 m. Con pasadas reales, unos 17 envíos por minuto alternando y 10
+  siempre con zoom.
+- **Editor de páginas**: los ejemplos alternan una vista y la otra.
+
 ### 8. kST Media 6 ⭐
 | Momento | Muestra |
 |---|---|
@@ -360,10 +375,11 @@ no se muestra el previo y sale directamente el de inicio. Solo se avisa una vez 
 | Duración del resultado tras terminar | 15, 30, 60, 120 s | 30 s |
 | Radio de aproximación | 125, 250, 500 m | 250 m |
 | Segmentos solapados: qué muestran los campos | Meta (el que antes termina), Largo (el más largo), Inicio (el que empezó antes) | Meta |
+| Perfil zoom: segundos de zoom y de perfil entero | 10 / 10, 12 / 6, siempre zoom | 10 / 10 |
 | Pitidos | sí/no (empezar, parcial, PR, anulado) | sí |
 | Avisos en pantalla (incluido el de 100 m) | sí/no | sí |
 | Inicio y meta de los segmentos en el mapa | sí/no | sí |
-| Modo pruebas (no guarda pasadas ni PR; para salidas simuladas) | sí/no | no |
+| Modo pruebas, solo en la Dev (no guarda pasadas ni PR; para salidas simuladas) | sí/no | sí |
 | Datos de cada casilla de los compuestos configurables | 14 datos posibles | ver «Campos compuestos» |
 
 En la pantalla, cada campo compuesto aparece en su **propio recuadro** con el título, el número de

@@ -62,4 +62,6 @@
     <string name="f_segment_panel_d">For 2-row pages: segment progress on top and 6 configurable values below</string>
     <string name="f_profile">kST Profile</string>
     <string name="f_profile_d">Segment profile with your position and the ghost</string>
+    <string name="f_profile_zoom">kST Profile zoom</string>
+    <string name="f_profile_zoom_d">Switches between the whole profile and what is coming, enlarged</string>
 </resources>

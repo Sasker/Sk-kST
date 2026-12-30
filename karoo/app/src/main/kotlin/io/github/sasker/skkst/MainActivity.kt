@@ -18,6 +18,7 @@ import io.github.sasker.skkst.core.display.Lang
 import io.github.sasker.skkst.core.display.Texts
 import io.github.sasker.skkst.core.display.FieldId
 import io.github.sasker.skkst.core.display.MultiId
+import io.github.sasker.skkst.core.display.ZoomMode
 import io.github.sasker.skkst.core.tracker.OverlapPriority
 import io.github.sasker.skkst.core.tracker.Reference
 import io.github.sasker.skkst.runtime.SegmentRuntime
@@ -112,6 +113,13 @@ class MainActivity : Activity() {
             store.update { it.copy(overlap = OverlapPriority.entries[i]) }
         })
         col.addView(note(tr("Se aplica a partir de la siguiente actividad.", "Applies from the next ride.")))
+        col.addView(section(tr("Campo Perfil zoom", "Profile zoom field")))
+        col.addView(note(tr("Segundos de zoom y de perfil entero. «Siempre»: solo zoom.",
+            "Seconds of zoom and of whole profile. “Always”: zoom only.")))
+        col.addView(choices(ZoomMode.entries.map { if (it.fullS == 0) tr("Siempre", "Always") else "${it.zoomS} / ${it.fullS} s" },
+            ZoomMode.entries.indexOf(s.zoomMode)) { i ->
+            store.update { it.copy(zoomMode = ZoomMode.entries[i]) }
+        })
         col.addView(section(tr("Mostrar el resultado tras terminar", "Show the result after finishing")))
         col.addView(choices(listOf("15 s", "30 s", "1 min", "2 min"), Settings.RESULT_HOLD.indexOf(s.resultHoldS)) { i ->
             store.update { it.copy(resultHoldS = Settings.RESULT_HOLD[i]) }
@@ -132,10 +140,11 @@ class MainActivity : Activity() {
                 store.update { it.copy(testMode = v) }
                 refreshStatus()
             })
-            col.addView(note(tr("Actívalo al reproducir rutas con karoo-ride-replay: a 2× los tiempos salen a la mitad. " +
+            col.addView(note(tr("Viene activado en la Dev, para reproducir rutas con karoo-ride-replay. El PC no importa las salidas " +
+                "hechas así: desactívalo si vas a guardar una salida real con la Dev. " +
                 "Se aplica a partir de la siguiente actividad.",
-                "Turn it on when replaying rides with karoo-ride-replay: at 2× times come out halved. " +
-                "Applies from the next ride.")))
+                "On by default in the Dev variant, for replaying rides with karoo-ride-replay. The PC does not import " +
+                "rides made this way: turn it off to keep a real ride made with Dev. Applies from the next ride.")))
             col.addView(button(tr("Ver los avisos de ejemplo", "Show sample alerts")) {
                 io.github.sasker.skkst.extension.RuntimeHolder.runtime?.showSampleAlerts()
             })

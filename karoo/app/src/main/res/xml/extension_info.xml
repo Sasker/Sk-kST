@@ -69,4 +69,6 @@
         icon="@drawable/ic_kst_segment" graphical="true" />
     <DataType typeId="profile" displayName="@string/f_profile" description="@string/f_profile_d"
         icon="@drawable/ic_kst_profile" graphical="true" />
+    <DataType typeId="profile-zoom" displayName="@string/f_profile_zoom" description="@string/f_profile_zoom_d"
+        icon="@drawable/ic_kst_profile" graphical="true" />
 </ExtensionInfo>

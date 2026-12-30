@@ -98,6 +98,9 @@ object Previews {
     fun <T> current(samples: List<T>, nowMs: Long = System.currentTimeMillis()): T =
         samples[((nowMs / STEP_MS) % samples.size).toInt()]
 
+    /** Uno de cada dos ejemplos: alterna las vistas del Perfil zoom. */
+    fun evenStep(nowMs: Long = System.currentTimeMillis()): Boolean = (nowMs / STEP_MS) % 2 == 0L
+
     /** Milisegundos hasta el siguiente cambio de ejemplo (alineado con el reloj). */
     fun untilNextStepMs(nowMs: Long = System.currentTimeMillis()): Long = STEP_MS - nowMs % STEP_MS + 20
 }

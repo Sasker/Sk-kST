@@ -294,6 +294,7 @@ colours.
 | **Projection** | Estimated finish time if you keep your pace: what the PR has left, faster or slower depending on how you are doing against it |
 | **Remaining** | Distance to the finish (before starting, to the start). In km: `0.25` is 250 m |
 | **Profile** | Segment profile coloured by grade, with your position (white) and your ghost's (blue). Splits are dashed lines |
+| **Profile zoom** | Switches between the whole profile and **what is coming, enlarged**: what you cover in about 3 minutes (400 m to 1.5 km). A blue arrow tells if your ghost is outside that stretch. In the app you choose the split: 10 / 10 s, 12 / 6 s or always zoom |
 | **Split** | Before the first split, the distance to it. Afterwards, your gap to the PR **at the last split** (coloured), held until the next one, and the distance to the next |
 | **Heart rate** | Your heart rate, in your zone's colour (using the zones set up on the Karoo). With 5 zones: ![green](../img/color/verde.svg) ![lime](../img/color/lima.svg) ![yellow](../img/color/amarillo.svg) ![orange](../img/color/naranja.svg) ![red](../img/color/rojo.svg) |
 | **Grade** | Smoothed current grade, in the colours shown below. Grey when stopped |
@@ -350,7 +351,7 @@ to finish). If they start or finish together, a single alert joins them: “▶ 
 ### 7.3 Settings (Sk-kST app)
 
 Field refresh, colour threshold (how many seconds count as “the same”), projection and ghost
-reference (PR or average), which segment the fields show when several overlap, how long the result is
+reference (PR or average), which segment the fields show when several overlap, how long *Profile zoom* shows each view, how long the result is
 shown, the distance at which the approach starts,
 beeps, alerts, map markers, the cells of the composite fields and WiFi sync.
 

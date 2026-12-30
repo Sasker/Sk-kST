@@ -9,6 +9,7 @@ import io.github.sasker.skkst.core.display.MultiId
 import io.github.sasker.skkst.extension.fields.ProgressField
 import io.github.sasker.skkst.extension.fields.KstField
 import io.github.sasker.skkst.extension.fields.ProfileField
+import io.github.sasker.skkst.extension.fields.ProfileZoomField
 import io.github.sasker.skkst.runtime.SegmentRuntime
 import io.hammerhead.karooext.KarooSystemService
 import io.hammerhead.karooext.extension.KarooExtension
@@ -38,7 +39,8 @@ class SkKstExtension : KarooExtension(EXTENSION_ID, BuildConfig.VERSION_NAME) {
         FieldId.entries.map { KstField.single(runtime, karooSystem, EXTENSION_ID, it) } +
             MultiId.entries.map { KstField.multi(runtime, karooSystem, EXTENSION_ID, it) } +
             ProgressField(runtime, karooSystem, EXTENSION_ID) +
-            ProfileField(runtime, karooSystem, EXTENSION_ID)
+            ProfileField(runtime, karooSystem, EXTENSION_ID) +
+            ProfileZoomField(runtime, karooSystem, EXTENSION_ID)
     }
 
     override fun onCreate() {

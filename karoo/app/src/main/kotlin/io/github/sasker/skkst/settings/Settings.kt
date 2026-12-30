@@ -7,6 +7,7 @@ import io.github.sasker.skkst.core.display.DisplaySettings
 import io.github.sasker.skkst.core.display.Lang
 import io.github.sasker.skkst.core.display.FieldId
 import io.github.sasker.skkst.core.display.MultiId
+import io.github.sasker.skkst.core.display.ZoomMode
 import io.github.sasker.skkst.core.tracker.OverlapPriority
 import io.github.sasker.skkst.core.tracker.Reference
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,11 +26,14 @@ data class Settings(
     val mapPois: Boolean = true,
     /** Qué segmento muestran los campos si hay varios activos a la vez. */
     val overlap: OverlapPriority = OverlapPriority.FIRST_TO_END,
+    /** Reparto del campo Perfil zoom entre la zona próxima y el perfil entero. */
+    val zoomMode: ZoomMode = ZoomMode.EVEN,
     /**
      * Modo pruebas (p. ej. con karoo-ride-replay a 2×): los campos funcionan igual, pero las pasadas
-     * no se guardan como PR ni Media 6 ni se dejan en efforts/ para el PC.
+     * no se guardan como PR ni Media 6 ni se dejan en efforts/ para el PC. En la Dev viene activado:
+     * es la variante para probar.
      */
-    val testMode: Boolean = false,
+    val testMode: Boolean = BuildConfig.TEST_TOOLS,
     /** Composición de los campos compuestos configurables (typeId → datos de cada casilla). */
     val slots: Map<String, List<FieldId>> = emptyMap(),
 ) {
@@ -82,7 +86,8 @@ class SettingsStore private constructor(context: Context) {
             .putBoolean("alerts", s.alerts)
             .putBoolean("map_pois", s.mapPois)
             .putString("overlap", s.overlap.name)
-            .putBoolean("test_mode", s.testMode)
+            .putString("zoom_mode", s.zoomMode.name)
+            .putBoolean(TEST_MODE_KEY, s.testMode)
             .apply {
                 for (m in MultiId.entries.filter { it.configurable }) {
                     putString("slots_${m.typeId}", MultiId.format(s.slotsFor(m)))
@@ -104,8 +109,9 @@ class SettingsStore private constructor(context: Context) {
             alerts = prefs.getBoolean("alerts", d.alerts),
             mapPois = prefs.getBoolean("map_pois", d.mapPois),
             overlap = runCatching { OverlapPriority.valueOf(prefs.getString("overlap", null)!!) }.getOrDefault(d.overlap),
+            zoomMode = runCatching { ZoomMode.valueOf(prefs.getString("zoom_mode", null)!!) }.getOrDefault(d.zoomMode),
             // El modo pruebas solo existe en la variante Dev: la publicada nunca lo activa.
-            testMode = BuildConfig.TEST_TOOLS && prefs.getBoolean("test_mode", d.testMode),
+            testMode = BuildConfig.TEST_TOOLS && prefs.getBoolean(TEST_MODE_KEY, d.testMode),
             slots = MultiId.entries.filter { it.configurable }
                 .associate { it.typeId to MultiId.parse(it, prefs.getString("slots_${it.typeId}", null)) },
         )
@@ -114,6 +120,9 @@ class SettingsStore private constructor(context: Context) {
     }
 
     companion object {
+        /** Clave nueva desde la dev.19: la anterior guardaba «no» aunque nadie lo hubiera elegido. */
+        private const val TEST_MODE_KEY = "test_mode_on"
+
         @Volatile private var instance: SettingsStore? = null
 
         fun get(context: Context): SettingsStore =

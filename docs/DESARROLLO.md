@@ -186,10 +186,11 @@ simulada*. Usa la variante **Sk-kST Dev** (la publicada no tiene modo pruebas).
 
 1. Recorte que pase por el segmento: `sk-kst fit D:\Actividades\salida.gpx -o prueba.fit` y
    `adb push prueba.fit /sdcard/Download/` (a `Download`, **no** a `FitFiles`).
-2. **Modo pruebas** activado en la app Sk-kST Dev: a 2× los tiempos salen a la mitad (el reloj es
-   real) y no deben guardarse.
+2. **Modo pruebas** en la app Sk-kST Dev: viene **activado**. A 2× los tiempos salen a la mitad (el reloj
+   es real) y no deben guardarse.
 3. En karoo-ride-replay, el fichero y Play; empieza una actividad y mira la página de Sk-kST.
-4. Al terminar, **descarta** la actividad y desactiva el modo pruebas.
+4. Al terminar, **descarta** la actividad. Si vas a hacer una salida real y sincronizarla con `--dev`, desactiva
+   antes el modo pruebas: el PC no importa las salidas hechas con él.
 
 Si la estable también está instalada, cronometra y avisa a la vez: sus avisos pueden tapar los de la Dev
 (desactívalos en sus ajustes durante la prueba). Su PR falso se corrige al sincronizarla.

@@ -294,6 +294,7 @@ estado y sus colores.
 | **Proyección** | Tiempo final estimado si sigues a tu ritmo: lo que le queda al PR, más rápido o más lento según cómo vayas frente a él |
 | **Restante** | Distancia hasta la meta (antes de empezar, hasta el inicio). En km: `0,25` son 250 m |
 | **Perfil** | Perfil del segmento coloreado por pendiente, con tu posición (blanco) y la de tu fantasma (azul). Los parciales, como líneas discontinuas |
+| **Perfil zoom** | Alterna el perfil entero con **lo que viene ampliado**: lo que recorres en unos 3 minutos (de 400 m a 1,5 km). Una flecha azul indica si tu fantasma va fuera de ese trozo. En la app eliges el reparto: 10 / 10 s, 12 / 6 s o siempre zoom |
 | **Parcial** | Antes del primer parcial, lo que falta hasta él. Después, tu diferencia con el PR **en el último parcial** (con color), fija hasta el siguiente, y lo que falta para el próximo |
 | **Pulso** | Tu pulso, con el color de tu zona (según las zonas configuradas en el Karoo). Con 5 zonas: ![verde](../img/color/verde.svg) ![lima](../img/color/lima.svg) ![amarillo](../img/color/amarillo.svg) ![naranja](../img/color/naranja.svg) ![rojo](../img/color/rojo.svg) |
 | **Desnivel** | Pendiente actual suavizada, con los colores de aquí abajo. En gris si estás parado |
@@ -351,7 +352,7 @@ termina). Si empiezan o terminan a la vez, un solo aviso los junta: «▶ Puerto
 
 Refresco de los campos, umbral de color (cuántos segundos se consideran «igual»), referencia de la
 proyección y del fantasma (PR o media), qué segmento muestran los campos si hay varios solapados, cuánto
-tiempo se muestra el resultado, distancia a la que
+tiempo enseña el *Perfil zoom* cada vista, cuánto se muestra el resultado, distancia a la que
 empieza la aproximación, pitidos, avisos, marcas en el mapa, las casillas de los campos compuestos y la
 sincronización por WiFi.
 

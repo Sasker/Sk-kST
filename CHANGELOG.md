@@ -7,7 +7,8 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
 
 ## Sin publicar
 
-Nada todavía.
+- **Karoo, campo nuevo *Perfil zoom*:** alterna el perfil entero con **lo que viene, ampliado** (de 400 m a 1,5 km, según
+  tu velocidad). Se puede dejar siempre con zoom.
 
 ## 0.10.1 · 29 de diciembre de 2026
 

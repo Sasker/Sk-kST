@@ -60,4 +60,6 @@
     <string name="f_segment_panel_d">Para páginas de 2 filas: progreso del segmento arriba y 6 datos configurables debajo</string>
     <string name="f_profile">kST Perfil</string>
     <string name="f_profile_d">Perfil del segmento con tu posición y el fantasma</string>
+    <string name="f_profile_zoom">kST Perfil zoom</string>
+    <string name="f_profile_zoom_d">Alterna el perfil entero con lo que viene, ampliado</string>
 </resources>
