@@ -112,3 +112,4 @@ def test_intervals_of_a_month(tmp_path, monkeypatch):
     c.put("/api/athlete", json={"weights": [], "hr": {month[:4]: HR}})
     assert [v["reps"] for v in c.get(f"/api/intervals/{month}").json().values()] == [4]
     assert c.get("/api/intervals/1999-01").json() == {}
+    assert c.get(f"/api/intervals/{month}?ride=otra").json() == {}

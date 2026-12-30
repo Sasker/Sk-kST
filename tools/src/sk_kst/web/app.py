@@ -702,13 +702,15 @@ def create_app(library: Library) -> FastAPI:
         return interval_cache[key]
 
     @app.get("/api/intervals/{month}")
-    def month_intervals(month: str):
+    def month_intervals(month: str, ride: str | None = None):
         """Las series detectadas en las salidas de un mes (aaaa-mm). Aparte de /api/fitness porque hay que leer
-        cada fichero: se pide solo al desplegar el mes."""
+        cada fichero: se pide solo al desplegar el mes, o solo para una salida (`ride`)."""
         doc, est, out = athlete.load(), estimated_hr(), {}
         for a in store.all():
+            if local_day(a["started_at"])[:7] != month or ride not in (None, a["id"]) or not a.get("avg_hr"):
+                continue
             hr = hr_for_year(a["started_at"][:4], doc["hr"], est)
-            if local_day(a["started_at"])[:7] == month and a.get("avg_hr") and hr and (iv := intervals_of(a["id"], hr)):
+            if hr and (iv := intervals_of(a["id"], hr)):
                 out[a["id"]] = iv
         return out
 

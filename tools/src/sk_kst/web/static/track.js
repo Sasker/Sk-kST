@@ -23,6 +23,7 @@ const moving = (a) => a.moving_s || a.elapsed_s || 0;
 
 // Prepara los datos (también para Inicio).
 function loadTrackData(acts) {
+  $("actCountTab").textContent = acts.length || "";
   TR.acts = acts.map((a) => ({ ...a, day: localDay(new Date(a.started_at)) }));
   TR.intervals.clear(); // dependen del perfil y puede haber salidas nuevas
   TR.rows = new Map(FT.data.activities.map((r) => [r.id, r]));

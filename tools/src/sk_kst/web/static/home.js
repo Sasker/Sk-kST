@@ -46,8 +46,11 @@ async function renderHome() {
       return;
     }
     const last = TR.acts.reduce((p, a) => (a.started_at > p.started_at ? a : p));
-    const [{ segments }, intervals] = await Promise.all([api("GET", `/api/activities/${last.id}/recap`), api("GET", `/api/intervals/${last.day.slice(0, 7)}`)]);
-    box.innerHTML = `${lastRideHTML(last, segments, intervals[last.id])}<div class="side">${stateHTML()}${weekHTML()}${compareHTML()}</div>`;
+    const { segments } = await api("GET", `/api/activities/${last.id}/recap`);
+    box.innerHTML = `<div id="homeLast">${lastRideHTML(last, segments)}</div><div class="side">${stateHTML()}${weekHTML()}${compareHTML()}</div>`;
+    // Saber si fueron series obliga a leer el pulso de la salida: se añade después, sin hacer esperar.
+    const iv = (await api("GET", `/api/intervals/${last.day.slice(0, 7)}?ride=${last.id}`))[last.id];
+    if (iv && $("homeLast")) $("homeLast").innerHTML = lastRideHTML(last, segments, iv);
   } catch (e) { box.innerHTML = `<p class="ab">${esc(e.message)}</p>`; }
 }
 
