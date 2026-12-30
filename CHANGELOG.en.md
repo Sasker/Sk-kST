@@ -7,6 +7,10 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.11.0 · 30 December 2026
+
 - **Karoo, new *Profile zoom* field:** switches between the whole profile and **what is coming, enlarged** (400 m to
   1.5 km, depending on your speed). It can also stay always zoomed.
 - **PC, *Home* screen:** your last ride and **what it changed** on your segments, how you are, the week and how the year is

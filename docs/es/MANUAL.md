@@ -71,11 +71,11 @@ navegador. Para cerrarlo, botón **Salir** arriba a la derecha.
 **Si prefieres Python** (3.11 o posterior), con [pipx](https://pipx.pypa.io):
 
 ```
-pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.10.1#subdirectory=tools"
+pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.11.0#subdirectory=tools"
 sk-kst
 ```
 
-(Cambia `v0.10.1` por la última versión.)
+(Cambia `v0.11.0` por la última versión.)
 
 ## 4. Primeros pasos
 

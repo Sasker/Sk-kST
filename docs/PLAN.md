@@ -188,7 +188,11 @@ Con **capturas** de la web y del Karoo, y las mismas en el `manifest.json` (`scr
   comparar salidas, pestaña Forma con consejos, dificultad), tipo de actividad y perfil deportivo.
 - **v0.10.1 (2026-12-29):** Karoo: los campos dibujan siempre el último dato (iban un segundo tarde) y el Perfil, sin
   cabecera, se repinta mucho menos. Colores de la pendiente en 2, 4, 7, 10, 13, 16 y 19 %, con granate. PC: series más
-  flexibles y detectadas por el pulso. Pospuesto: *Perfil zoom* (alternar el perfil entero con los próximos metros).
+  flexibles y detectadas por el pulso.
+- **v0.11.0 (2026-12-30):** Karoo: campo *Perfil zoom* (alterna el perfil entero con los próximos metros, ampliados). PC:
+  pantalla de Inicio, *Seguimiento* (Resumen y Forma en una tabla por años, meses y salidas), qué ha cambiado al
+  sincronizar y tema claro u oscuro. Ideas para después: comparar repeticiones, más datos en Actividades, objetivos del
+  año, récords personales, proponer segmentos en subidas repetidas y menú en dos grupos.
 
 ### Orden propuesto
 
