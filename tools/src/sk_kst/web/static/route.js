@@ -105,7 +105,8 @@ function renderRouteSide(d) {
     ${repeatsHTML(d.repeats)}
     <section>
       <details id="anBox" ${AN.open ? "open" : ""}><summary>${t("Análisis", "Analysis")}</summary><div id="anBody"></div></details>
-    </section>`;
+    </section>
+    <section><p class="small"><button class="link small" data-act="remove" title="${t("Para salidas de prueba o que descartaste en el Karoo", "For test rides or ones you discarded on the Karoo")}">${t("Quitar esta actividad", "Remove this activity")}</button></p></section>`;
   drawRepeats(d.repeats);
   $("anBox").addEventListener("toggle", () => {
     AN.open = $("anBox").open;
@@ -254,6 +255,18 @@ routeChart.onZoom = (range) => {
   if (!range) showEffort(null);
 };
 $("routeZoomOut").addEventListener("click", () => clearClimb(true));
+async function removeRide() {
+  const a = RT.data.activity, n = RT.data.efforts.length;
+  if (!confirm(t(`¿Quitar «${a.title || a.name}» (${fmtDate(a.started_at)})?${n ? " Se quitan también sus pasadas y se rehacen el PR y la Media 6." : ""} No se volverá a importar.`,
+    `Remove “${a.title || a.name}” (${fmtDate(a.started_at)})?${n ? " Its efforts are removed too, and the PR and AVG 6 are worked out again." : ""} It will not be imported again.`))) return;
+  try {
+    await api("DELETE", `/api/activities/${RT.id}`);
+    RT.id = RT.data = null; $("routeTabLink").hidden = true;
+    toast(t("Actividad quitada", "Activity removed"));
+    await App.loadSegments();
+    go("actividades");
+  } catch (err) { toast(err.message, true); }
+}
 async function saveTitle() {
   if (!RT.data) return;
   try {
@@ -277,6 +290,7 @@ $("routeSide").addEventListener("keydown", (e) => { if (e.target.id === "actTitl
 $("routeSide").addEventListener("click", (e) => {
   if (e.target.id === "actTitleBtn") return saveTitle();
   if (e.target.closest("[data-act=compare]") && RT.id) return go(`comparar/${RT.id}`);
+  if (e.target.closest("[data-act=remove]") && RT.id) return removeRide();
   if (e.target.closest("[data-act=create]") && RT.id) return go(`crear/act:${RT.id}`);
   const climb = e.target.closest("[data-climb]"); if (climb) return focusClimb(climb);
   const item = e.target.closest(".item"); if (!item || !RT.data) return;

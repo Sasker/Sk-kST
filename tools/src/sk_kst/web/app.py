@@ -699,6 +699,18 @@ def create_app(library: Library) -> FastAPI:
             raise HTTPException(404, tr("Actividad no encontrada", "Activity not found")) from exc
         return {"title": a.get("title")}
 
+    @app.delete("/api/activities/{act_id}")
+    def remove_activity(act_id: str):
+        """Quita una actividad de prueba o descartada, con sus pasadas, y no la vuelve a importar."""
+        if not import_lock.acquire(blocking=False):
+            raise HTTPException(409, tr("Hay una importación o búsqueda en marcha: espera a que termine", "An import or search is running: wait for it to finish"))
+        try:
+            return {"passes": store.remove(act_id)}
+        except KeyError as exc:
+            raise HTTPException(404, tr("Actividad no encontrada", "Activity not found")) from exc
+        finally:
+            import_lock.release()
+
     @app.post("/api/activities/{act_id}/sport")
     def activity_sport(act_id: str, req: SportRequest):
         """Tipo de actividad elegido a mano, o None para volver al detectado."""
@@ -1173,6 +1185,31 @@ def _already_running(url: str) -> bool:
         return False
 
 
+def _port_free(host: str, port: int) -> bool:
+    """¿Se puede escuchar ahí? Es inmediato; en Windows, llamar a un puerto cerrado tarda unos 2 s en fallar."""
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):  # Windows
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        try:
+            s.bind((host, port))
+            return True
+        except OSError:
+            return False
+
+
+def _open_when_ready(server, url: str) -> None:
+    """Abre el navegador en cuanto el servidor atiende."""
+    import webbrowser
+
+    until = time.monotonic() + 30
+    while not server.started and time.monotonic() < until:
+        time.sleep(0.05)
+    if server.started:
+        webbrowser.open(url)
+
+
 def run(library: Library, host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True) -> None:
     """Arranca la web local. Si ya está abierta, solo abre el navegador (una sola instancia).
     Se cierra con el botón «Salir» de la web o con Ctrl+C."""
@@ -1182,7 +1219,7 @@ def run(library: Library, host: str = "127.0.0.1", port: int = 8765, open_browse
     import uvicorn
 
     url = f"http://{host}:{port}/"
-    if _already_running(url):
+    if not _port_free(host, port) and _already_running(url):
         print(tr(f"Sk-kST ya está abierto en {url}: abro el navegador.", f"Sk-kST is already open at {url}: opening the browser."))
         if open_browser:
             webbrowser.open(url)
@@ -1194,7 +1231,7 @@ def run(library: Library, host: str = "127.0.0.1", port: int = 8765, open_browse
     print(tr(f"Sk-kST {__version__} abierto en {url}  (biblioteca: {library.root})", f"Sk-kST {__version__} open at {url}  (library: {library.root})"))
     print(tr("Para cerrarlo: botón «Salir» de la web, o Ctrl+C aquí.", "To close it: the “Quit” button on the web page, or Ctrl+C here."))
     if open_browser:
-        threading.Timer(1.0, lambda: webbrowser.open(url)).start()
+        threading.Thread(target=_open_when_ready, args=(server, url), daemon=True).start()
     try:
         server.run()
     except KeyboardInterrupt:  # Ctrl+C: uvicorn ya ha parado el servidor, solo relanza la interrupción

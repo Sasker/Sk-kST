@@ -72,11 +72,11 @@ browser. To close it, use the **Quit** button at the top right.
 **If you prefer Python** (3.11 or later), with [pipx](https://pipx.pypa.io):
 
 ```
-pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.11.0#subdirectory=tools"
+pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.12.0#subdirectory=tools"
 sk-kst
 ```
 
-(Replace `v0.11.0` with the latest version.)
+(Replace `v0.12.0` with the latest version.)
 
 ## 4. First steps
 
@@ -171,6 +171,10 @@ weights, workout) from what the file says or, if it says nothing, by speed. If i
 the drop-down shown when you pick it in **Activities** or in **Route**; **Automatic** goes back to the
 detected one. Efforts on segments only count on rides: mark an activity as a walk and its efforts are
 removed, and they come back if you change it to a ride.
+
+**Remove an activity.** If you discard a ride on the Karoo, its file stays there and the program cannot know you discarded it. Open
+it in **Route** and, at the end of the panel, press **Remove this activity**: its efforts are removed too, the PR and AVG 6 are worked
+out again, and it is not imported again. The file is moved to the `quitadas` folder, inside the activities one.
 
 **Difficulty.** Every ride has an index, in **Activities** and in **Route**: its kilometres plus the cost of
 climbing (100 m of ascent count as 3.5 km, and more on ramps over 8%). Up to 30 is easy; up to 50, moderate; up

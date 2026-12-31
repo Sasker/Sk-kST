@@ -545,6 +545,40 @@ def test_ctrl_c_closes_without_traceback(monkeypatch, capsys, tmp_path):
     assert main(["--library", str(tmp_path / "lib"), "segment", "list"]) == 130
 
 
+def test_opens_without_waiting(monkeypatch):
+    """Saber si ya está abierto es inmediato y el navegador se abre al atender el servidor, no antes."""
+    import socket
+    import webbrowser
+    from types import SimpleNamespace
+
+    from sk_kst.web import app as web
+
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        s.listen()
+        port = s.getsockname()[1]
+        assert not web._port_free("127.0.0.1", port)
+    assert web._port_free("127.0.0.1", port)
+
+    opened, server = [], SimpleNamespace(started=False)
+    monkeypatch.setattr(webbrowser, "open", opened.append)
+    monkeypatch.setattr(web.time, "sleep", lambda s: setattr(server, "started", True))
+    web._open_when_ready(server, "http://x/")
+    assert opened == ["http://x/"]
+
+
+def test_remove_an_activity(client):
+    c, _ = client
+    files = lambda: [("files", ("a.gpx", gpx_bytes(make_track(ROUTE, 8.0, start_time=day(3))), "application/gpx+xml"))]
+    run_job(c, c.post("/api/activities/import-files", files=files()))
+    a = c.get("/api/activities").json()["activities"][0]
+    assert c.delete(f"/api/activities/{a['id']}").status_code == 200
+    assert c.get("/api/activities").json()["activities"] == []
+    run_job(c, c.post("/api/activities/import-files", files=files()))
+    assert c.get("/api/activities").json()["activities"] == []  # no vuelve
+    assert c.delete(f"/api/activities/{a['id']}").status_code == 404
+
+
 def test_sport_and_athlete_endpoints(client):
     c, _ = client
     data = gpx_bytes(make_track(ROUTE, 8.0, start_time=day(3)))

@@ -192,6 +192,9 @@ Con **capturas** de la web y del Karoo, y las mismas en el `manifest.json` (`scr
   pantalla de Inicio, *Seguimiento* (Resumen y Forma en una tabla por años, meses y salidas), qué ha cambiado al
   sincronizar y tema claro u oscuro. Ideas para después: comparar repeticiones, más datos en Actividades, objetivos del
   año, récords personales, proponer segmentos en subidas repetidas y menú en dos grupos.
+- **v0.12.0 (2026-12-31):** Karoo: el último valor de cada dato, en gris, al cambiar de página y en pausa. PC: subidas que
+  repites, progresión del año y objetivos, repeticiones, filtros y CSV en Actividades, paradas dentro de un segmento,
+  récords, previsión de frescura y menú en dos grupos.
 
 ### Orden propuesto
 

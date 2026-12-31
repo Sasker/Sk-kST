@@ -36,7 +36,9 @@ SAME_START_S = 60.0
 # iguales), mientras que repetir una ruta de verdad no coincide casi nunca (0 %, por el ruido del GPS).
 FP_EVERY = 32  # se guarda ~1 de cada 32 puntos (elegidos por su valor, así se eligen los mismos)
 REPLAY_MATCH = 0.8
-REPLAY_MIN_POINTS = 5
+REPLAY_MIN_POINTS = 5  # con menos muestras (salida corta) se comparan todos sus puntos, leyendo la otra salida
+REPLAY_MIN_FULL = 20  # puntos distintos que hacen falta para esa comparación completa
+REPLAY_READS = 40  # salidas que se leen como mucho para ella, de la más reciente a la más antigua
 SIM_TOLERANCE_S = 2.0  # la misma pasada medida por el Karoo y calculada desde el FIT
 MIN_BARE_S = 300.0  # una actividad sin GPS (pesas, rodillo) tiene que durar al menos esto
 MIN_DISTANCE_M = 200.0  # menos que esto no es una salida (actividad empezada y parada al momento)
@@ -72,6 +74,10 @@ def fingerprint(track: Track) -> list[int]:
         if (la * 7 + lo) % FP_EVERY == 0:
             out.add((la * 1_000_003 + lo) & 0xFFFFFFFF)
     return sorted(out)
+
+
+def _coords(track: Track) -> set[tuple[int, int]]:
+    return {(round(p.lat * 1e6), round(p.lon * 1e6)) for p in track.points}
 
 
 def _parse(ts: str) -> datetime:
@@ -558,11 +564,13 @@ class ActivityStore:
         if not detect_replays:
             return None
         mine = fingerprint(t)
-        if len(mine) < REPLAY_MIN_POINTS:
+        short = _coords(t) if len(mine) < REPLAY_MIN_POINTS else None
+        if short is not None and len(short) < REPLAY_MIN_FULL:
             return None
+        reads = 0
         lat, lon = t.points[0].lat, t.points[0].lon
         fps = self._fingerprints()
-        for a in acts:
+        for a in sorted(acts, key=lambda a: a["started_at"], reverse=True):
             bb = a["bbox"]
             if bb is None:
                 continue
@@ -577,7 +585,17 @@ class ActivityStore:
                 except Exception:
                     continue
             other = set(fp)
-            if sum(h in other for h in mine) >= REPLAY_MATCH * len(mine):
+            same = sum(h in other for h in mine) >= REPLAY_MATCH * len(mine)
+            if same and short is not None:  # con tan pocas muestras (o ninguna) no basta: se miran todos los puntos
+                if reads >= REPLAY_READS:
+                    break
+                reads += 1
+                try:
+                    whole = _coords(read_track(self.path(a)))
+                except Exception:
+                    continue
+                same = len(short & whole) >= REPLAY_MATCH * len(short)
+            if same:
                 return tr(f"reproducción de la salida del {a['started_at'][:10]} (mismas coordenadas)",
                           f"replay of the ride on {a['started_at'][:10]} (same coordinates)")
         return None
@@ -665,6 +683,19 @@ class ActivityStore:
         res.current = ""
         self._apply(segments, res)
         return res
+
+    def remove(self, act_id: str) -> int:
+        """Quita una actividad que no debería contar (una prueba, o una que descartaste en el Karoo, que deja allí el
+        fichero): fuera sus pasadas, rehace PR y Media 6 y no se vuelve a importar. El fichero se aparta en
+        `quitadas/`, por si hiciera falta. Devuelve las pasadas quitadas."""
+        act = self.get(act_id)
+        src = self.path(act)
+        if src.exists():
+            kept = self.root / "quitadas" / f"{act_id}_{src.name}"
+            kept.parent.mkdir(parents=True, exist_ok=True)
+            src.replace(kept)
+        self.remove_copy(act_id, "removed")
+        return self.library.drop_activity_passes(act_id)
 
     def remove_copy(self, act_id: str, reason: str | None = None) -> None:
         """Quita una actividad de la carpeta. Con `reason`, se recuerda para no volver a importarla."""

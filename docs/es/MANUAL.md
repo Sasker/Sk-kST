@@ -71,11 +71,11 @@ navegador. Para cerrarlo, botón **Salir** arriba a la derecha.
 **Si prefieres Python** (3.11 o posterior), con [pipx](https://pipx.pypa.io):
 
 ```
-pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.11.0#subdirectory=tools"
+pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.12.0#subdirectory=tools"
 sk-kst
 ```
 
-(Cambia `v0.11.0` por la última versión.)
+(Cambia `v0.12.0` por la última versión.)
 
 ## 4. Primeros pasos
 
@@ -172,6 +172,10 @@ pesas, entrenamiento) con lo que dice el fichero o, si no dice nada, por la velo
 cámbialo en el desplegable que sale al elegirla en **Actividades** o en **Ruta**; **Automático** vuelve al
 detectado. Las pasadas por los segmentos solo cuentan en bici: si marcas una salida como caminata, sus
 pasadas se quitan, y vuelven si la cambias a bici.
+
+**Quitar una actividad.** Si descartas una salida en el Karoo, el fichero se queda en él y el programa no puede saber que la
+descartaste. Ábrela en **Ruta** y, al final de la ficha, pulsa **Quitar esta actividad**: se quitan también sus pasadas, se rehacen
+el PR y la Media 6, y no se vuelve a importar. El fichero se aparta en la carpeta `quitadas`, dentro de la de actividades.
 
 **Dificultad.** Cada salida en bici lleva un índice, en **Actividades** y en **Ruta**: sus kilómetros más lo que
 cuesta subir (100 m de desnivel cuentan como 3,5 km, y más en rampas de más del 8 %). Hasta 30 es fácil; hasta

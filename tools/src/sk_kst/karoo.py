@@ -184,12 +184,15 @@ def riding() -> bool:
 
 
 def test_windows() -> list[tuple[float, float]]:
-    """Salidas en modo pruebas que apuntó la extensión (epoch inicio, fin)."""
-    raw = _adb("shell", f"cat {REMOTE_ROOT}/test_rides.json 2>/dev/null", check=False).strip()
-    try:
-        rides = json.loads(raw) if raw else []
-    except ValueError:
-        return []
+    """Salidas en modo pruebas que apuntó la extensión (epoch inicio, fin). Se miran las dos variantes: el FIT es
+    el mismo aunque se sincronice con la estable una prueba hecha con la Dev."""
+    rides = []
+    for app in (APP_STABLE, APP_DEV):
+        raw = _adb("shell", f"cat /sdcard/Android/data/{app}/files/test_rides.json 2>/dev/null", check=False).strip()
+        try:
+            rides += json.loads(raw) if raw else []
+        except ValueError:
+            continue
     out = []
     for r in rides:
         start = float(r.get("start", 0))

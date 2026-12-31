@@ -351,6 +351,7 @@ def cmd_karoo_pull(args, lib: Library) -> int:
 
 
 def cmd_ui(args, lib: Library) -> int:
+    print(tr("Abriendo Sk-kST…", "Opening Sk-kST…"), flush=True)  # cargar la web puede tardar en un disco lento
     from .web.app import run
 
     run(lib, port=args.port, open_browser=not args.no_browser)

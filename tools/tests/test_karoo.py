@@ -152,6 +152,38 @@ def test_sync_downloads_skips_replays_checks_and_pushes_forced(tmp_path, segment
         karoo.sync(lib)
 
 
+def test_short_replays_are_detected_and_real_short_rides_are_not(tmp_path):
+    """Una reproducción de 3 minutos deja muy pocas muestras en la huella: se comparan todos sus puntos."""
+    from datetime import timedelta
+
+    from sk_kst.activities import REPLAY_MIN_POINTS, ActivityStore, fingerprint
+    from sk_kst.io.fitwrite import write_fit
+    from sk_kst.model import Track, TrackPoint
+    from sk_kst.synth import DEFAULT_START
+
+    real = make_track(ROUTE, 8.0, start_time=DEFAULT_START)
+    cut = next(k for k in range(10, len(real.points) - 60) if len(fingerprint(Track("x", "x", real.points[k:k + 60]))) < REPLAY_MIN_POINTS)
+
+    def short(shift, days):
+        return Track("r", "r", [TrackPoint(p.lat + shift, p.lon, p.ele, p.time + timedelta(days=days)) for p in real.points[cut:cut + 60]])
+
+    files = [tmp_path / n for n in ("a.fit", "b.fit", "c.fit")]
+    for f, t in zip(files, (real, short(0, 2), short(0.00003, 4))):
+        write_fit(t, f)
+    store = ActivityStore(Library(tmp_path / "lib"))
+    res = store.import_files(files, detect_replays=True)
+    assert [f for f, _ in res.simulated] == ["b.fit"] and len(res.added) == 2
+
+
+def test_test_rides_of_both_variants_count(tmp_path, monkeypatch):
+    from sk_kst import karoo
+
+    fake = FakeKaroo(tmp_path)
+    monkeypatch.setattr(karoo, "_adb", fake.adb)
+    fake.files["/sdcard/Android/data/io.github.sasker.skkst.dev/files/test_rides.json"] = b'[{"start": 100, "end": 200}]'
+    assert karoo.test_windows() == [(100.0, 200.0)]
+
+
 def test_sync_discards_efforts_timed_during_a_replay(tmp_path, segment, monkeypatch):
     """La estable cronometra también las reproducciones: su pasada (sin FIT válido) no debe entrar."""
     from datetime import timedelta

@@ -7,8 +7,15 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
 
 ## Sin publicar
 
+Nada todavía.
+
+## 0.12.0 · 31 de diciembre de 2026
+
 - **Karoo, los datos ya no desaparecen al cambiar de página ni en pausa:** se ve el último valor en gris hasta que llega el
   nuevo, y la pendiente se sigue calculando aunque no esté a la vista.
+- **PC, quitar una actividad** (al final de su ficha, en Ruta): para pruebas o salidas que descartaste en el Karoo, que deja allí el
+  fichero. Además, al sincronizar ya reconoce las reproducciones de pocos minutos.
+- **PC, abre antes:** el programa esperaba unos 2,5 segundos de más al arrancar.
 - **PC, menú en dos grupos:** a la izquierda tus salidas (Inicio, Actividades, Seguimiento) y a la derecha tus segmentos (Mis
   segmentos, Crear, Exportar al Karoo).
 - **PC, previsión de frescura** (en Seguimiento): cómo estarás cada uno de los próximos 14 días si descansas o según las salidas que
@@ -17,7 +24,8 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
   subidas. Si tu última salida tiene alguno, sale en Inicio. Las subidas con una parada ya no cuentan para los vatios de tu umbral.
 - **PC, paradas dentro de un segmento:** si te paras 20 segundos o más, el tiempo y el PR siguen igual, pero la pasada sale marcada
   («⏸ 1:08 parado · 15:25 en marcha») y no cuenta para la Media 6, la tendencia, la Evolución ni el Rendimiento. La primera vez
-  que abras el programa se recalculan solas tus actividades.
+  que abras el programa se recalculan solas tus actividades (unos minutos si tienes cientos); después, sincroniza para que el
+  Karoo tenga las medias nuevas.
 - **PC, Actividades:** la lista enseña también pulso máximo, carga y esfuerzo; se filtra por fechas, distancia, desnivel y carga,
   con los totales de lo filtrado, y se exporta a **CSV**.
 - **PC, repeticiones:** si pasas varias veces por un segmento en la misma salida, la ruta las compara: tiempos, pulso,

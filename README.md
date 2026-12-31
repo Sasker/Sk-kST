@@ -52,11 +52,11 @@ En la **[última versión](https://github.com/Sasker/Sk-kST/releases/latest)**:
 Python 3.11 o posterior en **Windows, Linux y macOS**. Con [pipx](https://pipx.pypa.io):
 
 ```
-pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.11.0#subdirectory=tools"
+pipx install "git+https://github.com/Sasker/Sk-kST.git@v0.12.0#subdirectory=tools"
 sk-kst
 ```
 
-`sk-kst` abre la web en el navegador. Cambia `v0.11.0` por la última versión; para actualizar, repite la
+`sk-kst` abre la web en el navegador. Cambia `v0.12.0` por la última versión; para actualizar, repite la
 orden con `--force`.
 
 ## Documentación

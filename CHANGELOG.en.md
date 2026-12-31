@@ -7,8 +7,15 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.12.0 · 31 December 2026
+
 - **Karoo, data no longer disappears when you change page or pause:** the last value shows in grey until the new one
   arrives, and grade keeps being worked out even when it is not on screen.
+- **PC, remove an activity** (at the end of its panel, in Route): for tests or rides you discarded on the Karoo, which keeps the
+  file. Also, syncing now recognises replays of just a few minutes.
+- **PC, it opens sooner:** the program waited about 2.5 seconds too long on start.
 - **PC, menu in two groups:** your rides on the left (Home, Activities, Tracking) and your segments on the right (My segments,
   Create, Export to Karoo).
 - **PC, freshness forecast** (in Tracking): how you will be on each of the next 14 days if you rest or depending on the rides you plan.
@@ -17,7 +24,8 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
   climbs. If your last ride has one, it shows in Home. Climbs with a stop no longer count towards your threshold watts.
 - **PC, stops inside a segment:** if you stop for 20 seconds or more, the time and the PR stay the same, but the effort is marked
   (“⏸ 1:08 stopped · 15:25 moving”) and does not count for AVG 6, the trend, Progress or Performance. The first time you open
-  the program your activities are recalculated on their own.
+  the program your activities are recalculated on their own (a few minutes if you have hundreds); then sync so that the Karoo gets
+  the new averages.
 - **PC, Activities:** the list also shows maximum heart rate, load and effort; you can filter by dates, distance, elevation and
   load, with the totals of what is filtered, and export it to **CSV**.
 - **PC, repeats:** if you ride a segment several times in the same ride, the route compares them: times, heart rate, rests,
