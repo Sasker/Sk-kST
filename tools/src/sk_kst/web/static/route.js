@@ -70,6 +70,7 @@ function renderRouteSide(d) {
         <span class="pr">${fmtTime(e.time_s)}${e.is_pr ? '<span class="prtag">PR</span>' : ""}</span></div>
       <div class="meta"><span>km ${dec(e.start_m / 1000, 1)} – ${dec(e.end_m / 1000, 1)}</span>
         <span class="${e.delta_pr_s > 0 ? "ab" : "muted"}">${e.is_pr || e.delta_pr_s == null ? "" : fmtDelta(e.delta_pr_s) + " PR"}</span></div>
+      ${e.stop_s ? `<div class="meta"><span>${stopText(e.time_s, e.stop_s)}</span></div>` : ""}
     </div>`).join("");
   $("routeSide").innerHTML = `
     <section>

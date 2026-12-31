@@ -32,9 +32,9 @@ from ..repeats import compare as compare_repeats, other_days
 from ..history import seed_reference
 from ..i18n import set_lang, tr
 from ..io import SUPPORTED, is_supported, iter_activity_files, read_track
-from ..library import Library, media6, now_iso
+from ..library import Library, for_average, media6, now_iso, without_stops
 from ..matcher import find_efforts, iso
-from ..metrics import hr_samples
+from ..metrics import hr_samples, stopped_time
 from ..model import Track
 from ..package import build_package
 from ..segments import SegmentError, SegmentOptions, build_segment, checkpoint_policy
@@ -418,7 +418,7 @@ def create_app(library: Library) -> FastAPI:
         view = segment_view(seg, library.records())
         known = {a["id"] for a in store.all()}
         passes = library.passes(seg_id, seg["version"])
-        recent = {p["achieved_at"] for p in passes[-6:]}  # las que forman la Media 6
+        recent = {p["achieved_at"] for p in for_average(passes)}  # las que forman la Media 6
         pr = view["record"]
         splits = seg.get("splits") or []
         cum = {p["achieved_at"]: split_times(p.get("time_profile"), seg["length_m"], splits) if splits else None
@@ -430,6 +430,7 @@ def create_app(library: Library) -> FastAPI:
             "activity_id": p.get("activity_id") if p.get("activity_id") in known else None,
             "is_pr": pr is not None and p["achieved_at"] == pr["achieved_at"],
             "in_average": p["achieved_at"] in recent,
+            "stop_s": p.get("stop_s") or 0,
             "delta_pr_s": None if pr is None else round(p["time_s"] - pr["time_s"], 1),
             "splits_s": cum[p["achieved_at"]],  # acumulados en cada parcial y en la meta
         } for p in passes]
@@ -476,7 +477,8 @@ def create_app(library: Library) -> FastAPI:
 
     def trend(passes: list[dict]) -> dict | None:
         """Tendencia: media de las 6 últimas pasadas frente a la de las 10 últimas. Si las 6 recientes
-        son más rápidas que el conjunto de 10, estás mejorando. Hacen falta al menos 7 pasadas."""
+        son más rápidas que el conjunto de 10, estás mejorando. Hacen falta al menos 7 pasadas (sin parada)."""
+        passes = without_stops(passes)
         if len(passes) < 7:
             return None
         last6 = [p["time_s"] for p in passes[-6:]]
@@ -792,7 +794,7 @@ def create_app(library: Library) -> FastAPI:
             if r["day"] >= monday and r["load"] and not r["estimated"]:
                 r["intervals"] = intervals_of(r["id"], now_hr)
         repeat = [{"id": s["id"], "name": s["name"], "grade": seg_stats(s)["avg_grade"],
-                   "times": [p["time_s"] for p in library.passes(s["id"], s["version"])[-6:]]} for s in library.segments()]
+                   "times": [p["time_s"] for p in for_average(library.passes(s["id"], s["version"]))]} for s in library.segments()]
         tips = advice(rows, days, now_hr, doc["plan"], now, repeat)
         return {"advice": tips, "today": summary(days, perf_now), "activities": rows, "quarters": quarters, "efforts": efforts, "goals": doc["goals"],
                 "days": [[d["day"], d["load"], d["fitness"], d["fatigue"], d["form"]] for d in days]}
@@ -833,7 +835,8 @@ def create_app(library: Library) -> FastAPI:
                 continue
             done = [e for e in find_efforts(t, s) if e.status == "completed"]
             if len(done) > 1:
-                mine = [{"start_s": (e.started_at - t0).total_seconds(), "time_s": round(e.elapsed_s, 1), "profile": e.time_profile} for e in done]
+                mine = [{"start_s": (e.started_at - t0).total_seconds(), "time_s": round(e.elapsed_s, 1), "profile": e.time_profile,
+                         "stop_s": stopped_time(t, e.started_at, e.elapsed_s)} for e in done]
                 out.append({"segment_id": s["id"], "name": s["name"], "length_m": s["length_m"], **compare_repeats(mine, hr),
                             "others": other_days(library.passes(s["id"], s["version"]), act["id"])})
         return sorted(out, key=lambda r: len(r["reps"]), reverse=True)
@@ -858,7 +861,7 @@ def create_app(library: Library) -> FastAPI:
                     continue
                 efforts.append({
                     "segment_id": s["id"], "name": s["name"], "time_s": round(e.elapsed_s, 1),
-                    "started_at": iso(e.started_at),
+                    "started_at": iso(e.started_at), "stop_s": stopped_time(t, e.started_at, e.elapsed_s),
                     "start_m": dist_at(e.started_at),
                     "end_m": dist_at(e.started_at + timedelta(seconds=e.elapsed_s)),
                     "is_pr": bool(rec and rec["achieved_at"] == iso(e.started_at)),

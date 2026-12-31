@@ -9,6 +9,9 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
 
 - **Karoo, data no longer disappears when you change page or pause:** the last value shows in grey until the new one
   arrives, and grade keeps being worked out even when it is not on screen.
+- **PC, stops inside a segment:** if you stop for 20 seconds or more, the time and the PR stay the same, but the effort is marked
+  (“⏸ 1:08 stopped · 15:25 moving”) and does not count for AVG 6, the trend, Progress or Performance. The first time you open
+  the program your activities are recalculated on their own.
 - **PC, Activities:** the list also shows maximum heart rate, load and effort; you can filter by dates, distance, elevation and
   load, with the totals of what is filtered, and export it to **CSV**.
 - **PC, repeats:** if you ride a segment several times in the same ride, the route compares them: times, heart rate, rests,

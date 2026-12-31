@@ -264,6 +264,7 @@ function renderDetail(d) {
       <td>${fmtDate(p.achieved_at)}<br><span class="muted small">${new Date(p.achieved_at).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })}</span></td>
       <td class="t"><b>${fmtTime(p.time_s)}</b>${p.is_pr ? '<span class="prtag">PR</span>' : ""}
         <br>${deltaTag(p.is_pr ? null : p.delta_pr_s, "PR")}${avg ? deltaTag(p.time_s - avg.time_s, "AVG") : ""}
+        ${p.stop_s ? `<br><span class="muted small" title="${t("Con parada: no cuenta para la tendencia ni la Evolución, ni para la Media 6 si hay bastantes sin ella", "With a stop: not counted in the trend or Progress, nor in AVG 6 if there are enough without one")}">${stopText(p.time_s, p.stop_s)}</span>` : ""}
         ${p.splits_s ? `<br><button class="link small splitToggle" data-split-toggle="${p.achieved_at}" aria-expanded="${SG.openSplits.has(p.achieved_at)}">` +
           `<span class="tri">▸</span> ${t("parciales", "splits")}</button>` : ""}</td>
       <td>${p.in_average ? `<span class="avgtag" title="${t("Cuenta para la Media 6", "Counts towards AVG 6")}">AVG</span>` : ""}</td>
@@ -301,8 +302,8 @@ function renderDetail(d) {
       <div id="evBody"></div></details></section>` : ""}
     <section>
       <h2>${t("Pasadas", "Efforts")} <span class="badge">${passes.length}</span></h2>
-      ${passes.length ? `<p class="hint">${t('Las más recientes arriba. <span class="avgtag">AVG</span> marca las 6 últimas, las que forman la Media 6.',
-          'Most recent on top. <span class="avgtag">AVG</span> marks the last 6, the ones that make up AVG 6.')}</p>
+      ${passes.length ? `<p class="hint">${t('Las más recientes arriba. <span class="avgtag">AVG</span> marca las que forman la Media 6: las 6 últimas sin paradas.',
+          'Most recent on top. <span class="avgtag">AVG</span> marks the ones that make up AVG 6: the last 6 without stops.')}</p>
         <table class="passes"><thead><tr><th></th><th>${t("Fecha", "Date")}</th><th>${t("Tiempo", "Time")}</th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table>`
         : `<p class="muted small">${t('Ninguna todavía. Añade actividades en <a href="#actividades">Actividades</a> o pulsa «Buscar pasadas».',
           'None yet. Add activities in <a href="#actividades">Activities</a> or press “Find efforts”.')}</p>`}
@@ -332,13 +333,14 @@ async function loadEvolution(id) {
     $("evBody").innerHTML = `<p class="muted small">${t("Ninguna pasada tiene pulso: no se puede comparar tu forma.", "No effort has heart rate: your fitness cannot be compared.")}</p>`;
     return;
   }
-  const missing = e.points.filter((p) => !p.same_hr_s).length, at = t(`a ${e.ref_hr} ppm`, `at ${e.ref_hr} bpm`);
+  const stops = e.points.filter((p) => p.stop_s).length, missing = e.points.filter((p) => !p.same_hr_s && !p.stop_s).length, at = t(`a ${e.ref_hr} ppm`, `at ${e.ref_hr} bpm`);
   $("evBody").innerHTML = `${evHeadline(e, at)}
     <div class="evChart"><svg viewBox="0 0 368 170" role="img" aria-label="${t("Tiempo al mismo pulso en cada pasada y mediana de cada año", "Time at the same heart rate for each effort and median of each year")}">${evChart(e)}</svg></div>
     <p class="hint">${t(`Cada punto es una pasada, pasada a tiempo ${at}; la línea, la mediana de cada año. Más arriba es mejor: más rápido con el mismo pulso. Clic en un punto para ver esa salida.`,
       `Each dot is an effort, converted to time ${at}; the line is each year's median. Higher is better: faster at the same heart rate. Click a dot to see that ride.`)}</p>
     ${evTable(e, at)}
-    ${missing ? `<p class="hint">${t(`${plural(missing, "pasada", "pasadas", "", "")} sin pulso o muy suaves: no cuentan ${at}.`, `${plural(missing, "", "", "effort", "efforts")} without heart rate or very easy: not counted ${at}.`)}</p>` : ""}`;
+    ${missing ? `<p class="hint">${t(`${plural(missing, "pasada", "pasadas", "", "")} sin pulso o muy suaves: no cuentan ${at}.`, `${plural(missing, "", "", "effort", "efforts")} without heart rate or very easy: not counted ${at}.`)}</p>` : ""}
+    ${stops ? `<p class="hint">${t(`${plural(stops, "pasada", "pasadas", "", "")} con una parada de 20 segundos o más: no cuentan aquí.`, `${plural(stops, "", "", "effort", "efforts")} with a stop of 20 seconds or more: not counted here.`)}</p>` : ""}`;
 }
 
 function evHeadline(e, at) {

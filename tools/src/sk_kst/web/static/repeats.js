@@ -6,8 +6,10 @@ const repColor = (i) => REP_COLORS[i % REP_COLORS.length];
 
 // Qué dice la tendencia. Hasta un 3 % es lo mismo; hasta un 8 %, el cansancio normal de una serie bien hecha.
 function repeatsVerdict(r) {
-  const n = r.reps.length, p = r.trend_pct, first = r.reps[0], last = r.reps[n - 1], d = Math.abs(Math.round(last.time_s) - Math.round(first.time_s));
-  if (n === 2) return d < first.time_s * 0.02 ? t("Las dos, casi clavadas.", "Both almost identical.") : p > 0 ? t(`La segunda, ${fmtTime(d)} más lenta.`, `The second, ${fmtTime(d)} slower.`) : t(`La segunda, ${fmtTime(d)} más rápida.`, `The second, ${fmtTime(d)} faster.`);
+  const clean = r.reps.filter((x) => !x.stop_s), R = clean.length >= 2 ? clean : r.reps;
+  if (R === r.reps && clean.length < r.reps.length) return t("Con paradas no se pueden comparar.", "With stops they cannot be compared.");
+  const n = R.length, p = r.trend_pct, first = R[0], last = R[n - 1], d = Math.abs(Math.round(last.time_s) - Math.round(first.time_s));
+  if (n === 2 && r.reps.length === 2) return d < first.time_s * 0.02 ? t("Las dos, casi clavadas.", "Both almost identical.") : p > 0 ? t(`La segunda, ${fmtTime(d)} más lenta.`, `The second, ${fmtTime(d)} slower.`) : t(`La segunda, ${fmtTime(d)} más rápida.`, `The second, ${fmtTime(d)} faster.`);
   if (Math.abs(p) <= 3) return t("<b>Muy regulares:</b> ritmo bien elegido.", "<b>Very even:</b> well-chosen pace.");
   if (p < 0) return t("<b>De menos a más:</b> te quedaba margen; puedes empezar algo más fuerte.", "<b>Building up:</b> you had some left; you can start a bit harder.");
   if (p <= 8) return t("<b>Caída normal:</b> el cansancio de unas series bien hechas.", "<b>Normal fade:</b> the fatigue of well-done intervals.");
@@ -18,7 +20,7 @@ function repeatsHTML(list) {
   if (!list || !list.length) return "";
   return list.map((r, k) => {
     const best = Math.min(...r.reps.map((x) => x.time_s)), mean = r.mean_hr;
-    const rows = r.reps.map((x, i) => `<tr><td><i class="repDot" style="background:${repColor(i)}"></i>${i + 1}</td><td class="n"><b>${fmtTime(x.time_s)}</b></td>
+    const rows = r.reps.map((x, i) => `<tr><td><i class="repDot" style="background:${repColor(i)}"></i>${i + 1}</td><td class="n"><b>${fmtTime(x.time_s)}</b>${x.stop_s ? `<br>${stopTag(x.stop_s)}` : ""}</td>
       <td class="n">${x.time_s === best ? `<span class="better">${t("mejor", "best")}</span>` : `<span class="muted">+${fmtTime(x.time_s - best)}</span>`}</td>
       <td class="n">${x.avg_hr ? `${x.avg_hr} <span class="muted">/ ${x.max_hr}</span>` : NONE}</td>
       <td class="n">${x.rest_s === null ? "" : `${fmtTime(x.rest_s)}${x.rest_hr ? ` <span class="muted">→ ${x.rest_hr}</span>` : ""}`}</td></tr>`).join("");

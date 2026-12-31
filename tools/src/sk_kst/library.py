@@ -147,6 +147,9 @@ class Library:
                 if "avg_hr" not in old and e.activity_id:
                     old["avg_hr"] = e.avg_hr
                     changed = True
+                if e.stop_s is not None and "stop_s" not in old:
+                    old["stop_s"] = e.stop_s
+                    changed = True
                 if e.time_profile and not old.get("time_profile"):
                     old["time_profile"] = _profile(e)  # pasadas de antes de los parciales: se completan al buscar
                     changed = True
@@ -154,6 +157,7 @@ class Library:
             lst.append({"segment_version": e.segment_version, "time_s": round(e.elapsed_s, 2), "achieved_at": at,
                         "source": Path(e.source).name if e.source else "karoo", "activity_id": e.activity_id,
                         **({"avg_hr": e.avg_hr} if e.activity_id else {}),
+                        **({"stop_s": e.stop_s} if e.stop_s is not None else {}),
                         **({"time_profile": _profile(e)} if e.time_profile else {})})
             lst.sort(key=lambda p: p["achieved_at"])
             changed = True
@@ -174,27 +178,40 @@ class Library:
             self._save_passes(passes)
 
     @_locked
-    def passes_without_hr(self) -> dict[str, list[tuple[str, float]]]:
-        """{actividad: [(hora, segundos), ...]} de las pasadas guardadas antes de anotar su pulso."""
-        out: dict[str, list[tuple[str, float]]] = {}
-        for lst in self._load_passes().values():
+    def incomplete_passes(self) -> dict[str, list[tuple[str, dict]]]:
+        """{actividad: [(segmento, pasada), ...]} de las guardadas antes de anotar su pulso o sus paradas."""
+        out: dict[str, list[tuple[str, dict]]] = {}
+        for sid, lst in self._load_passes().items():
             for p in lst:
-                if p.get("activity_id") and "avg_hr" not in p:
-                    out.setdefault(p["activity_id"], []).append((p["achieved_at"], p["time_s"]))
+                if p.get("activity_id") and ("avg_hr" not in p or "stop_s" not in p):
+                    out.setdefault(p["activity_id"], []).append((sid, p))
         return out
 
     @_locked
-    def set_passes_hr(self, values: dict[tuple[str, str], float | None]) -> None:
-        """Anota el pulso medio de las pasadas: {(actividad, hora): ppm}. None: no tiene pulso."""
+    def complete_passes(self, values: dict[tuple[str, int, str], dict]) -> None:
+        """Añade lo que faltaba a las pasadas: {(segmento, versión, hora): {avg_hr, stop_s, …}}, y rehace la Media 6."""
         if not values:
             return
         passes = self._load_passes()
-        for lst in passes.values():
+        for sid, lst in passes.items():
             for p in lst:
-                key = (p.get("activity_id"), p["achieved_at"])
-                if key in values:
-                    p["avg_hr"] = values[key]
+                p.update(values.get((sid, p["segment_version"], p["achieved_at"]), {}))
         self._save_passes(passes)
+        self._refresh_recent({sid for sid, _, _ in values})
+
+    def _refresh_recent(self, seg_ids: set[str]) -> None:
+        """Rehace la Media 6 de records.json con el historial (sin las pasadas con parada: [for_average])."""
+        records = self.records()
+        changed = False
+        for sid in seg_ids & set(records):
+            rec = records[sid]
+            pool = [p for p in self.passes(sid, rec["segment_version"]) if p.get("time_profile")]
+            recent = [_only(p) for p in for_average(pool)]
+            if recent and recent != rec.get("recent"):
+                rec["recent"] = recent
+                changed = True
+        if changed:
+            self._save_records(records)
 
     @_locked
     def drop_activity_passes(self, act_id: str) -> int:
@@ -212,15 +229,15 @@ class Library:
             if rec is None or not gone & {p["achieved_at"] for p in [rec, *(rec.get("recent") or [])]}:
                 continue
             own = [p for p in passes[sid] if p["segment_version"] == rec["segment_version"]]
-            pool = {p["achieved_at"]: {k: p[k] for k in ("time_s", "achieved_at", "source", "time_profile")}
-                    for p in [*own, rec, *(rec.get("recent") or [])]
+            # Las del historial al final: son las que saben si hubo parada.
+            pool = {p["achieved_at"]: p for p in [rec, *(rec.get("recent") or []), *own]
                     if p["achieved_at"] not in gone and p.get("time_profile")}
             if not pool:
                 del records[sid]
                 continue
             left = [pool[at] for at in sorted(pool)]
-            records[sid] = {"segment_version": rec["segment_version"], **min(left, key=lambda p: p["time_s"]),
-                            "recent": left[-RECENT_MAX:]}
+            records[sid] = {"segment_version": rec["segment_version"], **_only(min(left, key=lambda p: p["time_s"])),
+                            "recent": [_only(p) for p in for_average(left)]}
         if dropped:
             self._save_passes(passes)
             self._save_records(records)
@@ -251,7 +268,7 @@ class Library:
     @_locked
     def apply_efforts(self, efforts: list[Effort], segments_by_id: dict[str, dict]) -> ApplyResult:
         """Incorpora pasadas completadas: el PR se queda con el mejor tiempo y `recent` con las
-        RECENT_MAX más recientes por fecha (no las mejores). Ignora duplicados y otras versiones."""
+        RECENT_MAX más recientes por fecha (no las mejores), sin las que tienen parada ([for_average]). Ignora duplicados y otras versiones."""
         # Pasadas ya conocidas, también las que salieron de la Media 6 (no se vuelven a contar).
         seen = {(sid, p["segment_version"], p["achieved_at"]) for sid, lst in self._load_passes().items() for p in lst}
         self._add_passes(efforts, segments_by_id)
@@ -275,7 +292,7 @@ class Library:
             recent = cur.get("recent")
             if recent is None:
                 # Entrada anterior a Media 6: su PR fue una pasada real y es la primera del historial.
-                recent = cur["recent"] = [{k: cur[k] for k in ("time_s", "achieved_at", "source", "time_profile")}]
+                recent = cur["recent"] = [_only(cur)]
                 changed = True
             if (e.segment_id, e.segment_version, pas["achieved_at"]) in seen or any(p["achieved_at"] == pas["achieved_at"] for p in recent):
                 continue  # la misma pasada ya estaba (p. ej. al volver a escanear la misma carpeta)
@@ -290,10 +307,29 @@ class Library:
         res.new_records = list(best_new.values())
         if changed:
             self._save_records(records)
+        self._refresh_recent({e.segment_id for e in efforts})
         return res
 
 
 RECENT_MAX = 6
+MIN_CLEAN = 3  # con menos pasadas sin parada, la Media 6 las usa todas: mejor eso que quedarse sin referencia
+PASS_KEYS = ("time_s", "achieved_at", "source", "time_profile")
+
+
+def _only(p: dict) -> dict:
+    """Los campos de una pasada en records.json (los que entiende el Karoo)."""
+    return {k: p[k] for k in PASS_KEYS}
+
+
+def without_stops(passes: list[dict]) -> list[dict]:
+    """Las pasadas que sirven para comparar: sin ninguna parada. Si quedan menos de MIN_CLEAN, todas."""
+    clean = [p for p in passes if not p.get("stop_s")]
+    return clean if len(clean) >= MIN_CLEAN else passes
+
+
+def for_average(passes: list[dict]) -> list[dict]:
+    """Las que forman la Media 6: las últimas RECENT_MAX sin parada. `passes`, por fecha."""
+    return without_stops(passes)[-RECENT_MAX:]
 
 
 @dataclass

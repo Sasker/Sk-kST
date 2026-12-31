@@ -343,7 +343,7 @@ colours.
 |---|---|
 | **Segment** | Name of the next or current segment, and the result when you finish |
 | **Time** | Time inside the segment |
-| **PR** · **AVG 6** | Your best time · the average of your last 6 efforts |
+| **PR** · **AVG 6** | Your best time · the average of your last 6 efforts without stops |
 | **Δ PR** · **Δ AVG 6** | Gap to your PR · to your average, **at the same point** of the segment (![green](../img/color/aviso-verde.svg) faster; ![red](../img/color/aviso-rojo.svg) slower; ![grey](../img/color/aviso-gris.svg) about the same) |
 | **Projection** | Estimated finish time if you keep your pace: what the PR has left, faster or slower depending on how you are doing against it |
 | **Remaining** | Distance to the finish (before starting, to the start). In km: `0.25` is 250 m |
@@ -415,7 +415,12 @@ beeps, alerts, map markers, the cells of the composite fields and WiFi sync.
 ## 8. How it works
 
 - **PR**: your best time on the segment.
-- **AVG 6**: the average of your **last 6 completed efforts**, by date (not the 6 best). It tells you
+- **Stops**: if you are stopped for 20 seconds or more in a row inside the segment, **the time, the PR and the rank do not
+  change**: stopping counts too. But the effort is marked (“⏸ 1:08 stopped · 15:25 moving”) and is not used to compare: not in
+  AVG 6, nor in the trend, Progress, Performance or repeats. The PC works it out: after an effort with a stop, the Karoo's AVG 6
+  may differ until you sync.
+- **AVG 6**: the average of your **last 6 efforts without stops**, by date (not the 6 best). With fewer than three without
+  stops, all of them count. It tells you
   how you are doing *lately*.
 - **Trend**: compares the average of the last 6 with that of the last 10: “↓ improving” or
   “↑ getting slower” and by how much.

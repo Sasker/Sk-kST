@@ -5,7 +5,8 @@ de referencia, suponiendo que lo que rindes crece en proporción a lo que el pul
 
     tiempo a 160 ppm = tiempo · (pulso medio - reposo) / (160 - reposo)
 
-Una pasada suelta engaña (calor, cansancio, paradas): lo que vale es la mediana de muchas.
+Una pasada suelta engaña (calor, cansancio): lo que vale es la mediana de muchas. Las que tienen una parada no
+cuentan: ni restándola serían comparables, porque se sale descansado y con el pulso bajo.
 """
 
 from __future__ import annotations
@@ -55,11 +56,12 @@ def evolution(passes: list[dict], segment: dict, hr_of_year: Callable[[str], dic
         year = p["achieved_at"][:4]
         hr, bpm = hr_of_year(year), p.get("avg_hr")
         same = None
-        if hr and bpm and (bpm - hr["rest"]) / (hr["max"] - hr["rest"]) >= MIN_RESERVE:
+        stop = p.get("stop_s") or 0
+        if hr and bpm and not stop and (bpm - hr["rest"]) / (hr["max"] - hr["rest"]) >= MIN_RESERVE:
             same = p["time_s"] * (bpm - hr["rest"]) / (ref - hr["rest"])
-        wkg = gain / p["time_s"] * 3600 / (200 + 10 * grade) if climb and p["time_s"] >= 180 else None
+        wkg = gain / p["time_s"] * 3600 / (200 + 10 * grade) if climb and not stop and p["time_s"] >= 180 else None
         kg = weight_at(p["achieved_at"])
-        points.append({"achieved_at": p["achieved_at"], "time_s": p["time_s"], "avg_hr": bpm,
+        points.append({"achieved_at": p["achieved_at"], "time_s": p["time_s"], "avg_hr": bpm, "stop_s": stop,
                        "same_hr_s": round(same, 1) if same else None, "activity_id": p.get("activity_id"),
                        "w_kg": round(wkg, 2) if wkg else None, "watts": round(wkg * kg) if wkg and kg else None})
 

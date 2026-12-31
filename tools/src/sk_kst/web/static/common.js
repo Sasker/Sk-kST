@@ -65,6 +65,10 @@ const GRADE_BANDS = [[19, "#7404A8"], [16, "#8E0B1E"], [13, "#D7040A"], [10, "#E
   [4, "#F5E313"], [2, "#B2D40F"], [-2, "#5CC066"], [-6, "#3298C4"], [-10, "#1A74B3"], [-Infinity, "#104F89"]];
 const gradeColor = (g) => GRADE_BANDS.find(([min]) => g >= min)[1];
 
+// Una parada de 20 s o más dentro de un segmento: el tiempo es el que es, pero no sirve para comparar.
+const stopTag = (s) => (s ? `<span class="stopTag" title="${t("Parado", "Stopped")} ${fmtTime(s)}">⏸ ${fmtTime(s)}</span>` : "");
+const stopText = (time, stop) => (stop ? t(`⏸ ${fmtTime(stop)} parado · ${fmtTime(time - stop)} en marcha`, `⏸ ${fmtTime(stop)} stopped · ${fmtTime(time - stop)} moving`) : "");
+
 let toastTimer;
 function toast(msg, error = false) {
   const box = $("toast");

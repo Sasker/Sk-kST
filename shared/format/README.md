@@ -78,7 +78,8 @@ efforts/<segment_id>_<started_at>.json
 Se genera un fichero por intento, completado o abortado (con `abort_reason`). El PC los fusiona:
 
 - el PR se queda con el mejor tiempo;
-- `recent` se queda con las 6 pasadas completadas más recientes;
+- `recent` se queda con las 6 pasadas completadas más recientes (el PC deja fuera las que tienen una parada de 20 s o más,
+  salvo que queden menos de 3; el Karoo aún no las distingue);
 
 y regenera `records.json`.
 

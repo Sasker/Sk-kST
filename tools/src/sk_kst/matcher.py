@@ -48,6 +48,7 @@ class Effort:
     profile_step_m: float = 25.0
     source: str = ""
     activity_id: str | None = None  # actividad guardada en el PC de la que sale (si la hay)
+    stop_s: float | None = None  # segundos parado (ídem). None: no se sabe
     avg_hr: float | None = None  # pulso medio de la pasada (lo pone ActivityStore; no va al Karoo)
 
     def to_json(self) -> dict:

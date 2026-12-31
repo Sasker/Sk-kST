@@ -237,7 +237,7 @@ mismo esfuerzo.
 - En la tabla, por año: mejor tiempo, lo normal (mediana) y, en subidas claras, los W/kg estimados con tu
   peso de entonces.
 
-Un día suelto dice poco (calor, cansancio, una parada): fíjate en los años con varias pasadas.
+Un día suelto dice poco (calor, cansancio): fíjate en los años con varias pasadas. Las que tienen una parada no cuentan.
 
 ![Evolución de un segmento: tiempo al mismo pulso, por pasadas y por años](../img/web-evolucion.png)
 
@@ -343,7 +343,7 @@ estado y sus colores.
 |---|---|
 | **Segmento** | Nombre del próximo segmento o del actual, y el resultado al terminar |
 | **Tiempo** | Tiempo dentro del segmento |
-| **PR** · **Media 6** | Tu mejor tiempo · la media de tus 6 últimas pasadas |
+| **PR** · **Media 6** | Tu mejor tiempo · la media de tus 6 últimas pasadas sin paradas |
 | **Δ PR** · **Δ Media 6** | Diferencia con el PR · con tu media, **en el mismo punto** del segmento (![verde](../img/color/aviso-verde.svg) vas mejor; ![rojo](../img/color/aviso-rojo.svg) peor; ![gris](../img/color/aviso-gris.svg) casi igual) |
 | **Proyección** | Tiempo final estimado si sigues a tu ritmo: lo que le queda al PR, más rápido o más lento según cómo vayas frente a él |
 | **Restante** | Distancia hasta la meta (antes de empezar, hasta el inicio). En km: `0,25` son 250 m |
@@ -416,7 +416,12 @@ sincronización por WiFi.
 ## 8. Cómo funciona
 
 - **PR**: tu mejor tiempo en el segmento.
-- **Media 6 (AVG)**: la media de tus **6 últimas pasadas** completadas, por fecha (no las 6 mejores).
+- **Paradas**: si dentro del segmento estás parado 20 segundos o más seguidos, **el tiempo, el PR y el puesto no cambian**:
+  parar también cuenta. Pero la pasada sale marcada («⏸ 1:08 parado · 15:25 en marcha») y no se usa para comparar: ni en la
+  Media 6, ni en la tendencia, la Evolución, el Rendimiento o las repeticiones. Lo calcula el PC: tras una pasada con parada,
+  la Media 6 del Karoo puede ser otra hasta que sincronices.
+- **Media 6 (AVG)**: la media de tus **6 últimas pasadas** sin paradas, por fecha (no las 6 mejores). Si no llegas a tres sin
+  paradas, cuentan todas.
   Dice cómo vas *últimamente*.
 - **Tendencia**: compara la media de las 6 últimas con la de las 10 últimas: «↓ mejorando» o
   «↑ empeorando» y cuánto.

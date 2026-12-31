@@ -5,11 +5,11 @@ cualquier salida, no solo para la última."""
 
 from __future__ import annotations
 
-from .library import RECENT_MAX
+from .library import for_average
 
 
 def _average(passes: list[dict]) -> float | None:
-    last = passes[-RECENT_MAX:]
+    last = for_average(passes)
     return round(sum(p["time_s"] for p in last) / len(last), 1) if last else None
 
 
@@ -24,7 +24,11 @@ def recap(passes: list[dict], activity_id: str) -> dict | None:
     pr_before = min((p["time_s"] for p in before), default=None)
     is_pr = pr_before is None or best < pr_before
     return {
-        "times_s": [p["time_s"] for p in mine], "best_s": best, "first": not before, "is_pr": is_pr, "pr_before_s": pr_before,
+        "times_s": [p["time_s"] for p in mine], "stops_s": [p.get("stop_s") or 0 for p in mine],
+        "best_stop_s": min(mine, key=lambda p: p["time_s"]).get("stop_s") or 0,
+        # Con parada, no entra en la Media 6 (salvo que no haya bastantes sin ella).
+        "in_average": any(p.get("activity_id") == activity_id for p in for_average(after)),
+        "best_s": best, "first": not before, "is_pr": is_pr, "pr_before_s": pr_before,
         "average_before_s": _average(before), "average_s": _average(after),
         "rank": 1 + sum(p["time_s"] < best for p in before), "total": len(after),
         # La última vez que fuiste igual de rápido o más: «tu mejor tiempo desde…».

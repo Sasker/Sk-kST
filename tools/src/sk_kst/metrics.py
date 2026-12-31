@@ -6,6 +6,7 @@ se recalculan al momento si cambias tu pulso máximo o tu umbral, sin volver a l
 
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right
 from datetime import datetime, timedelta
 
 from .model import Track
@@ -17,15 +18,19 @@ MOVING_WINDOW_S = 10.0
 MOVING_MIN_MPS = 0.8  # 2,9 km/h: por debajo se considera parado (una caminata lenta no lo es)
 HR_GAP_S = 15.0  # un hueco mayor entre muestras (pausa, corte) no cuenta como tiempo con ese pulso
 HR_MIN, HR_MAX = 35, 230  # fuera de aquí es un fallo del sensor
+STOP_MIN_MPS = 0.5  # en un segmento: subir a 2 km/h es ir despacio, no estar parado
+STOP_WINDOW_S = 5.0  # corta: una ventana ancha se come los bordes de la parada
+STOP_MIN_S = 20.0  # paradas más cortas no cuentan: un pie a tierra, un cruce
 PEAK_S = 5.0  # el pulso máximo tiene que durar algo: un pico de un segundo suele ser ruido
 
 
-def moving_flags(t: list[float], dist: list[float]) -> list[bool]:
-    """¿En movimiento en cada tramo entre puntos? Según lo que avanzas en una ventana de 10 s alrededor.
+def moving_flags(t: list[float], dist: list[float], min_mps: float = MOVING_MIN_MPS,
+                 window_s: float = MOVING_WINDOW_S) -> list[bool]:
+    """¿En movimiento en cada tramo entre puntos? Según lo que avanzas en una ventana (10 s) alrededor.
 
     Punto a punto no vale: el Polar graba cada segundo pero solo cambia la posición cada dos, y la mitad
     de los tramos parecían paradas. Comparado con Strava, difiere menos de un 2 % (mediana)."""
-    n, half = len(t), MOVING_WINDOW_S / 2
+    n, half = len(t), window_s / 2
     out, lo, hi = [], 0, 0
     for i in range(1, n):
         if t[i] <= t[i - 1]:
@@ -37,7 +42,7 @@ def moving_flags(t: list[float], dist: list[float]) -> list[bool]:
         hi = max(hi, i)
         while hi < n - 1 and t[hi] < mid + half:
             hi += 1
-        out.append((dist[hi] - dist[lo]) / (t[hi] - t[lo]) >= MOVING_MIN_MPS)
+        out.append((dist[hi] - dist[lo]) / (t[hi] - t[lo]) >= min_mps)
     return out
 
 
@@ -48,6 +53,26 @@ def moving_time(track: Track) -> float:
     t0 = track.points[0].time
     t = [(p.time - t0).total_seconds() for p in track.points]
     return sum(b - a for a, b, on in zip(t, t[1:], moving_flags(t, track.distances())) if on)
+
+
+def stopped_time(track: Track, start: datetime, seconds: float) -> float:
+    """Segundos parado entre dos momentos, sumando solo las paradas de STOP_MIN_S o más seguidos.
+    Un hueco sin puntos y casi sin avanzar (la pausa automática) también es una parada."""
+    t0, cum = track.points[0].time, track.distances()
+    a = (start - t0).total_seconds()
+    b = a + seconds
+    t = [(p.time - t0).total_seconds() for p in track.points]
+    lo, hi = max(0, bisect_left(t, a - MOVING_WINDOW_S) - 1), min(len(t), bisect_right(t, b + MOVING_WINDOW_S) + 1)
+    t, cum = t[lo:hi], cum[lo:hi]
+    total = run = 0.0
+    for x, y, moving in zip(t, t[1:], moving_flags(t, cum, STOP_MIN_MPS, STOP_WINDOW_S)):
+        if y <= x:
+            continue  # dos puntos con la misma hora: ni para ni sigue
+        if moving:
+            total, run = total + (run if run >= STOP_MIN_S else 0.0), 0.0
+        else:
+            run += max(0.0, min(y, b) - max(x, a))
+    return round(total + (run if run >= STOP_MIN_S else 0.0), 1)
 
 
 def hr_samples(track: Track) -> list[tuple[float, float]]:

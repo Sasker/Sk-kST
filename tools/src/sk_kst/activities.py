@@ -23,7 +23,7 @@ from .io import base_name, read_track, track_format
 from .i18n import tr
 from .library import Library, _locked, now_iso
 from .matcher import Effort, find_efforts, iso
-from .metrics import STATS_VERSION, average_hr, hr_metrics, ride_stats
+from .metrics import STATS_VERSION, average_hr, hr_metrics, ride_stats, stopped_time
 from .model import Track
 from .analysis import climb_efforts, difficulty
 from .similar import RouteShape, route_cells, similarity
@@ -251,9 +251,9 @@ class ActivityStore:
         return sorted(out, key=lambda x: (-round(x[1], 2), x[0]["started_at"]))
 
     def outdated(self) -> list[dict]:
-        """Actividades calculadas con una versión anterior, o con pasadas sin su pulso anotado."""
-        no_hr = self.library.passes_without_hr()
-        return [a for a in self.all() if a.get("stats_v") != STATS_VERSION or a["id"] in no_hr]
+        """Actividades calculadas con una versión anterior, o con pasadas sin su pulso o sus paradas anotadas."""
+        todo = self.library.incomplete_passes()
+        return [a for a in self.all() if a.get("stats_v") != STATS_VERSION or a["id"] in todo]
 
     def complete_stats(self, res: ImportResult | None = None) -> ImportResult:
         """Recalcula las actividades de `outdated` leyendo su fichero una vez. Progreso en `res`."""
@@ -262,8 +262,9 @@ class ActivityStore:
         res.files = len(todo)
         pending: dict[str, dict] = {}
         measures: dict[str, dict] = {}
-        no_hr = self.library.passes_without_hr()
-        passes_hr: dict[tuple[str, str], float | None] = {}
+        incomplete = self.library.incomplete_passes()
+        segments = {s["id"]: s for s in self.library.segments()}
+        completed: dict[tuple[str, int, str], dict] = {}
 
         def flush() -> None:
             if not pending:
@@ -274,8 +275,8 @@ class ActivityStore:
                     a.update(pending[a["id"]])
             self._write(doc)
             self._save_measures(measures)
-            self.library.set_passes_hr(passes_hr)
-            passes_hr.clear()
+            self.library.complete_passes(completed)
+            completed.clear()
             pending.clear()
             measures.clear()
 
@@ -285,8 +286,15 @@ class ActivityStore:
                 t = read_track(self.path(a))
                 pending[a["id"]] = _computed(t, a["distance_m"])
                 measures[a["id"]] = _measured(t)
-                for at, secs in no_hr.get(a["id"], []):
-                    passes_hr[a["id"], at] = average_hr(t, _parse(at), secs)
+                for sid, p in incomplete.get(a["id"], []):
+                    at, ver = _parse(p["achieved_at"]), p["segment_version"]
+                    new = {"avg_hr": average_hr(t, at, p["time_s"]), "stop_s": stopped_time(t, at, p["time_s"])}
+                    seg = segments.get(sid)
+                    if not p.get("time_profile") and seg and seg["version"] == ver:  # de antes de guardarlo: la Media 6 lo necesita
+                        same = next((e for e in find_efforts(t, seg) if e.status == "completed" and iso(e.started_at) == p["achieved_at"]), None)
+                        if same and same.time_profile:
+                            new["time_profile"] = {"step_m": same.profile_step_m, "t": [round(x, 2) for x in same.time_profile]}
+                    completed[sid, ver, p["achieved_at"]] = new
             except Exception as exc:  # fichero desaparecido o dañado: seguir con el resto
                 res.errors.append((a["file"], str(exc)))
             res.done = n
@@ -610,6 +618,7 @@ class ActivityStore:
             for e in find_efforts(t, s):
                 e.activity_id = act["id"]
                 e.avg_hr = average_hr(t, e.started_at, e.elapsed_s)
+                e.stop_s = stopped_time(t, e.started_at, e.elapsed_s) if e.status == "completed" else None
                 res.efforts.append(e)
 
     def _scan(self, items: list[tuple[dict, Track]], segments: list[dict], res: ImportResult) -> None:

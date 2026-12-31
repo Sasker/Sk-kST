@@ -12,7 +12,9 @@ function recapText(s) {
     bits.push(t(`${s.rank}.ª mejor de ${s.total}, a ${fmtTime(s.best_s - s.pr_before_s)} de tu PR`, `No. ${s.rank} of ${s.total}, ${fmtTime(s.best_s - s.pr_before_s)} off your PR`));
     if (ago > 60) bits.push(t(`tu mejor tiempo desde ${monthYear(s.better_at)}`, `your best time since ${monthYear(s.better_at)}`));
   }
-  if (s.average_before_s !== null) {
+  if (s.best_stop_s) bits.unshift(stopText(s.best_s, s.best_stop_s));
+  if (s.stops_s.some(Boolean) && !s.in_average) bits.push(t("con parada: no cuenta para la Media 6", "with a stop: not counted in AVG 6"));
+  else if (s.average_before_s !== null) {
     const d = Math.round(s.average_s) - Math.round(s.average_before_s);
     bits.push(d ? t(`Media 6: ${fmtTime(s.average_s)} (<span class="${d < 0 ? "better" : "ab"}">${d < 0 ? "baja" : "sube"} ${fmtTime(Math.abs(d))}</span>)`,
       `AVG 6: ${fmtTime(s.average_s)} (<span class="${d < 0 ? "better" : "ab"}">${d < 0 ? "down" : "up"} ${fmtTime(Math.abs(d))}</span>)`)
@@ -24,7 +26,7 @@ function recapHTML(segs, ride) {
   if (!segs.length) return `<p class="muted small">${t("No pasa por ninguno de tus segmentos.", "It does not go through any of your segments.")}</p>`;
   return [...segs].sort((a, b) => b.is_pr - a.is_pr || b.times_s.length - a.times_s.length).map((s) => `<div class="recap" data-go="segmentos/${s.id}">
     <div class="top"><b>${esc(s.name)}</b><b>${fmtTime(s.best_s)}${s.is_pr ? '<span class="prtag">PR</span>' : ""}</b></div>
-    ${s.times_s.length > 1 ? `<p>${t(`${s.times_s.length} pasadas`, `${s.times_s.length} efforts`)}: ${s.times_s.map((x) => fmtTime(x)).join(" · ")} · <a href="#ruta/${ride}">${t("Compararlas", "Compare them")}</a></p>` : ""}
+    ${s.times_s.length > 1 ? `<p>${t(`${s.times_s.length} pasadas`, `${s.times_s.length} efforts`)}: ${s.times_s.map((x, i) => fmtTime(x) + (s.stops_s[i] ? ` ${stopTag(s.stops_s[i])}` : "")).join(" · ")} · <a href="#ruta/${ride}">${t("Compararlas", "Compare them")}</a></p>` : ""}
     <p>${recapText(s)}</p></div>`).join("");
 }
 // Las salidas nuevas al sincronizar, cada una con lo que cambió.
