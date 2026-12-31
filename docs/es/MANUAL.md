@@ -313,6 +313,15 @@ Si tu última salida tiene algún récord, sale con una ★ en **Inicio**.
   dice. Elige cuántos días puedes salir (si no, usa lo que sueles) y por dónde. Si no quieres mejorar, pulsa
   **No me interesa** y desaparece.
 
+**Previsión de frescura.** Los próximos 14 días, cada uno con la frescura con la que saldrías ese día. Sin tocar nada, supone que
+descansas y te dice desde cuándo estarás fresco (también en **Inicio**). Elige en qué días piensas salir y si será suave, normal o
+fuerte, y verás cómo llegas a cada salida: sirve para decidir qué hacer antes de un día importante.
+
+- **Suave** es una hora y cuarto tranquila; **normal** y **fuerte** se calculan con tus salidas en bici del último año.
+- Solo mira la carga. Lo que elijas se guarda en el navegador y no cambia nada más.
+
+![Previsión de frescura con tres salidas planeadas](../img/web-prevision.png)
+
 ![Seguimiento: estado de hoy, tabla por años y meses, y consejos](../img/web-seguimiento.png)
 
 En **Gráficas**, elige de 3 meses a todo el historial. Pasa el ratón para ver cada día y haz clic para abrir su salida.

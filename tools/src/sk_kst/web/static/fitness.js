@@ -54,6 +54,7 @@ function renderFitness() {
     </div>`;
   $("fitBody").innerHTML = `
     ${tipsHTML(FT.data.advice)}
+    <section class="fitPanel" id="forecastBox"></section>
     <div class="tableHead charts"><h2>${t("Gráficas", "Charts")}</h2><span id="fitRange" class="segmented">${RANGES.map(([m, l]) => `<button data-months="${m}" aria-pressed="${m === FT.months}">${l}</button>`).join("")}</span></div>
     ${FT.data.quarters.length > 1 ? `<section class="fitPanel">
       <h3>${t("Rendimiento en tus segmentos", "Performance on your segments")}</h3>
@@ -73,6 +74,7 @@ function renderFitness() {
     </section>
     <p class="hint">${t("El entrenamiento mide cuánto entrenas, no lo rápido que vas: una pausa lo baja aunque sigas rindiendo. Lo rápido que vas es el rendimiento. 100 puntos de carga son una hora a tu umbral. Las actividades sin pulso cuentan con lo normal de su tipo. Es una orientación, no un consejo médico.",
       "Training measures how much you train, not how fast you are: a break lowers it even if you still perform. How fast you are is the performance. 100 load points are one hour at your threshold. Activities without heart rate count as usual for their type. It is a guide, not medical advice.")}</p>`;
+  drawForecast();
   drawFitness();
 }
 

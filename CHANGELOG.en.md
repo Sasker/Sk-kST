@@ -9,6 +9,8 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
 
 - **Karoo, data no longer disappears when you change page or pause:** the last value shows in grey until the new one
   arrives, and grade keeps being worked out even when it is not on screen.
+- **PC, freshness forecast** (in Tracking): how you will be on each of the next 14 days if you rest or depending on the rides you plan.
+  Home tells you from which day you will be fresh.
 - **PC, records** (in Tracking): your best ever and of the last 12 months by ride, week and month, of sustained heart rate and on
   climbs. If your last ride has one, it shows in Home. Climbs with a stop no longer count towards your threshold watts.
 - **PC, stops inside a segment:** if you stop for 20 seconds or more, the time and the PR stay the same, but the effort is marked

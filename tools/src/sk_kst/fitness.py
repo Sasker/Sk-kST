@@ -20,6 +20,7 @@ DEFAULT_PER_HOUR = {"bike": 60, "indoor": 55, "hike": 20, "run": 65, "swim": 50,
 
 # Frescura en % de la forma: con poca forma, los mismos puntos de diferencia cansan más.
 RECENT_DAYS = 90  # el rendimiento de ahora: las pasadas de los últimos tres meses
+EASY_RIDE = 55  # carga de una hora y cuarto suave, unos 45 puntos por hora
 STATES = ((-60, "overloaded"), (-20, "loaded"), (15, "balanced"), (45, "fresh"))
 
 
@@ -67,6 +68,24 @@ def series(acts: list[dict], today: date) -> list[dict]:
 def state(form: float, fitness: float) -> str:
     pct = form / max(10.0, fitness) * 100
     return next((name for limit, name in STATES if pct < limit), "idle")
+
+
+def forecast(acts: list[dict], days: list[dict]) -> dict:
+    """Lo que hace falta para prever la frescura; la web calcula los días según lo que piense hacer cada uno.
+
+    `loads`: una salida suave (la de los consejos) y una normal y una fuerte **de las tuyas** (de las de bici con
+    pulso de los últimos 12 meses).
+    `today_free`: hoy aún no hay nada apuntado, así que también se puede planear."""
+    last = days[-1]
+    since = (date.fromisoformat(last["day"]) - timedelta(days=365)).isoformat()
+    loads = sorted(a["load"] for a in acts if a["sport"] == "bike" and a["day"] > since and not a["estimated"] and a["hours"] >= 0.5)
+    if len(loads) >= 8:
+        usual, hard = (round(loads[round(q * (len(loads) - 1))]) for q in (0.5, 0.85))
+    else:
+        usual, hard = 90, 150  # pocas salidas: hora y media a ritmo normal y una larga
+    picked = [min(EASY_RIDE, usual), usual, hard]
+    return {"day": last["day"], "fitness": last["fitness"], "fatigue": last["fatigue"], "loads": picked, "own": len(loads) >= 8,
+            "today_free": not any(a["day"] == last["day"] for a in acts), "tau": [FITNESS_DAYS, FATIGUE_DAYS], "states": STATES}
 
 
 def performance(evolutions: list[dict], today: date) -> tuple[list[dict], list[list], dict | None]:

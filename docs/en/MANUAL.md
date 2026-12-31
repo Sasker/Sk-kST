@@ -314,6 +314,15 @@ If your last ride has a record, it shows with a ★ in **Home**.
   the figure behind it. Choose how many days you can ride (otherwise, your usual) and where. If you do not want
   to improve, press **Not interested** and it goes away.
 
+**Freshness forecast.** The next 14 days, each with the freshness you would start that day with. If you touch nothing, it assumes you
+rest and tells you from when you will be fresh (also in **Home**). Pick the days you plan to ride and whether they will be easy, usual
+or hard, and you will see how you reach each ride: useful to decide what to do before an important day.
+
+- **Easy** is a relaxed hour and a quarter; **usual** and **hard** are worked out from your bike rides of the last year.
+- It only looks at load. What you pick is kept in the browser and changes nothing else.
+
+![Freshness forecast with three planned rides](../img/web-prevision.png)
+
 ![Tracking: today's status, table by years and months, and tips](../img/web-seguimiento.png)
 
 Choose from 3 months to your whole history at the top. Hover to see each day and click to open its ride. It is

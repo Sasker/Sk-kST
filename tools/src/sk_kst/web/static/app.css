@@ -404,3 +404,13 @@ table.bests .n { white-space: nowrap; }
 .bestRow:hover { background: var(--hover); }
 .bestTop ol { margin: 0 0 4px; padding-left: 34px; font-size: 12.5px; }
 .bestLine { margin: 6px 0; }
+/* Previsión de frescura: una casilla por día, con el color de su estado arriba */
+.forecast { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
+.fDay { --c: var(--neutral); border: 1px solid var(--border); border-top: 7px solid var(--c); border-radius: 8px; padding: 6px 4px; text-align: center; min-width: 0; }
+.fDay > * { display: block; }
+.fDay span, .fDay small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.fDay b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.fDay select { width: 100%; margin-top: 4px; padding: 2px; font-size: 12px; }
+.fDay.overloaded { --c: var(--bad); } .fDay.loaded { --c: #f47230; } .fDay.fresh { --c: var(--ok); } .fDay.idle { --c: #5b93f0; }
+@media (max-width: 1150px) { .forecast { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .forecast { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

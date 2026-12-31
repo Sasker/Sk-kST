@@ -77,7 +77,7 @@ function stateHTML() {
   const cell = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`, [name, why] = STATE_TEXT[n.state];
   return `<section class="fitPanel"><h3>${t("Cómo estás", "How you are")}</h3><div class="stats">
     ${cell(n.performance ? n.performance.index : "--", t("rendimiento", "performance"))}${cell(n.fitness, t("entrenamiento", "training"))}${cell(signed(n.form), t("frescura", "freshness"))}</div>
-    <p class="small"><b>${name}</b>: ${why}. <a href="#seguimiento">${t("Ver seguimiento", "See tracking")}</a></p></section>`;
+    <p class="small"><b>${name}</b>: ${why}. ${restText()} <a href="#seguimiento">${t("Ver seguimiento", "See tracking")}</a></p></section>`;
 }
 
 function weekHTML() {

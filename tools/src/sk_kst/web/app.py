@@ -27,7 +27,7 @@ from ..advice import MAX_DAYS, PLACES, advice
 from ..athlete import Athlete, AthleteError, estimate_hr, estimate_power, hr_for_year, power_for_year
 from ..bests import HR_MINUTES, bests
 from ..evolution import evolution
-from ..fitness import fill_missing, performance, series, summary
+from ..fitness import fill_missing, forecast, performance, series, summary
 from ..recap import recap
 from ..repeats import compare as compare_repeats, other_days
 from ..history import seed_reference
@@ -797,7 +797,7 @@ def create_app(library: Library) -> FastAPI:
         repeat = [{"id": s["id"], "name": s["name"], "grade": seg_stats(s)["avg_grade"],
                    "times": [p["time_s"] for p in for_average(library.passes(s["id"], s["version"]))]} for s in library.segments()]
         tips = advice(rows, days, now_hr, doc["plan"], now, repeat)
-        return {"advice": tips, "today": summary(days, perf_now), "activities": rows, "quarters": quarters, "efforts": efforts, "goals": doc["goals"],
+        return {"advice": tips, "today": summary(days, perf_now), "forecast": forecast(rows, days), "activities": rows, "quarters": quarters, "efforts": efforts, "goals": doc["goals"],
                 "days": [[d["day"], d["load"], d["fitness"], d["fatigue"], d["form"]] for d in days]}
 
     @app.get("/api/bests")

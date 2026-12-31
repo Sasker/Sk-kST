@@ -5,7 +5,7 @@ from datetime import date, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from sk_kst.fitness import fill_missing, performance, series, state, summary
+from sk_kst.fitness import fill_missing, forecast, performance, series, state, summary
 from sk_kst.library import Library
 
 START = date(2025, 1, 1)
@@ -75,6 +75,17 @@ def test_summary():
     assert s["state"] == "idle" or s["fitness"] <= 1  # medio año parado
     assert s["peak_pct"] <= 2 and s["performance"] is None
     assert s["peak"] == 50 and s["peak_day"].startswith("2025-07")
+
+
+def test_forecast_uses_your_own_rides():
+    few = fill_missing([act(0, 50), act(3, 80)])
+    f = forecast(few, series(few, START + timedelta(days=5)))
+    assert f["loads"] == [55, 90, 150] and not f["own"] and f["today_free"]
+    many = fill_missing([act(n * 3, 10 * (n + 1)) for n in range(11)] + [act(1, 999, "run"), act(2, 1, hours=0.2)])
+    days = series(many, START + timedelta(days=30))
+    f = forecast(many, days)
+    assert f["loads"] == [55, 60, 90] and f["own"] and not f["today_free"]
+    assert (f["fitness"], f["fatigue"], f["day"]) == (days[-1]["fitness"], days[-1]["fatigue"], days[-1]["day"])
 
 
 def test_endpoint(tmp_path):
