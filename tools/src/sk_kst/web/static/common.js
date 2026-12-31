@@ -413,7 +413,10 @@ function route() {
   if (name === "resumen" || name === "forma") name = "seguimiento"; // las pestañas de antes de la 0.11
   const tab = App.tabs[name] ? name : "inicio";
   for (const el of document.querySelectorAll("main.tab")) el.hidden = el.id !== `tab-${tab}`;
-  for (const a of document.querySelectorAll("#tabs a")) a.classList.toggle("active", a.dataset.tab === tab);
+  for (const a of document.querySelectorAll("#tabs a")) {
+    a.classList.toggle("active", a.dataset.tab === tab);
+    if (a.dataset.tab === tab) a.scrollIntoView({ block: "nearest", inline: "nearest" }); // en ventanas estrechas el menú no cabe
+  }
   App.current = tab;
   App.tabs[tab].show(arg || null);
 }

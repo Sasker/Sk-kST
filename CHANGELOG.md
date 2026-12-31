@@ -9,6 +9,8 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
 
 - **Karoo, los datos ya no desaparecen al cambiar de página ni en pausa:** se ve el último valor en gris hasta que llega el
   nuevo, y la pendiente se sigue calculando aunque no esté a la vista.
+- **PC, menú en dos grupos:** a la izquierda tus salidas (Inicio, Actividades, Seguimiento) y a la derecha tus segmentos (Mis
+  segmentos, Crear, Exportar al Karoo).
 - **PC, previsión de frescura** (en Seguimiento): cómo estarás cada uno de los próximos 14 días si descansas o según las salidas que
   pienses hacer. Inicio dice desde qué día estarás fresco.
 - **PC, récords** (en Seguimiento): lo mejor de siempre y de los últimos 12 meses por salida, semana y mes, de pulso sostenido y en

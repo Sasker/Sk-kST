@@ -23,14 +23,18 @@
 <header>
   <div class="brand"><span class="logo">Sk</span>-kST</div>
   <nav id="tabs">
-    <a href="#inicio" data-tab="inicio" data-en="Home">Inicio</a>
-    <a href="#crear" data-tab="crear" data-en="Create segments">Crear segmentos</a>
-    <a href="#segmentos" data-tab="segmentos"><span data-en="My segments">Mis segmentos</span> <span id="segCountTab" class="badge"></span></a>
-    <a href="#actividades" data-tab="actividades"><span data-en="Activities">Actividades</span> <span id="actCountTab" class="badge"></span></a>
-    <a href="#seguimiento" data-tab="seguimiento" data-en="Tracking">Seguimiento</a>
-    <a href="#ruta" data-tab="ruta" id="routeTabLink" hidden data-en="Route">Ruta</a>
-    <a href="#comparar" data-tab="comparar" id="compareTabLink" hidden data-en="Compare">Comparar</a>
-    <a href="#exportar" data-tab="exportar" data-en="Export to Karoo">Exportar al Karoo</a>
+    <div role="group" aria-label="Tus salidas" data-en-aria-label="Your rides">
+      <a href="#inicio" data-tab="inicio" data-en="Home">Inicio</a>
+      <a href="#actividades" data-tab="actividades"><span data-en="Activities">Actividades</span> <span id="actCountTab" class="badge"></span></a>
+      <a href="#seguimiento" data-tab="seguimiento" data-en="Tracking">Seguimiento</a>
+      <a href="#ruta" data-tab="ruta" id="routeTabLink" hidden data-en="Route">Ruta</a>
+      <a href="#comparar" data-tab="comparar" id="compareTabLink" hidden data-en="Compare">Comparar</a>
+    </div>
+    <div role="group" aria-label="Segmentos" data-en-aria-label="Segments">
+      <a href="#segmentos" data-tab="segmentos"><span data-en="My segments">Mis segmentos</span> <span id="segCountTab" class="badge"></span></a>
+      <a href="#crear" data-tab="crear" data-en="Create segments">Crear segmentos</a>
+      <a href="#exportar" data-tab="exportar" data-en="Export to Karoo">Exportar al Karoo</a>
+    </div>
   </nav>
   <a id="updateBanner" class="update" hidden target="_blank" rel="noopener"></a>
   <div id="libinfo" class="muted"></div>

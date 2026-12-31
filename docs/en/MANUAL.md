@@ -145,14 +145,17 @@ are not duplicated.
 
 ## 6. The PC program
 
+The menu has two groups: on the left, **your rides** (Home, Activities and Tracking; Route and Compare show up when you open one);
+on the right, **your segments** (My segments, Create segments and Export to Karoo).
+
 | Tab | What it has |
 |---|---|
 | **Home** | Your last ride and **what it changed** on your segments (PR, rank among all your efforts and AVG 6), how you are, the week, and the month and year against last year's up to the same date. You can sync from here too |
-| **Create segments** | Open a route, mark start and finish, name and save. **＋ New segment** starts another one on the same route; the list below lets you edit an existing one |
-| **My segments** | All your segments on the map. When you pick one: only that stretch, coloured by grade, with its direction marked; its profile; **PR**, **AVG** (last 6) and the **trend**; its **splits**; and **all your efforts**, most recent on top, with their gap to the PR and to the AVG, their sector times and **View route** |
 | **Activities** | Your ride folders and the list of all your activities (distance, time, average speed, heart rate, elevation, load, effort, difficulty and efforts on segments). One click shows its route on the map below so you can recognise it; double-click or **View** opens it in **Route** |
 | **Tracking** | How you are today, your totals and performance by **years, months and rides**, the tips for the week, the charts and the **athlete profile** |
 | **Route** | A whole ride: map, profile coloured by grade, figures and the segments it goes through. You can give it your own **name or description** (file names are usually “Ride” or the device's) |
+| **My segments** | All your segments on the map. When you pick one: only that stretch, coloured by grade, with its direction marked; its profile; **PR**, **AVG** (last 6) and the **trend**; its **splits**; and **all your efforts**, most recent on top, with their gap to the PR and to the AVG, their sector times and **View route** |
+| **Create segments** | Open a route, mark start and finish, name and save. **＋ New segment** starts another one on the same route; the list below lets you edit an existing one |
 | **Export to Karoo** | Sync, pair over WiFi and Karoo status (USB / WiFi) |
 
 At the top right you choose the **theme**: light, dark or automatic (your browser's). It is remembered.

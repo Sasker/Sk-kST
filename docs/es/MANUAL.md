@@ -146,14 +146,17 @@ no se duplican.
 
 ## 6. El programa del PC
 
+El menú tiene dos grupos: a la izquierda, **tus salidas** (Inicio, Actividades y Seguimiento; Ruta y Comparar aparecen al abrir una);
+a la derecha, **tus segmentos** (Mis segmentos, Crear segmentos y Exportar al Karoo).
+
 | Pestaña | Qué tiene |
 |---|---|
 | **Inicio** | Tu última salida y **qué cambió** en tus segmentos (PR, puesto entre todas tus pasadas y Media 6), cómo estás, la semana, y el mes y el año frente a los del año pasado a la misma fecha. Desde aquí también se sincroniza |
-| **Crear segmentos** | Abrir una ruta, marcar inicio y final, nombrar y guardar. **＋ Nuevo segmento** empieza otro sobre la misma ruta; la lista de abajo sirve para editar uno existente |
-| **Mis segmentos** | Todos tus segmentos en el mapa. Al elegir uno: solo ese tramo, coloreado por pendiente, con el sentido marcado; su perfil; **PR**, **AVG** (Media 6) y la **tendencia**; sus **parciales**; y **todas tus pasadas**, las más recientes arriba, con su diferencia frente al PR y a la AVG, sus tiempos por tramo y **Ver ruta** |
 | **Actividades** | Tus carpetas de salidas y la lista de todas tus actividades (distancia, tiempo, velocidad media, pulso, desnivel, carga, esfuerzo, dificultad y pasadas por segmentos). Un clic muestra su ruta en el mapa de abajo, para reconocerla; doble clic o **Ver** la abre en **Ruta** |
 | **Seguimiento** | Cómo estás hoy, tus totales y tu rendimiento por **años, meses y salidas**, los consejos de la semana, las gráficas y el **perfil deportivo** |
 | **Ruta** | Una salida completa: mapa, perfil coloreado por pendiente, datos y los segmentos por los que pasa. Puedes ponerle un **nombre o descripción** propios (los de los ficheros suelen ser «Salida» o el del aparato) |
+| **Mis segmentos** | Todos tus segmentos en el mapa. Al elegir uno: solo ese tramo, coloreado por pendiente, con el sentido marcado; su perfil; **PR**, **AVG** (Media 6) y la **tendencia**; sus **parciales**; y **todas tus pasadas**, las más recientes arriba, con su diferencia frente al PR y a la AVG, sus tiempos por tramo y **Ver ruta** |
+| **Crear segmentos** | Abrir una ruta, marcar inicio y final, nombrar y guardar. **＋ Nuevo segmento** empieza otro sobre la misma ruta; la lista de abajo sirve para editar uno existente |
 | **Exportar al Karoo** | Sincronizar, emparejar por WiFi y estado del Karoo (cable / WiFi) |
 
 Arriba a la derecha eliges el **tema**: claro, oscuro o automático (el de tu navegador). Se recuerda.
