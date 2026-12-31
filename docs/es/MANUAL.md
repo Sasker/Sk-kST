@@ -350,6 +350,9 @@ estado y sus colores.
 | **Marcha** | Marcha del cambio electrónico. Fondo ![naranja](../img/color/naranja.svg) naranja con batería baja y ![rojo](../img/color/rojo.svg) rojo si es crítica |
 | **Compuestos** | Varios datos en un hueco: PR \| AVG, Δ PR \| Δ AVG, Triple, HUD, Panel, **Libre 3, 4 y 6**, Segmento + progreso y **Segmento + HUD3, HUD4 y HUD6** (progreso arriba y casillas debajo). En los configurables eliges el dato de cada casilla en la app Sk-kST |
 
+Un dato de la salida **en gris** es el último que hubo, no uno de ahora: pasa en pausa y un instante al volver a la
+página. Si en marcha un sensor deja de mandar datos, a los 10 segundos sale `--`.
+
 Colores de la pendiente, los mismos en **Desnivel**, en **Perfil** y en los perfiles del programa del PC:
 
 ![Colores según la pendiente y perfil de ejemplo](../img/pendiente-colores.svg)

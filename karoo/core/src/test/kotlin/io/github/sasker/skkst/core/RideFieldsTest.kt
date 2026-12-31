@@ -90,6 +90,17 @@ class RideFieldsTest {
     }
 
     @Test
+    fun oldValuesAreGrey() {
+        val r = RideData(heartRate = 150, speedMs = 5.0, gear = GearReading(1, 1, 9), profile = RideProfile(hrZoneMax = listOf(120, 160, 190)))
+        val old = r.copy(stale = setOf(FieldId.HEART_RATE, FieldId.GEAR, FieldId.TEMPERATURE))
+        assertEquals("150" to Swatch.MUTED, view(FieldId.HEART_RATE, old).let { it.value to it.swatch })
+        assertNull(view(FieldId.SPEED, old).swatch, "la velocidad sí es de ahora")
+        assertNull(view(FieldId.TEMPERATURE, old).swatch, "sin valor no hay gris")
+        assertEquals(Swatch.MUTED, view(FieldId.GEAR, old).swatch)
+        assertEquals(Swatch.RED, view(FieldId.GEAR, old.copy(battery = ShiftBattery.CRITICAL)).swatch, "el aviso de batería manda")
+    }
+
+    @Test
     fun gradeIsSmoothedOver30Metres() {
         val t = GradeTracker()
         var r: GradeReading? = null
@@ -125,10 +136,11 @@ class RideFieldsTest {
     fun previewsShowEveryColor() {
         val nine = RideProfile(hrZoneMax = (1..9).map { 100 + it * 10 })
         val samples = Previews.ride(nine)
-        assertEquals(9, samples.map { view(FieldId.HEART_RATE, it).swatch }.toSet().size)
-        assertEquals(9, samples.map { view(FieldId.TEMPERATURE, it).swatch }.toSet().size)
-        assertEquals(11, samples.map { view(FieldId.GRADE, it).swatch }.toSet().size)
-        assertEquals(setOf(null, Swatch.ORANGE, Swatch.RED), samples.map { view(FieldId.GEAR, it).swatch }.toSet())
+        // Todos sus colores, más el gris de la pausa.
+        assertEquals(9 + 1, samples.map { view(FieldId.HEART_RATE, it).swatch }.toSet().size)
+        assertEquals(9 + 1, samples.map { view(FieldId.TEMPERATURE, it).swatch }.toSet().size)
+        assertEquals(11 + 1, samples.map { view(FieldId.GRADE, it).swatch }.toSet().size)
+        assertEquals(setOf(null, Swatch.ORANGE, Swatch.RED, Swatch.MUTED), samples.map { view(FieldId.GEAR, it).swatch }.toSet())
         assertTrue(Previews.ride(RideProfile()).all { view(FieldId.HEART_RATE, it).swatch != null })
     }
 }

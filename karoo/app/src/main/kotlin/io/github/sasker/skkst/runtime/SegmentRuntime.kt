@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -105,8 +106,10 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
     /** Zonas de pulso y unidades del perfil del Karoo. */
     val rideProfile: StateFlow<RideProfile> = _rideProfile.asStateFlow()
 
+    private val phase = MutableStateFlow(RidePhase())
+
     /** Pulso, desnivel, velocidad, ascenso, temperatura y marcha (solo mientras un campo visible los pide). */
-    val sensors = RideSensors(karoo, scope, rideProfile)
+    val sensors = RideSensors(karoo, scope, rideProfile, phase)
 
     private val _segmentsNearby = MutableStateFlow<List<Segment>>(emptyList())
     /** Segmentos cargados alrededor (para los POI del mapa). */
@@ -130,6 +133,13 @@ class SegmentRuntime(private val context: Context, private val karoo: KarooSyste
         }
         scope.launch {
             karoo.rideStateFlow().collectLatest { state ->
+                phase.update {
+                    when (state) {
+                        is RideState.Recording -> it.copy(stage = RideStage.RECORDING)
+                        is RideState.Paused -> it.copy(stage = RideStage.PAUSED)
+                        is RideState.Idle -> RidePhase(RideStage.IDLE, it.ride + 1)
+                    }
+                }
                 when (state) {
                     is RideState.Recording -> { rideActive = true; wifi.stop(); ride() } // se cancela al pausar o parar
                     is RideState.Paused -> { rideActive = true; wifi.stop() } // se conserva el estado; sin GPS no hay trabajo

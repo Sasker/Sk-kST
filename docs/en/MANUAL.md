@@ -350,6 +350,9 @@ colours.
 | **Gear** | Electronic shifting gear. ![orange](../img/color/naranja.svg) orange background on low battery, ![red](../img/color/rojo.svg) red when critical |
 | **Composite** | Several values in one slot: PR \| AVG 6, Δ PR \| Δ AVG 6, Triple, HUD, Panel, **Free 3, 4 and 6**, Segment + progress and **Segment + HUD3, HUD4 and HUD6** (progress on top, cells below). In the configurable ones you choose the value of each cell in the Sk-kST app |
 
+Ride data **in grey** is the last value there was, not a current one: it happens when paused and for a moment when you
+return to the page. If a sensor stops sending data while riding, `--` shows after 10 seconds.
+
 Grade colours, the same in **Grade**, in **Profile** and in the PC program's profiles:
 
 ![Colours by grade and sample profile](../img/pendiente-colores.svg)

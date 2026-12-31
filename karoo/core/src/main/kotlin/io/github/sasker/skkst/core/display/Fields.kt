@@ -76,7 +76,9 @@ object Fields {
             } ?: (NONE to RideColors.battery(r.battery))
             else -> null
         } ?: (NONE to null)
-        return FieldView(label(id), value, swatch = swatch)
+        // Un dato que no es de ahora va en gris, salvo que haya que avisar de la batería del cambio.
+        val old = id in r.stale && value != NONE && (id != FieldId.GEAR || swatch == null)
+        return FieldView(label(id), value, swatch = if (old) Swatch.MUTED else swatch)
     }
 
     private fun UiText.renderIn(id: FieldId, d: Display, s: DisplaySettings): FieldView = when (id) {

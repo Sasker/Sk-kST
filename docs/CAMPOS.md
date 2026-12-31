@@ -208,6 +208,11 @@ campos compuestos configurables.
 Seis datos de los sensores del Karoo, que no dependen del segmento. Se pueden usar sueltos o en las
 casillas de los compuestos configurables. Sin dato, `--`. El texto va en negro o en blanco según el fondo.
 
+**Último valor, en gris.** Si durante la actividad no hay un dato actual, se enseña el último en gris:
+en pausa, mientras dure; al volver a la página, hasta que llega el nuevo; y en marcha, 10 s (después, `--`:
+el sensor se ha perdido). La marcha con batería baja o crítica conserva su color de aviso. No se arrastra
+nada de una actividad a la siguiente.
+
 | Campo | Muestra | Color de fondo |
 |---|---|---|
 | **kST Pulso** | Pulso actual (`152`) | Zona de pulso, según las zonas del perfil del Karoo |
@@ -227,7 +232,7 @@ casillas de los compuestos configurables. Sin dato, `--`. El texto va en negro o
 | 8 | ![celeste](img/color/celeste.svg) ![verde](img/color/verde.svg) ![lima](img/color/lima.svg) ![amarillo](img/color/amarillo.svg) ![naranja](img/color/naranja.svg) ![naranja oscuro](img/color/naranja-oscuro.svg) ![rojo](img/color/rojo.svg) ![lila](img/color/lila.svg) |
 | 9 | ![azul](img/color/azul.svg) ![celeste](img/color/celeste.svg) ![verde](img/color/verde.svg) ![lima](img/color/lima.svg) ![amarillo](img/color/amarillo.svg) ![naranja](img/color/naranja.svg) ![naranja oscuro](img/color/naranja-oscuro.svg) ![rojo](img/color/rojo.svg) ![lila](img/color/lila.svg) |
 
-**Desnivel**. Recta de mínimos cuadrados sobre los últimos 30 m: hasta recorrerlos no hay valor. El suavizado se conserva 1 minuto al cambiar de página.
+**Desnivel**. Recta de mínimos cuadrados sobre los últimos 30 m: hasta recorrerlos no hay valor. Una vez a la vista, se sigue calculando toda la actividad aunque cambies de página, así que al volver ya está al día.
 
 Tramos y colores: los de *kST Perfil* (ver la gráfica y la tabla de ese campo).
 
@@ -242,7 +247,7 @@ Tramos y colores: los de *kST Perfil* (ver la gráfica y la tabla de ese campo).
 valor recibido se escribe en el registro (`Batería del cambio: …`).
 
 **Ahorro**: cada sensor se escucha solo mientras un campo de la página visible lo usa, y una sola vez
-aunque lo usen varios.
+aunque lo usen varios. La excepción es el desnivel, que sigue escuchando (sin dibujar) hasta el final de la actividad.
 
 ## Campos compuestos
 

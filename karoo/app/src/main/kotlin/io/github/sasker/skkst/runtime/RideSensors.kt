@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlin.math.roundToInt
 
@@ -30,36 +31,43 @@ import kotlin.math.roundToInt
  * Datos de la salida (pulso, desnivel, velocidad…) leídos de los tipos nativos del Karoo.
  *
  * Ahorro de batería: cada dato solo se escucha mientras algún campo **visible** lo pide, y se
- * comparte entre todos los campos (una sola suscripción por dato).
+ * comparte entre todos los campos (una sola suscripción por dato). La excepción es el desnivel, que
+ * necesita 30 m para dar un valor: una vez pedido, se sigue calculando (sin dibujar) toda la salida.
  */
 class RideSensors(
     private val karoo: KarooSystemService,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     private val profile: StateFlow<RideProfile>,
+    private val phase: StateFlow<RidePhase>,
 ) {
-    private fun values(type: String): Flow<Map<String, Double>?> =
-        karoo.streamDataFlow(type).map { (it as? StreamState.Streaming)?.dataPoint?.values }
+    private fun values(type: String): Flow<Map<String, Double>?> = flow {
+        var before: String? = null
+        karoo.streamDataFlow(type).collect { state ->
+            // Solo al cambiar (datos ↔ buscando, parado…): sirve para ver qué corta el Karoo en pausa.
+            val now = state::class.java.simpleName
+            if (now != before) Log.i(TAG, "Sensor $type: ${if (state is StreamState.Streaming) "con datos" else "$state"} (${phase.value.stage})")
+            before = now
+            emit((state as? StreamState.Streaming)?.dataPoint?.values)
+        }
+    }
 
     private fun value(type: String, field: String): Flow<Double?> = values(type).map { it?.get(field) }
 
-    /** Al caducar se olvida el último valor: al volver a la página nunca se ve un dato viejo. */
-    private fun sharing(keepMs: Long) = SharingStarted.WhileSubscribed(keepMs, replayExpirationMillis = 0)
+    /** Compartido y con memoria del último valor. Lo recordado lo guarda [HoldLast], no la repetición del flujo. */
+    private fun <T : Any> Flow<T?>.held(): Flow<Reading<T>?> =
+        HoldLast<T>().apply(this, phase)
+            .shareIn(scope, SharingStarted.WhileSubscribed(KEEP_MS, replayExpirationMillis = 0), replay = 1)
 
-    private val heartRate = value(DataType.Type.HEART_RATE, DataType.Field.HEART_RATE)
-        .map { it?.roundToInt() }
-        .stateIn(scope, sharing(KEEP_MS), null)
+    private val heartRate = value(DataType.Type.HEART_RATE, DataType.Field.HEART_RATE).map { it?.roundToInt() }.held()
 
     /** Velocidad suavizada: media de 3 s del propio Karoo, como la opción «3s» de Barberfish. */
-    private val speed = value(DataType.Type.SMOOTHED_3S_AVERAGE_SPEED, DataType.Field.SMOOTHED_3S_AVERAGE_SPEED)
-        .stateIn(scope, sharing(KEEP_MS), null)
+    private val speed = value(DataType.Type.SMOOTHED_3S_AVERAGE_SPEED, DataType.Field.SMOOTHED_3S_AVERAGE_SPEED).held()
 
-    private val ascent = value(DataType.Type.ELEVATION_GAIN, DataType.Field.ELEVATION_GAIN)
-        .stateIn(scope, sharing(KEEP_MS), null)
+    private val ascent = value(DataType.Type.ELEVATION_GAIN, DataType.Field.ELEVATION_GAIN).held()
 
-    private val temperature = value(DataType.Type.TEMPERATURE, DataType.Field.TEMPERATURE)
-        .stateIn(scope, sharing(KEEP_MS), null)
+    private val temperature = value(DataType.Type.TEMPERATURE, DataType.Field.TEMPERATURE).held()
 
-    /** El suavizado necesita 30 m para dar un valor: se conserva un minuto al cambiar de página. */
+    /** Guarda su propio último valor ([GradeTracker]): en gris si estás parado o sin datos. */
     private val grade = flow {
         val tracker = GradeTracker()
         combine(
@@ -70,7 +78,7 @@ class RideSensors(
             // El campo enseña un decimal: los cambios más pequeños no merecen redibujar.
             .map { r -> r?.let { GradeReading((it.percent * 10).roundToInt() / 10.0, it.stale) } }
             .collect { emit(it) }
-    }.stateIn(scope, sharing(GRADE_KEEP_MS), null)
+    }.stateIn(scope, UntilRideEnds(phase, KEEP_MS), null)
 
     private val gear = values(DataType.Type.SHIFTING_GEARS).map { v ->
         v?.let {
@@ -80,28 +88,35 @@ class RideSensors(
                 rear = it[DataType.Field.SHIFTING_REAR_GEAR]?.toInt(),
             )
         }
-    }.stateIn(scope, sharing(KEEP_MS), null)
+    }.held()
 
     private val battery = values(DataType.Type.SHIFTING_BATTERY)
         .distinctUntilChanged()
         .onEach { Log.i(TAG, "Batería del cambio: $it") } // para comprobar los valores reales de cada grupo
         .map { v ->
-            ShiftBattery.worst(listOf(
-                v?.get(DataType.Field.SHIFTING_BATTERY_STATUS),
-                v?.get(DataType.Field.SHIFTING_BATTERY_STATUS_FRONT_DERAILLEUR),
-                v?.get(DataType.Field.SHIFTING_BATTERY_STATUS_REAR_DERAILLEUR),
-            ))
-        }.stateIn(scope, sharing(KEEP_MS), ShiftBattery.UNKNOWN)
+            v?.let {
+                ShiftBattery.worst(listOf(
+                    it[DataType.Field.SHIFTING_BATTERY_STATUS],
+                    it[DataType.Field.SHIFTING_BATTERY_STATUS_FRONT_DERAILLEUR],
+                    it[DataType.Field.SHIFTING_BATTERY_STATUS_REAR_DERAILLEUR],
+                ))
+            }
+        }.held()
 
     private fun part(id: FieldId): Flow<(RideData) -> RideData>? = when (id) {
-        FieldId.HEART_RATE -> heartRate.map { v -> { d -> d.copy(heartRate = v) } }
+        FieldId.HEART_RATE -> heartRate.part(id) { copy(heartRate = it) }
         FieldId.GRADE -> grade.map { v -> { d -> d.copy(grade = v) } }
-        FieldId.SPEED -> speed.map { v -> { d -> d.copy(speedMs = v) } }
-        FieldId.ASCENT -> ascent.map { v -> { d -> d.copy(ascentM = v) } }
-        FieldId.TEMPERATURE -> temperature.map { v -> { d -> d.copy(temperatureC = v) } }
-        FieldId.GEAR -> combine(gear, battery) { g, b -> { d -> d.copy(gear = g, battery = b) } }
+        FieldId.SPEED -> speed.part(id) { copy(speedMs = it) }
+        FieldId.ASCENT -> ascent.part(id) { copy(ascentM = it) }
+        FieldId.TEMPERATURE -> temperature.part(id) { copy(temperatureC = it) }
+        FieldId.GEAR -> combine(gear.part(id) { copy(gear = it) }, battery) { g, b ->
+            { d -> g(d).copy(battery = b?.value ?: ShiftBattery.UNKNOWN) }
+        }
         else -> null
     }
+
+    private fun <T : Any> Flow<Reading<T>?>.part(id: FieldId, set: RideData.(T?) -> RideData): Flow<(RideData) -> RideData> =
+        map { r -> { d -> d.set(r?.value).let { if (r?.stale == true) it.copy(stale = it.stale + id) else it } } }
 
     /** Solo los datos de [ids]; los demás quedan vacíos. Sin datos de la salida, no escucha nada. */
     fun flow(ids: Set<FieldId>): Flow<RideData> {
@@ -114,6 +129,5 @@ class RideSensors(
 
     private companion object {
         const val KEEP_MS = 5_000L
-        const val GRADE_KEEP_MS = 60_000L
     }
 }

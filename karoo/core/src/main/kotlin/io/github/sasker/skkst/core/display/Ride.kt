@@ -18,7 +18,7 @@ enum class Swatch(val argb: Long, val darkText: Boolean) {
     /** Propio de Sk-kST: entre el rojo y el lila, solo en el desnivel. */
     MAROON(0xFF8E0B1E, false),
     PURPLE(0xFF7404A8, false),
-    /** Dato antiguo (desnivel estando parado). */
+    /** Dato antiguo: en pausa, parado (desnivel) o recién vuelto a la página. */
     MUTED(0xFF6E6E6E, false),
 }
 
@@ -61,6 +61,8 @@ data class RideData(
     val temperatureC: Double? = null,
     val gear: GearReading? = null,
     val battery: ShiftBattery = ShiftBattery.UNKNOWN,
+    /** Datos que no son de ahora, sino el último valor que hubo (en gris). El desnivel lleva el suyo. */
+    val stale: Set<FieldId> = emptySet(),
 )
 
 /** Qué color toca en cada dato (tablas en docs/CAMPOS.md → Datos de la salida). */

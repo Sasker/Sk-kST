@@ -72,13 +72,14 @@ object Previews {
 
     /**
      * Datos de la salida de ejemplo, uno por cada color del desnivel; el pulso recorre las zonas
-     * que tenga configuradas el usuario y la marcha pasa por batería bien, baja y crítica.
+     * que tenga configuradas el usuario y la marcha pasa por batería bien, baja y crítica. El último
+     * ejemplo es una pausa: todo en gris.
      */
     fun ride(profile: RideProfile): List<RideData> {
         val p = if (profile.hrZoneMax.isEmpty()) profile.copy(hrZoneMax = DEFAULT_HR_ZONES) else profile
         val grades = listOf(-12.4, -7.1, -3.2, 1.4, 3.2, 5.4, 8.3, 11.5, 14.6, 17.8, 21.0)
         val temps = listOf(-7.0, 0.0, 6.0, 12.0, 18.0, 23.0, 28.0, 33.0, 38.0)
-        return grades.indices.map { i ->
+        val moving = grades.indices.map { i ->
             RideData(
                 profile = p,
                 heartRate = p.hrZoneMax[i % p.hrZoneMax.size].coerceAtMost(200) - 3,
@@ -90,6 +91,10 @@ object Previews {
                 battery = listOf(ShiftBattery.OK, ShiftBattery.LOW, ShiftBattery.CRITICAL)[i % 3],
             )
         }
+        val last = moving[5]
+        return moving + last.copy(
+            grade = last.grade?.copy(stale = true), battery = ShiftBattery.OK, stale = FieldId.entries.filter { it.ride }.toSet(),
+        )
     }
 
     const val STEP_MS = 2000L

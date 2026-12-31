@@ -138,10 +138,13 @@ class KstField private constructor(
             karoo.isVisibleFlow(dataTypeId).onStart { emit(true) }.distinctUntilChanged()
                 .flatMapLatest { visible ->
                     if (!visible) emptyFlow()
-                    else combine(runtime.display, runtime.settings, runtime.metric, ride) { d, s, metric, r -> Pair(views(d, s, metric, r), s) }
+                    else combine(runtime.display, runtime.settings, runtime.metric, ride) { d, s, metric, r ->
+                        // Con un valor viejo en pantalla, el nuevo no espera al ritmo de refresco elegido.
+                        Pair(views(d, s, metric, r), if (r.stale.isEmpty()) s.refreshS * 1000L else 0L)
+                    }
                 }
                 .distinctUntilChanged { a, b -> a.first == b.first }
-                .pacedLatest { it.second.refreshS * 1000L }
+                .pacedLatest { it.second }
                 .collect { emitter.safeUpdate(draw(context, it.first, config)) }
         }
     }
