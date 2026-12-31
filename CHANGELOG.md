@@ -9,6 +9,8 @@ Karoo y el programa del PC; se descargan en [Releases](https://github.com/Sasker
 
 - **Karoo, los datos ya no desaparecen al cambiar de página ni en pausa:** se ve el último valor en gris hasta que llega el
   nuevo, y la pendiente se sigue calculando aunque no esté a la vista.
+- **PC, Actividades:** la lista enseña también pulso máximo, carga y esfuerzo; se filtra por fechas, distancia, desnivel y carga,
+  con los totales de lo filtrado, y se exporta a **CSV**.
 - **PC, repeticiones:** si pasas varias veces por un segmento en la misma salida, la ruta las compara: tiempos, pulso,
   descansos, dónde se te va el tiempo y cómo quedan frente a otros días.
 - **PC, progresión del año y objetivos** (en Seguimiento): kilómetros, desnivel, tiempo o salidas acumulados frente a otros

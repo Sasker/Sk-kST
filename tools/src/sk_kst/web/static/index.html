@@ -202,19 +202,42 @@
     <div class="tableHead">
       <h2><span data-en="All activities">Todas las actividades</span> <span id="actCount" class="badge"></span></h2>
       <input id="actFilter" type="search" placeholder="Filtrar por nombre o fecha (2026-11)" data-en-placeholder="Filter by name or date (2026-11)">
-      <label class="check inline"><input id="actOnlyPasses" type="checkbox"> <span data-en="Only with efforts">Solo con pasadas</span></label>
       <select id="actSport" class="filterSel" hidden></select>
+      <select id="actWhen" class="filterSel" aria-label="Fechas" data-en-aria-label="Dates">
+        <option value="" data-en="Any date">Cualquier fecha</option>
+        <option value="30" data-en="Last 30 days">Últimos 30 días</option>
+        <option value="365" data-en="Last 12 months">Últimos 12 meses</option>
+        <option value="year" data-en="This year">Este año</option>
+        <option value="range" data-en="Between two dates…">Entre dos fechas…</option>
+      </select>
+      <button id="actMoreBtn" class="icon" aria-expanded="false" aria-controls="actMore"></button>
+      <button id="actCsv" class="icon push" data-en="⭳ Export to CSV" title="Las actividades de la lista, para abrirlas en una hoja de cálculo" data-en-title="The activities on the list, to open them in a spreadsheet">⭳ Exportar a CSV</button>
     </div>
+    <div id="actRange" class="actMore" hidden>
+      <label><span data-en="From">Desde</span> <input id="actFrom" type="date"></label>
+      <label><span data-en="to">hasta</span> <input id="actTo" type="date"></label>
+    </div>
+    <div id="actMore" class="actMore" hidden>
+      <span class="minmax"><span data-en="Distance (km)">Distancia (km)</span> <input id="actKmMin" type="number" min="0" placeholder="mín." data-en-placeholder="min" aria-label="Distancia mínima" data-en-aria-label="Minimum distance"> – <input id="actKmMax" type="number" min="0" placeholder="máx." data-en-placeholder="max" aria-label="Distancia máxima" data-en-aria-label="Maximum distance"></span>
+      <span class="minmax"><span data-en="Elevation (m)">Desnivel (m)</span> <input id="actGainMin" type="number" min="0" step="50" placeholder="mín." data-en-placeholder="min" aria-label="Desnivel mínimo" data-en-aria-label="Minimum elevation"> – <input id="actGainMax" type="number" min="0" step="50" placeholder="máx." data-en-placeholder="max" aria-label="Desnivel máximo" data-en-aria-label="Maximum elevation"></span>
+      <span class="minmax"><span data-en="Load">Carga</span> <input id="actLoadMin" type="number" min="0" step="10" placeholder="mín." data-en-placeholder="min" aria-label="Carga mínima" data-en-aria-label="Minimum load"> – <input id="actLoadMax" type="number" min="0" step="10" placeholder="máx." data-en-placeholder="max" aria-label="Carga máxima" data-en-aria-label="Maximum load"></span>
+      <label class="check inline"><input id="actOnlyPasses" type="checkbox"> <span data-en="Only with efforts">Solo con pasadas</span></label>
+      <button id="actClear" class="icon" data-en="Clear filters">Quitar filtros</button>
+    </div>
+    <p id="actTotals" class="small muted actTotals"></p>
     <table class="acts">
       <thead id="actHead"><tr><th data-sort="date" data-en="Date">Fecha</th><th data-sort="name" data-en="Name">Nombre</th><th class="n" data-sort="dist" data-en="Distance">Distancia</th>
-        <th class="n" data-sort="time" data-en="Duration">Duración</th>
+        <th class="n" data-sort="time" data-en="Time" title="En movimiento. Con paradas, al pasar el ratón por el tiempo" data-en-title="Moving time. With stops, when hovering the time">Tiempo</th>
         <th class="n" data-sort="speed" title="Velocidad media en movimiento, km/h" data-en-title="Average moving speed, km/h">km/h</th>
-        <th class="n" data-sort="hr" title="Pulso medio" data-en-title="Average heart rate" data-en="bpm">ppm</th>
+        <th class="n" data-sort="hr" title="Pulso medio / máximo" data-en-title="Average / maximum heart rate" data-en="bpm">ppm</th>
         <th class="n" data-sort="gain" data-en="Elevation">Desnivel</th>
+        <th class="n" data-sort="load" data-en="Load" title="Lo que te costó: 100 es una hora a tope sostenido" data-en-title="How much it cost you: 100 is one hour at your threshold">Carga</th>
+        <th data-sort="effort" data-en="Effort" title="Reparto entre suave, medio y fuerte. Se ordena por la parte fuerte" data-en-title="Share of easy, medium and hard. Sorted by the hard part">Esfuerzo</th>
         <th class="n" data-sort="diff" data-en="Difficulty" title="Kilómetros equivalentes en llano, contando lo que cuesta subir" data-en-title="Equivalent flat kilometres, counting the cost of climbing">Dificultad</th>
         <th class="n" data-sort="passes" data-en="Efforts">Pasadas</th><th></th></tr></thead>
       <tbody id="actRows"></tbody>
     </table>
+    <div id="actNone" class="muted empty" hidden data-en="No activity matches these filters.">Ninguna actividad cumple estos filtros.</div>
     <div id="actEmpty" class="muted empty" hidden data-en="No saved activities. Add them on the left.">No hay actividades guardadas. Añádelas desde la izquierda.</div>
    </div>
    <div id="actPreview" class="actPreview" hidden>

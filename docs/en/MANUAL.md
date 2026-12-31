@@ -150,7 +150,7 @@ are not duplicated.
 | **Home** | Your last ride and **what it changed** on your segments (PR, rank among all your efforts and AVG 6), how you are, the week, and the month and year against last year's up to the same date. You can sync from here too |
 | **Create segments** | Open a route, mark start and finish, name and save. **＋ New segment** starts another one on the same route; the list below lets you edit an existing one |
 | **My segments** | All your segments on the map. When you pick one: only that stretch, coloured by grade, with its direction marked; its profile; **PR**, **AVG** (last 6) and the **trend**; its **splits**; and **all your efforts**, most recent on top, with their gap to the PR and to the AVG, their sector times and **View route** |
-| **Activities** | Your ride folders and the list of all your activities (distance, duration, average speed, heart rate, elevation and efforts on segments). One click shows its route on the map below so you can recognise it; double-click or **View route** opens it in **Route**. The filter also searches the names you give them, and you can show just one **type** |
+| **Activities** | Your ride folders and the list of all your activities (distance, time, average speed, heart rate, elevation, load, effort, difficulty and efforts on segments). One click shows its route on the map below so you can recognise it; double-click or **View** opens it in **Route** |
 | **Tracking** | How you are today, your totals and performance by **years, months and rides**, the tips for the week, the charts and the **athlete profile** |
 | **Route** | A whole ride: map, profile coloured by grade, figures and the segments it goes through. You can give it your own **name or description** (file names are usually “Ride” or the device's) |
 | **Export to Karoo** | Sync, pair over WiFi and Karoo status (USB / WiFi) |
@@ -174,7 +174,14 @@ climbing (100 m of ascent count as 3.5 km, and more on ramps over 8%). Up to 30 
 to 75, demanding; up to 110, hard; above, very hard. It measures the **route**, not how hard you went, and it
 does not know whether the terrain is technical.
 
-In **Activities**, click a column header to sort by it; click again to reverse.
+**Searching and exporting activities.** In **Activities**:
+
+- **Filter** by name (also the one you give them), type and dates; in **More filters**, by distance, elevation, load or only
+  the ones that go through your segments. The totals of what is filtered show above the list.
+- **Sort** by clicking a column header; click again to reverse. *Effort* sorts by the hard part.
+- **Time** is moving time; hover it to see it with stops.
+- **⭳ Export to CSV** saves the activities on the list, in that order, to open them in a spreadsheet. It uses the format of the
+  program's language: in English, commas between columns and a decimal point.
 
 **Athlete profile** (**⚙ Athlete profile** button, at the top of **Tracking**). The zones, load and watts of the **Analysis**
 come from here; if you change something you see it at once, also in old rides:

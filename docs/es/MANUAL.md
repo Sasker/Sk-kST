@@ -151,7 +151,7 @@ no se duplican.
 | **Inicio** | Tu última salida y **qué cambió** en tus segmentos (PR, puesto entre todas tus pasadas y Media 6), cómo estás, la semana, y el mes y el año frente a los del año pasado a la misma fecha. Desde aquí también se sincroniza |
 | **Crear segmentos** | Abrir una ruta, marcar inicio y final, nombrar y guardar. **＋ Nuevo segmento** empieza otro sobre la misma ruta; la lista de abajo sirve para editar uno existente |
 | **Mis segmentos** | Todos tus segmentos en el mapa. Al elegir uno: solo ese tramo, coloreado por pendiente, con el sentido marcado; su perfil; **PR**, **AVG** (Media 6) y la **tendencia**; sus **parciales**; y **todas tus pasadas**, las más recientes arriba, con su diferencia frente al PR y a la AVG, sus tiempos por tramo y **Ver ruta** |
-| **Actividades** | Tus carpetas de salidas y la lista de todas tus actividades (distancia, duración, velocidad media, pulso, desnivel y pasadas por segmentos). Un clic muestra su ruta en el mapa de abajo, para reconocerla; doble clic o **Ver ruta** la abre en **Ruta**. El filtro busca también en el nombre que les pongas, y puedes ver solo un **tipo** |
+| **Actividades** | Tus carpetas de salidas y la lista de todas tus actividades (distancia, tiempo, velocidad media, pulso, desnivel, carga, esfuerzo, dificultad y pasadas por segmentos). Un clic muestra su ruta en el mapa de abajo, para reconocerla; doble clic o **Ver** la abre en **Ruta** |
 | **Seguimiento** | Cómo estás hoy, tus totales y tu rendimiento por **años, meses y salidas**, los consejos de la semana, las gráficas y el **perfil deportivo** |
 | **Ruta** | Una salida completa: mapa, perfil coloreado por pendiente, datos y los segmentos por los que pasa. Puedes ponerle un **nombre o descripción** propios (los de los ficheros suelen ser «Salida» o el del aparato) |
 | **Exportar al Karoo** | Sincronizar, emparejar por WiFi y estado del Karoo (cable / WiFi) |
@@ -175,7 +175,14 @@ cuesta subir (100 m de desnivel cuentan como 3,5 km, y más en rampas de más de
 50, moderada; hasta 75, exigente; hasta 110, dura; más, muy dura. Mide la **ruta**, no cómo de fuerte fuiste, y
 no sabe si el terreno es técnico.
 
-En **Actividades**, haz clic en una cabecera para ordenar por ella; otro clic, al revés.
+**Buscar y exportar actividades.** En **Actividades**:
+
+- **Filtra** por nombre (también el que les pongas), tipo y fechas; en **Más filtros**, por distancia, desnivel, carga o solo
+  las que pasan por tus segmentos. Encima de la lista salen los totales de lo filtrado.
+- **Ordena** con un clic en una cabecera; otro clic, al revés. *Esfuerzo* se ordena por la parte fuerte.
+- El **tiempo** es en movimiento; pasa el ratón por él para verlo con paradas.
+- **⭳ Exportar a CSV** guarda las actividades de la lista, en ese orden, para abrirlas en una hoja de cálculo. Usa el formato
+  del idioma del programa: en español, «;» entre columnas y coma decimal.
 
 **Perfil deportivo** (botón **⚙ Perfil deportivo**, arriba en **Seguimiento**). De aquí salen las zonas, la carga y los vatios
 del **Análisis**; si cambias algo, se nota al momento, también en las salidas antiguas:

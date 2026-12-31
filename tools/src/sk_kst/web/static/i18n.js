@@ -1,7 +1,7 @@
 "use strict";
 // Idioma de la web: español o inglés. Se elige en la cabecera y se recuerda; si no, el del navegador.
 // Los textos del HTML están en español y llevan su traducción en data-en / data-en-title /
-// data-en-placeholder; en el JS, t("español", "English").
+// data-en-placeholder / data-en-aria-label; en el JS, t("español", "English").
 
 const LANG = (() => {
   try { const l = localStorage.getItem("skkst-lang"); if (l === "es" || l === "en") return l; } catch { /* sin almacenamiento */ }
@@ -29,5 +29,6 @@ function applyLang() {
   for (const el of document.querySelectorAll("[data-en]")) el.innerHTML = el.dataset.en;
   for (const el of document.querySelectorAll("[data-en-title]")) el.title = el.dataset.enTitle;
   for (const el of document.querySelectorAll("[data-en-placeholder]")) el.placeholder = el.dataset.enPlaceholder;
+  for (const el of document.querySelectorAll("[data-en-aria-label]")) el.setAttribute("aria-label", el.dataset.enAriaLabel);
 }
 applyLang();

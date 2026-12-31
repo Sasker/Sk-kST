@@ -92,6 +92,10 @@ def test_endpoint(tmp_path):
     assert c.get("/api/fitness").json()["today"] is None  # sin perfil ni salidas de bici no hay umbral
     c.put("/api/athlete", json={"weights": [], "hr": {"2026": HR}})
     f = c.get("/api/fitness").json()
+    # La lista de Actividades enseña la misma carga y el mismo reparto de esfuerzo.
+    rows = {r["id"]: r for r in f["activities"] if r["load"] is not None and not r["estimated"]}
+    listed = {a["id"]: a for a in c.get("/api/activities").json()["activities"]}
+    assert rows and all((listed[i]["load"], listed[i]["zones_s"]) == (r["load"], r["zones_s"]) for i, r in rows.items())
     assert [round(a["load"]) for a in f["activities"]] == [100, 100, 100] and f["activities"][0]["zones_s"][2] > 3500
     assert f["days"][2][1] == 100 and f["quarters"] == [] and f["efforts"] == []
 

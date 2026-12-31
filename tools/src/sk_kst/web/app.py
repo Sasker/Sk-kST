@@ -532,9 +532,13 @@ def create_app(library: Library) -> FastAPI:
 
     @app.get("/api/activities")
     def list_activities():
-        counts = library.activity_pass_counts()
-        return {"folder": str(store.root.resolve()), "folders": store.folders(),
-                "activities": [activity_view(a, counts) for a in store.all()]}
+        counts, acts = library.activity_pass_counts(), store.all()
+        done = efforts_of(acts, hr_by_year(acts))
+        rows = []
+        for a in acts:
+            e = done.get(a["id"])
+            rows.append(activity_view(a, counts) | {"load": e["load"] if e else None, "zones_s": three_zones(e)})
+        return {"folder": str(store.root.resolve()), "folders": store.folders(), "activities": rows}
 
     # Las importaciones van en segundo plano: la página consulta el progreso cada medio segundo.
     jobs: dict[str, dict] = {}
@@ -710,6 +714,21 @@ def create_app(library: Library) -> FastAPI:
     def estimated_hr() -> dict[str, dict]:
         return estimate_hr([a for a in store.all() if sport_of(a) in SEGMENT_SPORTS], store.metrics())
 
+    def hr_by_year(acts: list[dict]) -> dict[str, dict | None]:
+        manual, est = athlete.load()["hr"], estimated_hr()
+        return {y: hr_for_year(y, manual, est) for y in {a["started_at"][:4] for a in acts}}
+
+    def efforts_of(acts: list[dict], hr: dict[str, dict | None]) -> dict[str, dict]:
+        """Carga, zonas y estilo de cada actividad con pulso, por su id."""
+        measured, method = store.metrics(), athlete.load()["zones"]
+        return {a["id"]: effort(measured[a["id"]]["hr_hist"], hr[a["started_at"][:4]], method)
+                for a in acts if a["id"] in measured and hr[a["started_at"][:4]]}
+
+    def three_zones(e: dict | None) -> list[float] | None:
+        """Segundos suaves (hasta Z2), medios (Z3) y fuertes (Z4 y Z5)."""
+        z = e["zones_s"] if e else None
+        return [z[0] + z[1] + z[2], z[3], z[4] + z[5]] if z else None
+
     def estimated_power() -> dict[str, float]:
         return estimate_power([a for a in store.all() if sport_of(a) in SEGMENT_SPORTS], store.climb_efforts())
 
@@ -750,16 +769,15 @@ def create_app(library: Library) -> FastAPI:
     @app.get("/api/fitness")
     def fitness():
         """Forma, fatiga y frescura día a día, la carga de cada actividad y el rendimiento en los segmentos."""
-        acts, measured, doc, est = store.all(), store.metrics(), athlete.load(), estimated_hr()
-        hr = {y: hr_for_year(y, doc["hr"], est) for y in {a["started_at"][:4] for a in acts}}
+        acts, doc, est = store.all(), athlete.load(), estimated_hr()
+        hr = hr_by_year(acts)
+        done = efforts_of(acts, hr)
         rows = []
         for a in acts:
-            h, m = hr[a["started_at"][:4]], measured.get(a["id"])
-            e = effort(m["hr_hist"], h, doc["zones"]) if h and m else None
-            z = e["zones_s"] if e else None
+            e = done.get(a["id"])
             rows.append({"id": a["id"], "day": local_day(a["started_at"]), "name": a.get("title") or a["name"], "sport": sport_of(a),
                          "hours": round((a.get("moving_s") or a["elapsed_s"]) / 3600, 2), "load": e["load"] if e else None,
-                         "style": e["style"] if e else None, "zones_s": [z[0] + z[1] + z[2], z[3], z[4] + z[5]] if z else None})
+                         "style": e["style"] if e else None, "zones_s": three_zones(e)})
         if not any(r["load"] is not None for r in rows):
             return {"today": None, "days": [], "activities": [], "quarters": [], "efforts": [], "advice": None, "goals": doc["goals"]}  # sin pulso no hay nada que medir
         rows = fill_missing(rows)

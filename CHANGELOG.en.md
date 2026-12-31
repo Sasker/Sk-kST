@@ -9,6 +9,8 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
 
 - **Karoo, data no longer disappears when you change page or pause:** the last value shows in grey until the new one
   arrives, and grade keeps being worked out even when it is not on screen.
+- **PC, Activities:** the list also shows maximum heart rate, load and effort; you can filter by dates, distance, elevation and
+  load, with the totals of what is filtered, and export it to **CSV**.
 - **PC, repeats:** if you ride a segment several times in the same ride, the route compares them: times, heart rate, rests,
   where you lose time and how they stand against other days.
 - **PC, progress of the year and goals** (in Tracking): distance, elevation, time or rides accumulated against other years
