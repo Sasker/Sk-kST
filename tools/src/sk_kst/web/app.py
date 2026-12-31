@@ -25,6 +25,7 @@ from ..analysis import POWER_ZONES, climbs, effort, find_intervals, hr_profile, 
 from ..activities import ActivityStore, ImportResult, near_start
 from ..advice import MAX_DAYS, PLACES, advice
 from ..athlete import Athlete, AthleteError, estimate_hr, estimate_power, hr_for_year, power_for_year
+from ..bests import HR_MINUTES, bests
 from ..evolution import evolution
 from ..fitness import fill_missing, performance, series, summary
 from ..recap import recap
@@ -798,6 +799,24 @@ def create_app(library: Library) -> FastAPI:
         tips = advice(rows, days, now_hr, doc["plan"], now, repeat)
         return {"advice": tips, "today": summary(days, perf_now), "activities": rows, "quarters": quarters, "efforts": efforts, "goals": doc["goals"],
                 "days": [[d["day"], d["load"], d["fitness"], d["fatigue"], d["form"]] for d in days]}
+
+    @app.get("/api/bests")
+    def personal_bests(sport: str | None = None):
+        """Tus récords, de todas las actividades o de un tipo."""
+        acts = [a for a in store.all() if not sport or sport_of(a) == sport]
+        done, measured, hills = efforts_of(acts, hr_by_year(acts)), store.metrics(), store.climb_efforts()
+        rides = []
+        for a in acts:
+            m, gps, bike = measured.get(a["id"]) or {}, a["bbox"] is not None, sport_of(a) in SEGMENT_SPORTS
+            secs = a.get("moving_s") or a["elapsed_s"]
+            rides.append({
+                "id": a["id"], "name": a.get("title") or a["name"], "day": local_day(a["started_at"]), "moving_s": secs,
+                "km": round(a["distance_m"] / 1000, 2) if gps else None, "gain": a["elev_gain_m"] if gps else None,
+                "speed": round(a["distance_m"] / secs * 3.6, 1) if gps and bike and secs else None,
+                "difficulty": a.get("difficulty") if bike else None, "load": (done.get(a["id"]) or {}).get("load"),
+                "hr": {n: round(m[f"hr_best{n}"]) for n in HR_MINUTES if m.get(f"hr_best{n}")},
+                "climbs": hills.get(a["id"], []) if bike else []})
+        return bests(rides, date.today())
 
     @app.put("/api/plan")
     def put_plan(req: PlanRequest):

@@ -82,7 +82,7 @@ def test_index_served(client):
     c, _ = client
     r = c.get("/")
     assert r.status_code == 200 and "Sk-kST" in r.text
-    for js in ("common", "create", "segments", "activities", "route", "export", "track", "athlete", "fitness", "compare", "home", "year", "climbs", "repeats"):
+    for js in ("common", "create", "segments", "activities", "route", "export", "track", "athlete", "fitness", "compare", "home", "year", "climbs", "repeats", "bests"):
         assert c.get(f"/static/{js}.js").status_code == 200
 
 

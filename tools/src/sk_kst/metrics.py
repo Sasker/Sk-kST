@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from .model import Track
 
 # Súbelo al cambiar un cálculo: las actividades guardadas se recalculan solas al abrir la web.
-STATS_VERSION = 5
+STATS_VERSION = 6
 
 MOVING_WINDOW_S = 10.0
 MOVING_MIN_MPS = 0.8  # 2,9 km/h: por debajo se considera parado (una caminata lenta no lo es)
@@ -147,7 +147,7 @@ def hr_metrics(track: Track) -> dict | None:
     if not hist:
         return None
     return {"hr_hist": hist, "hr_peak": hr_peak(hist),
-            "hr_best20": best_average(samples, 1200), "hr_best60": best_average(samples, 3600)}
+            **{f"hr_best{m}": best_average(samples, m * 60) for m in (5, 10, 20, 30, 60)}}
 
 
 def ride_stats(track: Track) -> dict:

@@ -51,12 +51,12 @@ async function renderHome() {
     const { segments } = await api("GET", `/api/activities/${last.id}/recap`);
     box.innerHTML = `<div id="homeLast">${lastRideHTML(last, segments)}</div><div class="side">${stateHTML()}${weekHTML()}${compareHTML()}</div>`;
     // Saber si fueron series obliga a leer el pulso de la salida: se añade después, sin hacer esperar.
-    const iv = (await api("GET", `/api/intervals/${last.day.slice(0, 7)}?ride=${last.id}`))[last.id];
-    if (iv && $("homeLast")) $("homeLast").innerHTML = lastRideHTML(last, segments, iv);
+    const [ivs, bests] = await Promise.all([api("GET", `/api/intervals/${last.day.slice(0, 7)}?ride=${last.id}`), api("GET", `/api/bests?sport=${last.sport}`)]);
+    if ($("homeLast")) $("homeLast").innerHTML = lastRideHTML(last, segments, ivs[last.id], rideBests(bests, last.id));
   } catch (e) { box.innerHTML = `<p class="ab">${esc(e.message)}</p>`; }
 }
 
-function lastRideHTML(a, segments, iv) {
+function lastRideHTML(a, segments, iv, records = "") {
   const r = TR.rows.get(a.id) || {}, style = iv ? "intervals" : r.style;
   const day = new Date(a.started_at).toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long" });
   const stats = [...(a.gps ? [[fmtKm(a.distance_m), t("distancia", "distance")], [`+${Math.round(a.elev_gain_m)} m`, t("desnivel", "elevation")]] : []),
@@ -67,6 +67,7 @@ function lastRideHTML(a, segments, iv) {
     ${style ? `<p class="small"><b>${STYLES[style][0]}</b> <span class="muted">${iv ? intervalsText(iv) : STYLES[style][1]}</span></p>` : ""}
     <div class="stats">${stats.map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("")}</div>
     ${r.zones_s && r.zones_s.some(Boolean) ? `<p class="small muted">${t("Esfuerzo", "Effort")} ${effortBar(r.zones_s)}</p>` : ""}
+    ${records}
     ${a.gps ? `<h3>${t("En tus segmentos", "On your segments")}</h3>${recapHTML(segments, a.id)}` : ""}</section>`;
 }
 

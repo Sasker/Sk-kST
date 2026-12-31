@@ -219,8 +219,8 @@ table.evTable td:first-child, table.evTable th:first-child { text-align: left; }
 .fitCursor { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
 .fitCursor[hidden] { display: none; }
 .fitRef { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
-main p:not(.homeTitle) a, main li a, .empty a { color: #2563c9; }
-:root[data-theme="dark"] :is(main p:not(.homeTitle) a, main li a, .empty a) { color: #7db0ff; }
+main p:not(.homeTitle) a, main li a, .bests a, .empty a { color: #2563c9; }
+:root[data-theme="dark"] :is(main p:not(.homeTitle) a, main li a, .bests a, .empty a) { color: #7db0ff; }
 .tableHead .push { margin-left: auto; }
 .home { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr); gap: 12px; align-items: start; }
 .home .fitPanel { margin: 0; }
@@ -395,3 +395,12 @@ table.acts td.actName { width: 100%; max-width: 0; min-width: 190px; }
 .actTotals b { color: var(--text); }
 .acts .effBar { width: 64px; }
 .stopTag { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+.bestGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 4px 28px; align-items: start; }
+.bestGrid h4 { margin: 8px 0 2px; font-size: 13px; }
+table.bests { width: 100%; font-variant-numeric: tabular-nums; }
+table.bests th, table.bests td { padding: 5px 6px; vertical-align: top; }
+table.bests .n { white-space: nowrap; }
+.bestRow { cursor: pointer; }
+.bestRow:hover { background: var(--hover); }
+.bestTop ol { margin: 0 0 4px; padding-left: 34px; font-size: 12.5px; }
+.bestLine { margin: 6px 0; }

@@ -115,6 +115,9 @@ def test_climb_has_its_own_heart_rate_and_power():
     assert sum(s for s, _ in c["power"]) == pytest.approx(c["time_s"], rel=0.05)
     assert all(w == pytest.approx(c["w_kg"], abs=0.35) for _, w in c["power"])
     assert climb_efforts(climb_track()) == [[c["time_s"], c["w_kg"]]]
+    # Con una parada dentro se ve la subida, pero no vale como esfuerzo (ni para los récords ni para el umbral).
+    stopped, = climbs(climb_track(stop_s=300))
+    assert c["stop_s"] == 0 and stopped["stop_s"] == pytest.approx(300, abs=10) and climb_efforts(climb_track(stop_s=300)) == []
 
 
 def test_power_threshold_and_zones():

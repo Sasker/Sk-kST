@@ -212,7 +212,7 @@ function climbsHTML(d) {
       <div class="top"><span class="name">${head}</span><span class="pr">${fmtTime(c.time_s)}${delta}</span></div>
       ${e ? `<div class="meta"><span>${where}</span></div>` : ""}
       <div class="meta"><span>${c.gain_m >= 0 ? "+" : ""}${c.gain_m} m${c.vam ? ` · ${c.vam} m/h` : ""}${c.avg_hr ? ` · ${c.avg_hr} ${t("ppm", "bpm")}` : ""}</span>
-        <span>${c.w_kg ? `≈ ${dec(c.w_kg, 1)} W/kg${c.watts ? ` · ${c.watts} W` : ""}${c.power_zone ? ` · Z${c.power_zone}` : ""}` : ""}</span></div>
+        <span>${c.w_kg ? `≈ ${dec(c.w_kg, 1)} W/kg${c.watts ? ` · ${c.watts} W` : ""}${c.power_zone ? ` · Z${c.power_zone}` : ""}` : ""}${c.stop_s ? ` ${stopTag(c.stop_s)}` : ""}</span></div>
       ${rel ? `<div class="meta"><span>${rel}</span></div>` : ""}
     </div>`;
   }).join("") + `</div><p class="hint">${t("En las subidas, tiempo sin contar paradas; en los segmentos, el oficial. m/h: metros que subes por hora.",

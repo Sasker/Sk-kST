@@ -313,6 +313,14 @@
       <div class="fitChart" id="yearChart"></div>
       <p id="yearNote" class="hint"></p>
     </section>
+    <section id="bestBox" class="fitPanel" hidden>
+      <div class="trackHead">
+        <h3 data-en="Records">Récords</h3>
+        <span class="muted small" data-en="Click a row for the best five">Clic en una fila para ver los cinco mejores</span>
+      </div>
+      <div id="bestBody" class="bestGrid"></div>
+      <p id="bestStreak" class="small"></p>
+    </section>
     <div id="sumEmpty" class="muted empty" hidden data-en="No saved activities. Add them in &lt;a href=&quot;#actividades&quot;&gt;Activities&lt;/a&gt;.">No hay actividades guardadas. Añádelas en <a href="#actividades">Actividades</a>.</div>
     <div id="fitBody"></div>
   </div>
@@ -420,6 +428,7 @@
 <script src="/static/fitness.js"></script>
 <script src="/static/repeats.js"></script>
 <script src="/static/year.js"></script>
+<script src="/static/bests.js"></script>
 <script src="/static/home.js"></script>
 </body>
 </html>

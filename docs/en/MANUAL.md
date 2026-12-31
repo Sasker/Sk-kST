@@ -289,6 +289,18 @@ Your goals also show in **Home**, with a mark where you should be today.
 
 ![Progress of the year: accumulated distance, one line per year, and the goal](../img/web-progresion.png)
 
+**Records.** Your best ever and of the last 12 months, with the ride where you did it. Click a row for the best five. The
+**type** filter of the table above applies here too.
+
+- **In one ride:** the longest, with most elevation, longest in time, fastest (20 km or more), most difficult and highest load.
+- **By weeks and months:** the ones with most distance and elevation, and your streak of weeks in a row with a ride.
+- **Highest average heart rate** for 5, 10, 20, 30 and 60 minutes in a row.
+- **Climbs:** your best estimated W/kg by how long the climb takes. Climbs with a stop of 20 seconds or more do not count.
+
+If your last ride has a record, it shows with a ★ in **Home**.
+
+![Records: your best ever and of the last 12 months](../img/web-records.png)
+
 - **Tips:** what to do **this week** with the days you have. One ride is always **free**, your usual one; the
   second one is **intervals** if, resting, you would be fresh by Thursday or earlier (it says from which day), and
   **easy** otherwise, or if you are back from a break. The other way stays below, in case you prefer it.

@@ -289,6 +289,18 @@ Tus objetivos salen también en **Inicio**, con una marca donde tocaría ir hoy.
 
 ![Progresión del año: kilómetros acumulados, cada año una línea, y el objetivo](../img/web-progresion.png)
 
+**Récords.** Lo mejor de siempre y de los últimos 12 meses, con la salida en que lo hiciste. Clic en una fila para ver los
+cinco mejores. El filtro por **tipo** de la tabla de arriba vale también aquí.
+
+- **En una salida:** la más larga, con más desnivel, más tiempo, más rápida (de 20 km o más), más difícil y con más carga.
+- **Por semanas y meses:** los de más kilómetros y desnivel, y tu racha de semanas seguidas saliendo.
+- **Pulso medio más alto** durante 5, 10, 20, 30 y 60 minutos seguidos.
+- **Subidas:** los mejores W/kg estimados según lo que dura la subida. Las que tienen una parada de 20 segundos o más no cuentan.
+
+Si tu última salida tiene algún récord, sale con una ★ en **Inicio**.
+
+![Récords: lo mejor de siempre y de los últimos 12 meses](../img/web-records.png)
+
 - **Consejos:** qué hacer **esta semana** con los días que tengas. Una salida es siempre **libre**, la de siempre;
   la segunda es de **series** si descansando llegarías fresco al jueves o antes (te dice desde qué día), y **suave**
   si no, o si vuelves de un parón. La otra manera queda debajo, por si la prefieres.

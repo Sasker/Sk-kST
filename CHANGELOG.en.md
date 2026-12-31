@@ -9,6 +9,8 @@ and the PC program; download them from [Releases](https://github.com/Sasker/Sk-k
 
 - **Karoo, data no longer disappears when you change page or pause:** the last value shows in grey until the new one
   arrives, and grade keeps being worked out even when it is not on screen.
+- **PC, records** (in Tracking): your best ever and of the last 12 months by ride, week and month, of sustained heart rate and on
+  climbs. If your last ride has one, it shows in Home. Climbs with a stop no longer count towards your threshold watts.
 - **PC, stops inside a segment:** if you stop for 20 seconds or more, the time and the PR stay the same, but the effort is marked
   (“⏸ 1:08 stopped · 15:25 moving”) and does not count for AVG 6, the trend, Progress or Performance. The first time you open
   the program your activities are recalculated on their own.

@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import math
 from bisect import bisect_left, bisect_right
+from datetime import timedelta
 
 from . import geo
-from .metrics import HR_MAX, HR_MIN, hr_histogram, moving_flags
+from .metrics import HR_MAX, HR_MIN, hr_histogram, moving_flags, stopped_time
 from .model import Track
 
 # Límite inferior de cada zona, Z1 a Z5. Karvonen: sobre la reserva (máximo - reposo); «max»: sobre el
@@ -226,12 +227,16 @@ def hour_power(w_kg: float, seconds: float) -> float | None:
 
 
 def climb_efforts(track: Track) -> list[list[float]]:
-    """[[segundos, W/kg], ...] de las subidas limpias: lo que se guarda para estimar tu umbral de potencia."""
-    return [[c["time_s"], c["w_kg"]] for c in climbs(track) if c["w_kg"]]
+    """[[segundos, W/kg], ...] de las subidas limpias: lo que se guarda para estimar tu umbral de potencia y
+    los récords. Sin las que tienen una parada: descansar a mitad no es aguantar ese ritmo."""
+    return [[c["time_s"], c["w_kg"]] for c in climbs(track) if c["w_kg"] and not c["stop_s"]]
 
 
 def power_zone(w_kg: float, threshold: float) -> int:
     return sum(w_kg / threshold >= x for x in POWER_ZONES)
+
+
+CLIMB_EDGE_M = 50.0  # los extremos de una subida se conocen con ese margen (CLIMB_SMOOTH)
 
 
 def climbs(track: Track, weight_kg: float | None = None, segments: list[dict] | None = None) -> list[dict]:
@@ -279,7 +284,10 @@ def climbs(track: Track, weight_kg: float | None = None, segments: list[dict] | 
             up_w = geo.interp(grid, elev, b) - geo.interp(grid, elev, a)
             if secs_w > 0 and up_w / (b - a) * 100 >= POWER_GRADE:
                 windows.append([round(secs_w, 1), round(_w_kg(up_w, secs_w, up_w / (b - a) * 100), 2)])
+        # Paradas dentro, no en los extremos: esperar arriba o antes de empezar no es parar a mitad.
+        s0, s1 = secs[max(0, bisect_right(dist, m0 + CLIMB_EDGE_M) - 1)], secs[min(len(secs) - 1, bisect_left(dist, m1 - CLIMB_EDGE_M))]
         return {
+            "stop_s": stopped_time(track, t0 + timedelta(seconds=s0), s1 - s0) if s1 > s0 else 0,
             "start_m": round(m0), "end_m": round(m1), "gain_m": round(gain), "grade": round(grade, 1),
             "time_s": round(time_s), "vam": round(vam) if gain > 0 else None,
             "avg_hr": round(sum(hrs) / len(hrs)) if hrs else None,

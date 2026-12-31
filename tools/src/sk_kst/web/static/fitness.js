@@ -29,6 +29,7 @@ async function loadFitness() {
   catch (e) { $("fitCards").innerHTML = `<p class="ab">${esc(e.message)}</p>`; return; }
   renderTrack(acts);
   renderYear();
+  loadBests();
   renderFitness();
 }
 
